@@ -111,6 +111,10 @@ android {
     namespace "cn.toside.music.mobile"
     defaultConfig {
         applicationId "cn.toside.music.mobile"
+        // 本地共存测试包：-PpreviewAppId 时加 .preview 后缀，可与正式版同时安装
+        if (project.hasProperty('previewAppId')) {
+            applicationIdSuffix ".preview"
+        }
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode verCode
@@ -158,7 +162,8 @@ android {
             // Caution! In production, you need to generate your own keystore file.
             // see https://reactnative.dev/docs/signed-apk-android.
             signingConfig signingConfigs.debug
-            minifyEnabled enableProguardInReleaseBuilds
+            // -PnoMinify 时关闭 R8，用于排查代码混淆导致的崩溃
+            minifyEnabled enableProguardInReleaseBuilds && !project.hasProperty('noMinify')
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
 
             signingConfig signingConfigs.release

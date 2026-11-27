@@ -25,6 +25,7 @@ export const IOS_SETTING_GROUPS: IOSSettingGroup[] = [
     titleKey: 'setting_group_general',
     items: [
       { id: 'basic', titleKey: 'setting_basic', icon: 'setting' },
+      { id: 'account', titleKey: 'setting_account', icon: 'thumbs-up' },
     ],
   },
   {

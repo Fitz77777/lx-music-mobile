@@ -4,6 +4,7 @@ import { View, TouchableOpacity } from 'react-native'
 // import { BorderWidths } from '@/theme'
 import { useTheme } from '@/store/theme/hook'
 import { useNavActiveId, useStatusbarHeight } from '@/store/common/hook'
+import { setNavActiveId } from '@/core/common'
 import { useI18n } from '@/lang'
 import { createStyle } from '@/utils/tools'
 import { Icon } from '@/components/common/Icon'
@@ -43,8 +44,8 @@ const LeftHeader = () => {
       paddingTop: statusBarHeight,
     }}>
       <View style={styles.left}>
-        <TouchableOpacity style={styles.btn} onPress={openMenu}>
-          <Icon color={theme['c-font']} name="menu" size={18} />
+        <TouchableOpacity style={styles.btn} onPress={id == 'nav_search' ? () => { setNavActiveId('nav_recommend') } : openMenu}>
+          <Icon color={theme['c-font']} name={id == 'nav_search' ? 'chevron-left' : 'menu'} size={18} />
         </TouchableOpacity>
         <View style={styles.titleBtn}>
           <Text style={styles.leftTitle} size={18}>{t(id)}</Text>
@@ -84,8 +85,8 @@ const RightHeader = () => {
         </View>
       </View>
       {headerComponents[id] ?? null}
-      <TouchableOpacity style={styles.btn} onPress={openMenu}>
-        <Icon color={theme['c-font']} name="menu" size={18} />
+      <TouchableOpacity style={styles.btn} onPress={id == 'nav_search' ? () => { setNavActiveId('nav_recommend') } : openMenu}>
+        <Icon color={theme['c-font']} name={id == 'nav_search' ? 'chevron-left' : 'menu'} size={18} />
       </TouchableOpacity>
       {/* <TouchableOpacity style={styles.btn} onPress={openSetting}>
         <Icon style={{ ...styles.btnText, color: theme['c-font'] }} name="setting" size={styles.btnText.fontSize} />

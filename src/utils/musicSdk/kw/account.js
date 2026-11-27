@@ -1,0 +1,155 @@
+import { httpFetch } from '../../request'
+import songList from './songList'
+
+const USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.90 Safari/537.36'
+const REFERER = 'https://www.kuwo.cn/'
+const OFFICIAL_DAILY_PLAYLIST_ID = '1082685104'
+
+const pickCookie = (rawCookie, name) => {
+  const match = new RegExp(`${name}=([^;,\\s]+)`).exec(rawCookie ?? '')
+  return match?.[1] ?? ''
+}
+
+const decode = value => {
+  if (typeof value != 'string' || !value) return ''
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
+const buildCookie = cookies => {
+  return Object.entries(cookies ?? {})
+    .filter(([, value]) => value != null && String(value) != '')
+    .map(([name, value]) => `${name}=${String(value)}`)
+    .join('; ')
+}
+
+const loginErrorMessage = code => {
+  switch (code) {
+    case -10001: return '用户名或密码错误'
+    case -102: return '图形验证码错误'
+    case 1100: return '请输入正确的手机号'
+    case 1107: return '短信验证码已过期'
+    case 1108: return '短信验证码不正确'
+    case 1157: return '操作过于频繁，请稍后再试'
+    default: return '酷我登录失败'
+  }
+}
+
+const requestRcmPlaylists = async(account) => {
+  const kwToken = pickCookie(account.cookie, 'kw_token')
+  const userId = pickCookie(account.cookie, 'userid') || account.uid || '0'
+  const sid = pickCookie(account.cookie, 'sid') || ''
+  const { body, statusCode } = await httpFetch(`https://wapi.kuwo.cn/api/www/rcm/index/playlist?loginUid=${encodeURIComponent(userId)}&loginSid=${encodeURIComponent(sid)}&pn=1&rn=20`, {
+    headers: {
+      'User-Agent': USER_AGENT,
+      Referer: REFERER,
+      csrf: kwToken,
+      Cookie: account.cookie,
+    },
+  }).promise
+  if (statusCode != 200 || body.code != 200) return []
+  return body.data?.list ?? []
+}
+
+const accountApi = {
+  source: 'kw',
+  name: '酷我音乐',
+  loginMethods: ['password'],
+
+  async getCaptcha() {
+    const { body, statusCode } = await httpFetch('https://www.kuwo.cn/api/common/captcha/getcode', {
+      headers: {
+        'User-Agent': USER_AGENT,
+        Referer: REFERER,
+      },
+    }).promise
+    if (statusCode != 200 || body.code != 200 || !body.data?.token || !body.data?.img) {
+      throw new Error('酷我验证码获取失败')
+    }
+    return {
+      token: body.data.token,
+      image: body.data.img,
+    }
+  },
+
+  async passwordLogin({ username, password, captcha, captchaToken }) {
+    const { body, statusCode } = await httpFetch('https://wapi.kuwo.cn/api/www/login/loginByKw', {
+      method: 'post',
+      headers: {
+        'User-Agent': USER_AGENT,
+        Referer: REFERER,
+      },
+      body: {
+        uname: username,
+        password,
+        verifyCode: captcha ?? '',
+        verifyCodeToken: captchaToken ?? '',
+        userIp: '',
+      },
+    }).promise
+    if (statusCode != 200 || body.code != 200) throw new Error(loginErrorMessage(body.code))
+    const cookies = body.data?.cookies ?? {}
+    const cookie = buildCookie(cookies)
+    if (!cookie || !pickCookie(cookie, 'kw_token')) throw new Error('酷我登录成功但未获取到 Cookie')
+    const now = Date.now()
+    return {
+      source: 'kw',
+      cookie,
+      uid: String(cookies.userid ?? cookies.uid ?? ''),
+      nickname: decode(cookies.uname3 ?? cookies.uname ?? cookies.nickname ?? ''),
+      avatar: decode(cookies.pic3 ?? cookies.pic ?? ''),
+      authType: 'password',
+      loginAt: now,
+      updatedAt: now,
+    }
+  },
+
+  async check(account) {
+    if (!account?.cookie) return null
+    const kwToken = pickCookie(account.cookie, 'kw_token')
+    const userId = pickCookie(account.cookie, 'userid') || account.uid
+    if (!kwToken || !userId) return null
+    try {
+      const playlists = await requestRcmPlaylists(account)
+      if (!playlists.length) return null
+      return { ...account, uid: String(userId), updatedAt: Date.now() }
+    } catch {
+      return null
+    }
+  },
+
+  async logout() {
+    // 酷我没有稳定的网页登出接口，本地清除即可
+  },
+
+  async getDailyRecommend(account) {
+    if (!account?.cookie) throw new Error('AUTH_REQUIRED')
+
+    // 优先使用账号的推荐歌单，取第一个包含“每日”的歌单；失败则回退官方每日歌单
+    let targetId = OFFICIAL_DAILY_PLAYLIST_ID
+    let title = '每日推荐'
+    try {
+      const playlists = await requestRcmPlaylists(account)
+      const daily = playlists.find(item => /每日/.test(item.name ?? '')) ?? playlists[0]
+      if (daily?.id) {
+        targetId = String(daily.id)
+        title = daily.name ? `每日推荐 · ${daily.name}` : '每日推荐'
+      }
+    } catch {}
+
+    const result = await songList.getListDetail(targetId, 1)
+    const list = (result.list ?? []).slice(0, 30)
+    if (!list.length) throw new Error('酷我每日推荐为空')
+    return {
+      list,
+      total: list.length,
+      updatedAt: Date.now(),
+      title,
+    }
+  },
+}
+
+export default accountApi

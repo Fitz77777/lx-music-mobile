@@ -1,8 +1,9 @@
-import { View } from 'react-native'
+import { TouchableOpacity, View } from 'react-native'
 // import Button from '@/components/common/Button'
 // import { navigations } from '@/navigation'
 // import { BorderWidths } from '@/theme'
 import { useNavActiveId, useStatusbarHeight } from '@/store/common/hook'
+import { setNavActiveId } from '@/core/common'
 import { useI18n } from '@/lang'
 import { createStyle } from '@/utils/tools'
 import Text from '@/components/common/Text'
@@ -12,6 +13,7 @@ import { scaleSizeH } from '@/utils/pixelRatio'
 import { HEADER_HEIGHT as _HEADER_HEIGHT } from '@/config/constant'
 import { type InitState as CommonState } from '@/store/common/state'
 import SearchTypeSelector from '@/screens/Home/Views/Search/SearchTypeSelector'
+import { Icon } from '@/components/common/Icon'
 
 const headerComponents: Partial<Record<CommonState['navActiveId'], React.ReactNode>> = {
   nav_search: <SearchTypeSelector />,
@@ -38,6 +40,7 @@ const LeftHeader = () => {
       paddingTop: statusBarHeight,
     }}>
       <View style={styles.left}>
+        {id == 'nav_search' ? <TouchableOpacity onPress={() => { setNavActiveId('nav_recommend') }} style={styles.btn}><Icon name="chevron-left" size={18} /></TouchableOpacity> : null}
         <Text style={styles.leftTitle} size={18}>{t(id)}</Text>
       </View>
       {headerComponents[id] ?? null}
@@ -68,6 +71,7 @@ const RightHeader = () => {
       paddingTop: statusBarHeight,
     }}>
       <View style={styles.left}>
+        {id == 'nav_search' ? <TouchableOpacity onPress={() => { setNavActiveId('nav_recommend') }} style={styles.btn}><Icon name="chevron-left" size={18} /></TouchableOpacity> : null}
         <Text style={styles.rightTitle} size={18}>{t(id)}</Text>
       </View>
       {headerComponents[id] ?? null}

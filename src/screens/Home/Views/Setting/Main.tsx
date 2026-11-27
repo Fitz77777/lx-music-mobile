@@ -12,9 +12,11 @@ import Backup from './settings/Backup'
 import Other from './settings/Other'
 import Version from './settings/Version'
 import About from './settings/About'
+import Account from './settings/Account'
 
 export const SETTING_SCREENS = [
   'basic',
+  'account',
   'player',
   'lyric_desktop',
   'search',
@@ -57,6 +59,7 @@ const Main = forwardRef<MainType, {}>((props, ref) => {
   const component = useMemo(() => {
     switch (id) {
       case 'player': return <Player />
+    case 'account': return <Account />
       case 'lyric_desktop': return <LyricDesktop />
       case 'search': return <Search />
       case 'list': return <List />

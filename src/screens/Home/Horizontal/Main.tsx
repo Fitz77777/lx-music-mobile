@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import Search from '../Views/Search'
+import Recommend from '../Views/Recommend'
 import SongList from '../Views/SongList'
 import Mylist from '../Views/Mylist'
 import Leaderboard from '../Views/Leaderboard'
@@ -28,8 +29,9 @@ const Main = () => {
       case 'nav_top': return <Leaderboard />
       case 'nav_love': return <Mylist />
       case 'nav_setting': return <Setting />
-      case 'nav_search':
-      default: return <Search />
+      case 'nav_search': return <Search />
+      case 'nav_recommend':
+      default: return <Recommend />
     }
   }, [id])
 

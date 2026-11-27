@@ -1,0 +1,150 @@
+import { httpFetch } from '../../request'
+import musicDetailApi from './musicDetail'
+
+const USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.90 Safari/537.36'
+
+const getSetCookie = headers => {
+  if (!headers) return ''
+  const key = Object.keys(headers).find(k => k.toLowerCase() == 'set-cookie')
+  return key ? headers[key] : ''
+}
+
+const pickCookie = (rawCookie, name) => {
+  const match = new RegExp(`${name}=([^;,\\s]+)`).exec(rawCookie)
+  return match?.[1] ?? ''
+}
+
+export const normalizeCookie = raw => {
+  let cookie = (raw ?? '').trim()
+  if (!cookie) return ''
+  if (/^cookie\s*:/i.test(cookie)) cookie = cookie.replace(/^cookie\s*:/i, '').trim()
+  if (!/MUSIC_U=/.test(cookie)) cookie = `MUSIC_U=${cookie}`
+  return cookie
+}
+
+const buildCookieFromHeaders = headers => {
+  const raw = getSetCookie(headers)
+  const musicU = pickCookie(raw, 'MUSIC_U')
+  if (!musicU) return ''
+  const csrf = pickCookie(raw, '__csrf')
+  return csrf ? `MUSIC_U=${musicU}; __csrf=${csrf}` : `MUSIC_U=${musicU}`
+}
+
+const requestAccountInfo = async cookie => {
+  const { body, statusCode } = await httpFetch('https://music.163.com/api/nuser/account/get', {
+    headers: {
+      'User-Agent': USER_AGENT,
+      Cookie: normalizeCookie(cookie),
+    },
+  }).promise
+  if (statusCode != 200 || body.code != 200) throw new Error('网易云账号信息获取失败')
+  if (!body.account) return null
+  return {
+    uid: String(body.account.id ?? body.profile?.userId ?? ''),
+    nickname: body.profile?.nickname ?? '',
+    avatar: body.profile?.avatarUrl ?? '',
+  }
+}
+
+const accountApi = {
+  source: 'wy',
+  name: '网易云音乐',
+  loginMethods: ['qr'],
+
+  async startQrLogin() {
+    const { body, statusCode } = await httpFetch('https://music.163.com/api/login/qrcode/unikey', {
+      method: 'post',
+      headers: { 'User-Agent': USER_AGENT },
+      form: { type: '1' },
+    }).promise
+    if (statusCode != 200 || body.code != 200 || !body.unikey) throw new Error('获取网易云二维码失败')
+    return {
+      key: body.unikey,
+      content: `https://music.163.com/login?codekey=${body.unikey}`,
+    }
+  },
+
+  async pollQrLogin(key) {
+    const { body, headers, statusCode } = await httpFetch('https://music.163.com/api/login/qrcode/client/login', {
+      method: 'post',
+      headers: { 'User-Agent': USER_AGENT },
+      form: { key, type: '1' },
+    }).promise
+    if (statusCode != 200) throw new Error('网易云扫码状态获取失败')
+    switch (body.code) {
+      case 800:
+        return { status: 'expired', message: '二维码已过期' }
+      case 801:
+        return { status: 'waiting' }
+      case 802:
+        return { status: 'scanned', message: '已扫码，请在手机上确认' }
+      case 803: {
+        const cookie = buildCookieFromHeaders(headers)
+        if (!cookie) throw new Error('登录成功但未获取到 Cookie，请重试')
+        const info = await requestAccountInfo(cookie)
+        if (!info) throw new Error('登录状态校验失败')
+        const now = Date.now()
+        return {
+          status: 'success',
+          account: {
+            source: 'wy',
+            cookie,
+            authType: 'qr',
+            loginAt: now,
+            updatedAt: now,
+            ...info,
+          },
+        }
+      }
+      default:
+        throw new Error(body.message ?? '网易云扫码登录失败')
+    }
+  },
+
+  async check(account) {
+    try {
+      const info = await requestAccountInfo(account.cookie)
+      if (!info) return null
+      return { ...account, ...info, updatedAt: Date.now() }
+    } catch {
+      return null
+    }
+  },
+
+  async logout(account) {
+    try {
+      await httpFetch('https://music.163.com/api/logout', {
+        method: 'post',
+        headers: {
+          'User-Agent': USER_AGENT,
+          Cookie: normalizeCookie(account.cookie),
+        },
+        form: {},
+      }).promise
+    } catch {}
+  },
+
+  async getDailyRecommend(account) {
+    if (!account?.cookie) throw new Error('AUTH_REQUIRED')
+    const { body, statusCode } = await httpFetch('https://music.163.com/api/v3/discovery/recommend/songs', {
+      method: 'post',
+      headers: {
+        'User-Agent': USER_AGENT,
+        Cookie: normalizeCookie(account.cookie),
+      },
+      form: {},
+    }).promise
+    if (statusCode != 200 || body.code != 200) throw new Error('网易云每日推荐获取失败')
+    const raw = body.data?.dailySongs ?? body.recommend ?? []
+    if (!raw.length) throw new Error('网易云每日推荐为空')
+    const { list } = await musicDetailApi.getList(raw.map(item => item.id))
+    return {
+      list,
+      total: list.length,
+      updatedAt: Date.now(),
+      title: '每日推荐',
+    }
+  },
+}
+
+export default accountApi

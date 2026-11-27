@@ -6,6 +6,7 @@ import { setNavActiveId } from '../common'
 import { getViewPrevState } from '@/utils/data'
 import { bootLog } from '@/utils/bootLog'
 import { getDislikeInfo, setDislikeInfo } from '@/core/dislikeList'
+import { initAccounts } from '@/store/account'
 import { unlink } from '@/utils/fs'
 import { TEMP_FILE_PATH } from '@/utils/tools'
 // import { play, playList } from '../player/player'
@@ -27,6 +28,9 @@ export default async(appSetting: LX.AppSetting) => {
   //   initUserApi(), // 自定义API
   // ]).catch(err => log.error(err))
   void musicSdkInit() // 初始化音乐sdk
+  bootLog('Account init...')
+  await initAccounts()
+  bootLog('Account inited.')
   bootLog('User list init...')
   setUserList(await getUserLists()) // 获取用户列表
   setDislikeInfo(await getDislikeInfo()) // 获取不喜欢列表

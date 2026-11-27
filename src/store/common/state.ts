@@ -17,8 +17,9 @@ const state: InitState = {
   fontSize: global.lx.fontSize,
   statusbarHeight: 0,
   componentIds: {},
-  navActiveId: 'nav_search',
-  lastNavActiveId: 'nav_search',
+  // 默认进入推荐页；未登录时显示账号登录引导
+  navActiveId: 'nav_recommend',
+  lastNavActiveId: 'nav_recommend',
   sourceNames: initData as InitState['sourceNames'],
   bgPic: null,
 }

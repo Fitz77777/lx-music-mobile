@@ -1,9 +1,9 @@
 name: Build Beta
 
+# 仅手动触发（测试包通道）。
+# 原 push: branches: [beta] 触发已移除：beta 分支已删除，测试包统一从
+# Actions → Build Beta → Run workflow 选择目标分支构建（不发 Release、不打 tag）。
 on:
-  push:
-    branches:
-      - beta
   workflow_dispatch:
 
 permissions:

@@ -1,5 +1,5 @@
 import { forwardRef, useImperativeHandle, useRef } from 'react'
-import { Pressable, View } from 'react-native'
+import { Platform, Pressable, View } from 'react-native'
 
 import Modal, { type ModalType } from './Modal'
 import IOSIcon from '@/components/ios/Icon'
@@ -58,7 +58,8 @@ export default forwardRef<DialogType, DialogProps>(({
         alignItems: 'center',
         justifyContent: 'center',
         paddingHorizontal: 24,
-        paddingBottom: keyboardShown ? keyboardHeight : 0,
+        // Android 的 Modal 窗口已随键盘 resize，不能再叠加键盘高度，否则卡片会被顶出屏幕
+        paddingBottom: Platform.OS == 'ios' && keyboardShown ? keyboardHeight : 0,
       }}>
         <View style={{
           width: '100%',

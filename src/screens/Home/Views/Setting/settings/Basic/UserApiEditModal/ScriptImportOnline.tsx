@@ -150,8 +150,9 @@ export default forwardRef<ScriptImportOnlineType, {}>((props, ref) => {
           onConfirm={handleImport}
           disabledConfirm={btn.disabled}
           disabledCancel={btn.disabled}
-          // 导入过程中不允许点背景/返回键中断，避免误以为已取消
-          bgHide={!btn.disabled}
+          // 输入框里有待导入的链接，点背景不关闭，避免误触丢失内容；
+          // 导入过程中返回键也不允许中断
+          bgHide={false}
           keyHide={!btn.disabled}
           confirmText={btn.text}
           title={t('user_api_btn_import_online')}

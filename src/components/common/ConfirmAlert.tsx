@@ -1,5 +1,5 @@
 import { forwardRef, useImperativeHandle, useRef } from 'react'
-import { Pressable, ScrollView, View } from 'react-native'
+import { Platform, Pressable, ScrollView, View } from 'react-native'
 
 import Modal, { type ModalType } from './Modal'
 import IOSText from '@/components/ios/Text'
@@ -103,11 +103,16 @@ export default forwardRef<ConfirmAlertType, ConfirmAlertProps>(({
         alignItems: 'center',
         justifyContent: 'center',
         paddingHorizontal: 30,
-        paddingBottom: keyboardShown ? keyboardHeight : 0,
+        // Android 的 Modal 窗口本身会随键盘 resize（ReactModalHostView 设置了
+        // SOFT_INPUT_ADJUST_RESIZE），这里再按键盘高度上移会把卡片顶出屏幕；
+        // iOS 的 Modal 不会自动避让，仍然需要手动补偿。
+        paddingBottom: Platform.OS == 'ios' && keyboardShown ? keyboardHeight : 0,
       }}>
         <View style={{
           width: '100%',
           maxWidth: wide ? 340 : 290,
+          // 横屏 / 小屏 + 键盘弹起时，卡片不能超过可用高度
+          maxHeight: '100%',
           borderRadius: radius.card,
           overflow: 'hidden',
           backgroundColor: colors.secondaryGroupedBackground,
@@ -122,7 +127,7 @@ export default forwardRef<ConfirmAlertType, ConfirmAlertProps>(({
               )
             : null}
           <ScrollView
-            style={{ flexGrow: 0, maxHeight: 320 }}
+            style={{ flexGrow: 0, flexShrink: 1, maxHeight: 320 }}
             contentContainerStyle={{
               paddingHorizontal: 16,
               paddingTop: title ? 4 : 19,

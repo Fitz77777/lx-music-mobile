@@ -86,22 +86,29 @@ export default forwardRef<ListMenuType, ListMenuProps>(({
         rename = true
         remove = true
         change_position = true
-        sync = !!(userList.source && musicSdk[userList.source]?.songList)
+        // 每日推荐收藏等本地快照歌单没有可回源的在线歌单，不提供「更新」
+        sync = !!(userList.source &&
+          userList.sourceListId &&
+          !userList.sourceListId.startsWith('recommend__') &&
+          musicSdk[userList.source]?.songList)
         break
     }
 
-    setMenus([
+    const items: Array<{ action: string, label: string, disabled?: boolean }> = [
       { action: 'new', label: t('list_create') },
       { action: 'rename', disabled: !rename, label: t('list_rename') },
       { action: 'sort', label: t('list_sort') },
       { action: 'duplicateMusic', label: t('lists__duplicate') },
       { action: 'local_file', disabled: !local_file, label: t('list_select_local_file') },
-      { action: 'sync', disabled: !sync || !local_file, label: t('list_sync') },
+    ]
+    if (sync) items.push({ action: 'sync', disabled: !local_file, label: t('list_sync') })
+    items.push(
       { action: 'import', label: t('list_import') },
       { action: 'export', label: t('list_export') },
       { action: 'changePosition', disabled: !change_position, label: t('change_position') },
       { action: 'remove', disabled: !remove, label: t('list_remove') },
-    ])
+    )
+    setMenus(items)
   }
 
   const handleMenuPress = ({ action }: typeof menus[number]) => {

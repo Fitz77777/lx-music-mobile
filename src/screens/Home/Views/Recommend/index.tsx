@@ -130,7 +130,6 @@ export default memo(() => {
         name: t('recommend_daily_list_name', { name: accountApi?.name ?? source, date }),
         id: `${source}_${toMD5(sourceListId)}`,
         list: [...list],
-        source,
         sourceListId,
       })
       toast(t('collect_success'))

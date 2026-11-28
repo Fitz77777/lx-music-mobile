@@ -46,11 +46,11 @@ export default memo(({ host, setHost }: {
   useEffect(() => {
     isUnmountedRef.current = false
     void getSyncHost().then(host => {
-      if (!isUnmountedRef.current) return
+      if (isUnmountedRef.current) return
       setHost(host)
     })
     void getWIFIIPV4Address().then(address => {
-      if (!isUnmountedRef.current) return
+      if (isUnmountedRef.current) return
       setAddress(address)
     })
 

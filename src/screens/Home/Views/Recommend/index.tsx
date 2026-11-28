@@ -14,13 +14,14 @@ import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
 import { getDailyRecommend } from '@/core/account'
 import { supportedAccountSources, getAccountApi } from '@/utils/musicSdk/account'
-import { setTempList } from '@/core/list'
+import { createList, setTempList } from '@/core/list'
 import { playList } from '@/core/player/player'
 import { setNavActiveId } from '@/core/common'
 import { setSearchText } from '@/core/search/search'
 import MusicToggleModal, { type MusicToggleModalType } from '@/screens/Home/Views/Mylist/MusicList/MusicToggleModal'
+import listState from '@/store/list/state'
 import { LIST_IDS } from '@/config/constant'
-import { createStyle } from '@/utils/tools'
+import { createStyle, toMD5, toast } from '@/utils/tools'
 
 const DEFAULT_SOURCE: LX.OnlineSource = 'wy'
 
@@ -115,6 +116,29 @@ export default memo(() => {
     void load(true)
   }
 
+  const handleCollect = async() => {
+    if (!list.length) return
+    const date = new Date().toLocaleDateString()
+    const sourceListId = `recommend__${source}__${date}`
+    const targetList = listState.userList.find(l => l.sourceListId == sourceListId)
+    if (targetList) {
+      toast(t('recommend_collected'))
+      return
+    }
+    try {
+      await createList({
+        name: t('recommend_daily_list_name', { name: accountApi?.name ?? source, date }),
+        id: `${source}_${toMD5(sourceListId)}`,
+        list: [...list],
+        source,
+        sourceListId,
+      })
+      toast(t('collect_success'))
+    } catch (err) {
+      toast(err instanceof Error ? err.message : String(err))
+    }
+  }
+
   const handleSearchMusic = (musicInfo: LX.Music.MusicInfoOnline) => {
     setSearchText(musicInfo.name)
     global.app_event.searchMusic(musicInfo.name)
@@ -193,13 +217,20 @@ export default memo(() => {
                     </View>
                   </View>
                   <View style={styles.listHeaderRight}>
+                    <Button disabled={!list.length || loading} onPress={handleCollect}>
+                      <View style={[styles.smallBtn, { borderColor: theme['c-border-background'] }]}>
+                        <Text size={13}>{t('collect')}</Text>
+                      </View>
+                    </Button>
                     <Button disabled={!list.length || loading} onPress={handlePlayAll}>
                       <View style={[styles.smallBtn, { borderColor: theme['c-border-background'] }]}>
                         <Text size={13}>{t('recommend_play_all')}</Text>
                       </View>
                     </Button>
-                    <Button disabled={loading} onPress={handleRefresh} style={styles.refreshBtn}>
-                      <Text size={13}>{t('recommend_refresh')}</Text>
+                    <Button disabled={loading} onPress={handleRefresh}>
+                      <View style={[styles.smallBtn, { borderColor: theme['c-border-background'] }]}>
+                        <Text size={13}>{t('recommend_refresh')}</Text>
+                      </View>
                     </Button>
                   </View>
                 </View>
@@ -304,9 +335,6 @@ const styles = createStyle({
     paddingVertical: 5,
     borderRadius: 8,
     borderWidth: 1,
-  },
-  refreshBtn: {
-    padding: 4,
   },
   errorText: {
     paddingHorizontal: 16,

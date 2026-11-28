@@ -1,12 +1,15 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState } from 'react'
-import { View, type View as ViewType } from 'react-native'
+import { Pressable, View, type View as ViewType } from 'react-native'
 
 import IOSPopover from '@/components/ios/Popover'
 import IOSSourcePill from '@/components/ios/SourcePill'
 import IOSSearchBar, { type SearchBarType } from '@/components/ios/SearchBar'
+import IOSIcon from '@/components/ios/Icon'
 import { getSourceColor } from '@/components/ios/sourceColor'
 import { useSourceListI18n } from '@/components/SourceSelector'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
+import { useI18n } from '@/lang'
+import { setNavActiveId } from '@/core/common'
 import SearchTypeSelector from '../SearchTypeSelector'
 import { type Source as MusicSource } from '@/store/search/music/state'
 import { type Source as SonglistSource } from '@/store/search/songlist/state'
@@ -38,7 +41,8 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({
   onHideTipList,
   onShowTipList,
 }, ref) => {
-  const { colors, spacing } = useIOSTheme()
+  const { colors, accent, spacing } = useIOSTheme()
+  const t = useI18n()
   const searchBarRef = useRef<SearchBarType>(null)
   const [text, setText] = useState('')
   const [sources, setSources] = useState<Sources>([])
@@ -91,8 +95,24 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({
         flexDirection: 'row',
         alignItems: 'center',
         paddingHorizontal: spacing.xl,
+        paddingTop: spacing.sm,
         paddingBottom: 14,
       }}>
+        <Pressable
+          onPress={() => { setNavActiveId('nav_recommend') }}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('back')}
+          style={{
+            width: 32,
+            height: 32,
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginRight: spacing.sm,
+          }}
+        >
+          <IOSIcon name="chevron-left" size={24} color={accent} />
+        </Pressable>
         <IOSSearchBar
           ref={searchBarRef}
           value={text}

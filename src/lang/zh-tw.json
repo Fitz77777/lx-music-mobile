@@ -668,6 +668,8 @@
   "recommend_play_all": "播放全部",
   "recommend_refresh": "重新整理",
   "recommend_load_failed": "推薦載入失敗",
+  "recommend_daily_list_name": "{name} 每日推薦 {date}",
+  "recommend_collected": "今日推薦已收藏",
   "account_management": "帳號管理",
   "account_login": "登入",
   "account_logout": "登出",

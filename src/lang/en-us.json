@@ -668,6 +668,8 @@
   "recommend_play_all": "Play all",
   "recommend_refresh": "Refresh",
   "recommend_load_failed": "Failed to load recommendations",
+  "recommend_daily_list_name": "{name} Daily Recommendations {date}",
+  "recommend_collected": "Today's recommendations are already saved",
   "account_management": "Accounts",
   "account_login": "Sign in",
   "account_logout": "Sign out",

@@ -42,9 +42,8 @@ export default () => {
     setNavActiveId('nav_search')
   }
 
-  const goBack = () => {
-    setNavActiveId('nav_recommend')
-  }
+  // 搜索页不显示大标题，返回按钮放到搜索栏内
+  if (id == 'nav_search') return null
 
   return (
     <View style={{
@@ -56,27 +55,6 @@ export default () => {
       paddingBottom: 10,
       backgroundColor: colors.canvas,
     }}>
-      {
-        id == 'nav_search'
-          ? (
-              <Pressable
-                onPress={goBack}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={t('back')}
-                style={{
-                  width: 32,
-                  height: 32,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginBottom: 2,
-                }}
-              >
-                <IOSIcon name="chevron-left" size={24} color={accent} />
-              </Pressable>
-            )
-          : null
-      }
       <IOSText variant="largeTitle" numberOfLines={1} style={{ flex: 1 }}>{title}</IOSText>
       {id == 'nav_songlist' || showBoardsButton
         ? (

@@ -14,6 +14,7 @@ import android.os.Build;
 import android.util.Log;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.CookieManager;
 
 import androidx.core.app.LocaleManagerCompat;
 import androidx.core.content.FileProvider;
@@ -368,18 +369,41 @@ public class UtilsModule extends ReactContextBaseJavaModule {
   }
 
   @ReactMethod
-  public void requestIgnoreBatteryOptimization(Promise promise) {
-    new Thread(() -> {
-      try {
-        boolean result = BatteryOptimizationUtil.requestIgnoreBatteryOptimization(
-          reactContext.getApplicationContext(),
-          reactContext.getPackageName()
-        );
-        promise.resolve(result);
-      } catch (Exception e) {
-        promise.reject("ERROR", e);
+  public void setCookie(String url, String cookie, Promise promise) {
+    try {
+      CookieManager cookieManager = CookieManager.getInstance();
+      cookieManager.setCookie(url, cookie, null);
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) cookieManager.flush();
+      promise.resolve(true);
+    } catch (Exception e) {
+      Log.e("Utils", "setCookie failed", e);
+      promise.reject("ERROR", e);
+    }
+  }
+
+  @ReactMethod
+  public void getCookie(String url, Promise promise) {
+    try {
+      promise.resolve(CookieManager.getInstance().getCookie(url));
+    } catch (Exception e) {
+      promise.reject("ERROR", e);
+    }
+  }
+
+  @ReactMethod
+  public void clearCookies(String url, Promise promise) {
+    try {
+      CookieManager cookieManager = CookieManager.getInstance();
+      String[] names = {"MUSIC_U", "__csrf", "NMTID"};
+      for (String name : names) {
+        cookieManager.setCookie(url, name + "=; Max-Age=0; Path=/", null);
       }
-    }).start();
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) cookieManager.flush();
+      promise.resolve(true);
+    } catch (Exception e) {
+      Log.e("Utils", "clearCookies failed", e);
+      promise.reject("ERROR", e);
+    }
   }
 }
 

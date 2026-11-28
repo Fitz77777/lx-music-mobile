@@ -1,5 +1,6 @@
 import { httpFetch } from '../../request'
 import musicDetailApi from './musicDetail'
+import { setCookie, clearCookies, getCookie } from '@/utils/nativeModules/utils'
 
 const USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.90 Safari/537.36'
 
@@ -31,10 +32,16 @@ const buildCookieFromHeaders = headers => {
 }
 
 const requestAccountInfo = async cookie => {
+  const normalized = normalizeCookie(cookie)
+  // 先写入应用 CookieJar，避免 RN 的 OkHttp CookieJar 用旧的 NMTID 覆盖手动 Cookie 头
+  await setCookie('https://music.163.com/', normalized)
+  const jarCookie = await getCookie('https://music.163.com/')
+  console.log('[wy] cookie jar MUSIC_U present:', /(?:^|;\s*)MUSIC_U=/.test(jarCookie ?? ''))
   const { body, statusCode } = await httpFetch('https://music.163.com/api/nuser/account/get', {
     headers: {
       'User-Agent': USER_AGENT,
-      Cookie: normalizeCookie(cookie),
+      Referer: 'https://music.163.com/',
+      Origin: 'https://music.163.com/',
     },
   }).promise
   if (statusCode != 200 || body.code != 200) throw new Error('网易云账号信息获取失败')
@@ -57,7 +64,7 @@ const accountApi = {
       headers: {
         'User-Agent': USER_AGENT,
         Referer: 'https://music.163.com/',
-        Origin: 'https://music.163.com',
+        Origin: 'https://music.163.com/',
       },
       form: { type: '1' },
     }).promise
@@ -74,7 +81,7 @@ const accountApi = {
       headers: {
         'User-Agent': USER_AGENT,
         Referer: 'https://music.163.com/',
-        Origin: 'https://music.163.com',
+        Origin: 'https://music.163.com/',
       },
       form: { key, type: '1' },
     }).promise
@@ -112,8 +119,17 @@ const accountApi = {
   async cookieLogin(rawCookie) {
     const cookie = normalizeCookie(rawCookie)
     if (!cookie) throw new Error('请输入网易云 Cookie')
-    const info = await requestAccountInfo(cookie)
-    if (!info) throw new Error('Cookie 无效或已过期，请重新获取')
+    let info
+    try {
+      info = await requestAccountInfo(cookie)
+    } catch (err) {
+      await clearCookies('https://music.163.com/')
+      throw err
+    }
+    if (!info) {
+      await clearCookies('https://music.163.com/')
+      throw new Error('Cookie 无效或已过期，请重新获取')
+    }
     const now = Date.now()
     return {
       source: 'wy',
@@ -137,24 +153,29 @@ const accountApi = {
 
   async logout(account) {
     try {
+      await setCookie('https://music.163.com/', normalizeCookie(account.cookie))
       await httpFetch('https://music.163.com/api/logout', {
         method: 'post',
         headers: {
           'User-Agent': USER_AGENT,
-          Cookie: normalizeCookie(account.cookie),
+          Referer: 'https://music.163.com/',
+          Origin: 'https://music.163.com/',
         },
         form: {},
       }).promise
     } catch {}
+    await clearCookies('https://music.163.com/')
   },
 
   async getDailyRecommend(account) {
     if (!account?.cookie) throw new Error('AUTH_REQUIRED')
+    await setCookie('https://music.163.com/', normalizeCookie(account.cookie))
     const { body, statusCode } = await httpFetch('https://music.163.com/api/v3/discovery/recommend/songs', {
       method: 'post',
       headers: {
         'User-Agent': USER_AGENT,
-        Cookie: normalizeCookie(account.cookie),
+        Referer: 'https://music.163.com/',
+        Origin: 'https://music.163.com/',
       },
       form: {},
     }).promise

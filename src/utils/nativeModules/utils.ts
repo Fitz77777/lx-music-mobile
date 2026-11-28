@@ -8,6 +8,19 @@ interface UtilsEventModule {
 }
 
 const unsupportedError = (feature: string) => new Error(`${feature} is not supported on ${Platform.OS}`)
+
+export const setCookie = async(url: string, cookie: string) => {
+  if (typeof UtilsModule?.setCookie == 'function') await UtilsModule.setCookie(url, cookie)
+}
+
+export const getCookie = async(url: string): Promise<string> => {
+  if (typeof UtilsModule?.getCookie == 'function') return UtilsModule.getCookie(url)
+  return ''
+}
+
+export const clearCookies = async(url: string) => {
+  if (typeof UtilsModule?.clearCookies == 'function') await UtilsModule.clearCookies(url)
+}
 const createEmitter = () => UtilsModule && typeof UtilsModule.addListener == 'function' && typeof UtilsModule.removeListeners == 'function'
   ? new NativeEventEmitter(UtilsModule as UtilsEventModule)
   : null

@@ -11,7 +11,6 @@ import PadPlayerBar from '@/components/player/PadPlayerBar'
 import SizeView from '@/components/SizeView'
 import Main from '../Vertical/Main'
 import Header from '../IOS/Header'
-import SearchEntry from '@/components/common/SearchEntry'
 
 import Sidebar, { type PadSidebarGroup, type PadSidebarItem } from './Sidebar'
 import type { InitState } from '@/store/common/state'
@@ -67,7 +66,6 @@ export default () => {
         <View style={{ flex: 1, backgroundColor: colors.canvas }}>
           <SafeAreaView>
             <Header />
-            {activeId == 'nav_search' ? null : <SearchEntry />}
           </SafeAreaView>
           {/* 内容区随窗口自适应铺满（iPad 可自由调整窗口大小） */}
           <View style={{

@@ -4,8 +4,6 @@ import PlayerBar from '@/components/player/PlayerBar'
 import StatusBar from '@/components/common/StatusBar'
 import Header from './Header'
 import Main from './Main'
-import SearchEntry from '@/components/common/SearchEntry'
-import { useNavActiveId } from '@/store/common/hook'
 import { createStyle } from '@/utils/tools'
 
 const styles = createStyle({
@@ -20,7 +18,6 @@ const styles = createStyle({
 })
 
 export default () => {
-  const activeId = useNavActiveId()
   return (
     <>
       <StatusBar />
@@ -28,7 +25,6 @@ export default () => {
         <Aside />
         <View style={styles.content}>
           <Header />
-          {activeId == 'nav_search' ? null : <SearchEntry />}
           <Main />
           <PlayerBar isHome />
         </View>

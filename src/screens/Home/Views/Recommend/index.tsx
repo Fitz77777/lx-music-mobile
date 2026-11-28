@@ -15,7 +15,6 @@ import { supportedAccountSources, getAccountApi } from '@/utils/musicSdk/account
 import { setTempList } from '@/core/list'
 import { playList } from '@/core/player/player'
 import { LIST_IDS } from '@/config/constant'
-import { useIsPad, useHorizontalMode } from '@/utils/hooks'
 import { createStyle } from '@/utils/tools'
 
 const DEFAULT_SOURCE: LX.OnlineSource = 'wy'
@@ -24,9 +23,6 @@ export default memo(() => {
   const t = useI18n()
   const theme = useTheme()
   const accounts = useAccounts()
-  const isPad = useIsPad()
-  const isHorizontal = useHorizontalMode()
-  const showSearch = !isPad && !isHorizontal
   const [source, setSource] = useState<LX.OnlineSource>(DEFAULT_SOURCE)
   const [list, setList] = useState<LX.Music.MusicInfoOnline[]>([])
   const [loading, setLoading] = useState(false)
@@ -102,16 +98,10 @@ export default memo(() => {
 
   return (
     <View style={styles.container}>
-      {
-        showSearch
-          ? (
-              <Pressable onPress={openSearch} style={[styles.searchBar, { backgroundColor: theme['c-primary-input-background'] }]}>
-                <Icon name="search-2" size={16} color={theme['c-font-label']} />
-                <Text size={14} color={theme['c-font-label']} style={styles.searchText}>{t('search_input_placeholder')}</Text>
-              </Pressable>
-            )
-          : null
-      }
+      <Pressable onPress={openSearch} style={[styles.searchBar, { backgroundColor: theme['c-primary-input-background'] }]}>
+        <Icon name="search-2" size={16} color={theme['c-font-label']} />
+        <Text size={14} color={theme['c-font-label']} style={styles.searchText}>{t('search_input_placeholder')}</Text>
+      </Pressable>
 
       <View style={styles.tabs}>
         {
@@ -143,7 +133,7 @@ export default memo(() => {
                 <Text size={13} color={theme['c-font-label']} style={styles.loginTip}>{t('account_login_required_tip')}</Text>
                 <Button onPress={() => { setLoginSource(source) }}>
                   <View style={[styles.loginBtn, { backgroundColor: theme['c-primary'] }]}>
-                    <Text size={16} color="#fff">{t('recommend_go_login')}</Text>
+                    <Text size={14} color="#fff">{t('recommend_go_login')}</Text>
                   </View>
                 </Button>
               </View>
@@ -242,9 +232,9 @@ const styles = createStyle({
     marginBottom: 20,
   },
   loginBtn: {
-    paddingHorizontal: 28,
-    paddingVertical: 10,
-    borderRadius: 10,
+    paddingHorizontal: 18,
+    paddingVertical: 7,
+    borderRadius: 8,
   },
   listHeader: {
     flexDirection: 'row',

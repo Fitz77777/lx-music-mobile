@@ -216,14 +216,14 @@ export default memo(() => {
                     </View>
                   </View>
                   <View style={styles.listHeaderRight}>
-                    <Button disabled={!list.length || loading} onPress={handleCollect}>
-                      <View style={[styles.smallBtn, { borderColor: theme['c-border-background'] }]}>
-                        <Text size={13}>{t('collect')}</Text>
-                      </View>
-                    </Button>
                     <Button disabled={!list.length || loading} onPress={handlePlayAll}>
                       <View style={[styles.smallBtn, { borderColor: theme['c-border-background'] }]}>
                         <Text size={13}>{t('recommend_play_all')}</Text>
+                      </View>
+                    </Button>
+                    <Button disabled={!list.length || loading} onPress={handleCollect}>
+                      <View style={[styles.smallBtn, { borderColor: theme['c-border-background'] }]}>
+                        <Text size={13}>{t('collect')}</Text>
                       </View>
                     </Button>
                     <Button disabled={loading} onPress={handleRefresh}>

@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native'
 import { useI18n } from '@/lang'
 import { useNavActiveId } from '@/store/common/hook'
 import { setNavActiveId } from '@/core/common'
-import { useHorizontalMode } from '@/utils/hooks'
+import { useHorizontalMode, useIsPad } from '@/utils/hooks'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import IOSIcon from '@/components/ios/Icon'
 import IOSLink from '@/components/ios/Link'
@@ -17,9 +17,10 @@ import IOSText from '@/components/ios/Text'
 export default () => {
   const t = useI18n()
   const id = useNavActiveId()
-  const { colors, accent, spacing } = useIOSTheme()
+  const { colors, accent, spacing, radius } = useIOSTheme()
   // 横屏排行榜把全部榜单平铺在左栏，不再需要「全部榜单」入口
   const isHorizontalMode = useHorizontalMode()
+  const isPad = useIsPad()
   const showBoardsButton = id == 'nav_top' && !isHorizontalMode
   const [boardName, setBoardName] = useState('')
 
@@ -41,6 +42,10 @@ export default () => {
     setNavActiveId('nav_search')
   }
 
+  const goBack = () => {
+    setNavActiveId('nav_recommend')
+  }
+
   return (
     <View style={{
       flexDirection: 'row',
@@ -51,6 +56,27 @@ export default () => {
       paddingBottom: 10,
       backgroundColor: colors.canvas,
     }}>
+      {
+        id == 'nav_search'
+          ? (
+              <Pressable
+                onPress={goBack}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t('back')}
+                style={{
+                  width: 32,
+                  height: 32,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginBottom: 2,
+                }}
+              >
+                <IOSIcon name="chevron-left" size={24} color={accent} />
+              </Pressable>
+            )
+          : null
+      }
       <IOSText variant="largeTitle" numberOfLines={1} style={{ flex: 1 }}>{title}</IOSText>
       {id == 'nav_songlist' || showBoardsButton
         ? (
@@ -80,25 +106,47 @@ export default () => {
               </IOSText>
             </Pressable>
           )
-        : id == 'nav_love' || id == 'nav_recommend'
+        : id == 'nav_recommend' && isPad
           ? (
               <Pressable
-                onPress={id == 'nav_love' ? showListSearch : openSearch}
-                hitSlop={8}
+                onPress={openSearch}
                 accessibilityRole="button"
                 accessibilityLabel={t('nav_search')}
                 style={{
-                  width: 32,
-                  height: 32,
+                  flexDirection: 'row',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  marginBottom: 2,
+                  gap: spacing.sm,
+                  width: 260,
+                  height: 36,
+                  paddingHorizontal: spacing.md,
+                  borderRadius: radius.control,
+                  backgroundColor: colors.tertiaryFill,
+                  marginBottom: 4,
                 }}
               >
-                <IOSIcon name="search-2" size={20} color={accent} />
+                <IOSIcon name="search-2" size={16} color={colors.secondaryLabel} />
+                <IOSText variant="subheadline" color={colors.secondaryLabel} numberOfLines={1}>{t('search_input_placeholder')}</IOSText>
               </Pressable>
             )
-          : null}
+          : id == 'nav_love' || id == 'nav_recommend'
+            ? (
+                <Pressable
+                  onPress={id == 'nav_love' ? showListSearch : openSearch}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('nav_search')}
+                  style={{
+                    width: 32,
+                    height: 32,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginBottom: 2,
+                  }}
+                >
+                  <IOSIcon name="search-2" size={20} color={accent} />
+                </Pressable>
+              )
+            : null}
     </View>
   )
 }

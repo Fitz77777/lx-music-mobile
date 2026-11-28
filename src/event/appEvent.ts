@@ -200,6 +200,11 @@ export class AppEvent extends Event {
     this.emit('showMylistSearchBar')
   }
 
+  /** 用指定关键字打开搜索页（歌曲菜单「搜索」触发） */
+  searchMusic(keyword: string) {
+    this.emit('searchMusic', keyword)
+  }
+
   changeHomePageScrollEnabled(enabled: boolean) {
     this.emit('changeHomePageScrollEnabled', enabled)
   }

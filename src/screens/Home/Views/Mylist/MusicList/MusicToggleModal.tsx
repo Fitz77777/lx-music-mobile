@@ -27,13 +27,18 @@ export interface MusicToggleModalType {
   show: (listInfo: SelectInfo) => void
 }
 
+export interface MusicToggleModalProps {
+  /** 自定义确认行为；返回 true 时关闭面板。不传则按默认逻辑替换列表歌曲 */
+  onConfirm?: (musicInfo: LX.Music.MusicInfoOnline) => boolean | Promise<boolean>
+}
+
 const ROW_HEIGHT = 62
 
 /**
  * iOS 歌曲换源面板（原型 .sheet）。
  * 聚合搜索各音源的同名歌曲，用音源 chips 切换结果，选中候选后确认替换。
  */
-export default forwardRef<MusicToggleModalType, {}>((props, ref) => {
+export default forwardRef<MusicToggleModalType, MusicToggleModalProps>(({ onConfirm }, ref) => {
   const t = useI18n()
   const { colors, accent, spacing, withAlpha, radius } = useIOSTheme()
   const { height: windowHeight } = useWindowDimensions()
@@ -104,7 +109,9 @@ export default forwardRef<MusicToggleModalType, {}>((props, ref) => {
 
   const handleConfirm = async() => {
     if (!selected || !infoRef.current) return
-    const isClose = await handleToggleSource(infoRef.current.listId, infoRef.current.musicInfo, selected)
+    const isClose = onConfirm
+      ? await onConfirm(selected)
+      : await handleToggleSource(infoRef.current.listId, infoRef.current.musicInfo, selected)
     if (isClose) setVisible(false)
   }
 

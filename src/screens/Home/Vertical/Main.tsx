@@ -8,6 +8,7 @@ import Leaderboard from '../Views/Leaderboard'
 import Setting from '../Views/Setting'
 import commonState, { type InitState as CommonState } from '@/store/common/state'
 import { createStyle } from '@/utils/tools'
+import { useBackHandler } from '@/utils/hooks/useBackHandler'
 import PagerView, { type PageScrollStateChangedNativeEvent, type PagerViewOnPageSelectedEvent } from 'react-native-pager-view'
 import { setNavActiveId } from '@/core/common'
 
@@ -261,6 +262,15 @@ const Main = () => {
       setNavActiveId(indexMap[activeIndexRef.current])
     }
   }, [])
+
+  // 系统返回键：搜索页返回推荐页，其余交给系统
+  useBackHandler(useCallback(() => {
+    if (commonState.navActiveId == 'nav_search') {
+      setNavActiveId('nav_recommend')
+      return true
+    }
+    return false
+  }, []))
 
   const onPageScrollStateChanged = useCallback(({ nativeEvent }: PageScrollStateChangedNativeEvent) => {
     // console.log(nativeEvent)

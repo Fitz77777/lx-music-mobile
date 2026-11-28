@@ -19,6 +19,10 @@ export interface OnlineListProps {
   rowType?: RowInfoType
   /** 是否展示歌曲封面（歌单详情等接口无封面的列表传 false，改展示序号） */
   showCover?: boolean
+  /** 歌曲菜单「搜索」：传入后显示该菜单项 */
+  onSearchMusic?: (musicInfo: LX.Music.MusicInfoOnline) => void
+  /** 歌曲菜单「歌曲换源」：传入后显示该菜单项 */
+  onToggleSource?: (musicInfo: LX.Music.MusicInfoOnline) => void
 }
 export interface OnlineListType {
   setList: (list: LX.Music.MusicInfoOnline[], isAppend?: boolean, showSource?: boolean) => void
@@ -34,6 +38,8 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
   checkHomePagerIdle = false,
   rowType,
   showCover,
+  onSearchMusic,
+  onToggleSource,
 }, ref) => {
   const listRef = useRef<ListType>(null)
   const multipleModeBarRef = useRef<MultipleModeBarType>(null)
@@ -112,6 +118,8 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
         onPlay={info => { handlePlay(info.musicInfo) }}
         onPlayLater={info => { hancelExitSelect(); handlePlayLater(info.musicInfo, info.selectedList, hancelExitSelect) }}
         onCopyName={info => { handleShare(info.musicInfo) }}
+        onSearch={onSearchMusic ? info => { onSearchMusic(info.musicInfo) } : undefined}
+        onToggleSource={onToggleSource ? info => { onToggleSource(info.musicInfo) } : undefined}
         onAdd={handleAddMusic}
         onMusicSourceDetail={info => { void handleShowMusicSourceDetail(info.musicInfo) }}
         onRemoveCache={info => { void clearMusicUrl(info.musicInfo) }}

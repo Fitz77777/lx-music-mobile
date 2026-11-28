@@ -16,6 +16,9 @@ import { getDailyRecommend } from '@/core/account'
 import { supportedAccountSources, getAccountApi } from '@/utils/musicSdk/account'
 import { setTempList } from '@/core/list'
 import { playList } from '@/core/player/player'
+import { setNavActiveId } from '@/core/common'
+import { setSearchText } from '@/core/search/search'
+import MusicToggleModal, { type MusicToggleModalType } from '@/screens/Home/Views/Mylist/MusicList/MusicToggleModal'
 import { LIST_IDS } from '@/config/constant'
 import { createStyle } from '@/utils/tools'
 
@@ -36,6 +39,8 @@ export default memo(() => {
   const requestIdRef = useRef(0)
   const [sourceMenuVisible, setSourceMenuVisible] = useState(false)
   const sourceAnchorRef = useRef<ViewType>(null)
+  const toggleSourceRef = useRef<MusicToggleModalType>(null)
+  const toggleInfoRef = useRef<LX.Music.MusicInfoOnline | null>(null)
 
   const sourceItems = useMemo(() => supportedAccountSources.map(item => {
     const api = getAccountApi(item)
@@ -108,6 +113,29 @@ export default memo(() => {
 
   const handleRefresh = () => {
     void load(true)
+  }
+
+  const handleSearchMusic = (musicInfo: LX.Music.MusicInfoOnline) => {
+    setSearchText(musicInfo.name)
+    global.app_event.searchMusic(musicInfo.name)
+    setNavActiveId('nav_search')
+  }
+
+  const handleToggleSource = (musicInfo: LX.Music.MusicInfoOnline) => {
+    toggleInfoRef.current = musicInfo
+    toggleSourceRef.current?.show({ musicInfo, listId: LIST_IDS.TEMP })
+  }
+
+  const handleToggleConfirm = (musicInfo: LX.Music.MusicInfoOnline) => {
+    const old = toggleInfoRef.current
+    if (old) {
+      setList(prev => {
+        const next = prev.map(item => item.id == old.id ? musicInfo : item)
+        listRef.current?.setList(next)
+        return next
+      })
+    }
+    return true
   }
 
   return (
@@ -185,6 +213,8 @@ export default memo(() => {
                   onRefresh={handleRefresh}
                   onLoadMore={() => { listRef.current?.setStatus('end') }}
                   onPlayList={handlePlayList}
+                  onSearchMusic={handleSearchMusic}
+                  onToggleSource={handleToggleSource}
                   checkHomePagerIdle
                   rowType="medium"
                 />
@@ -192,6 +222,7 @@ export default memo(() => {
             )
       }
 
+      <MusicToggleModal ref={toggleSourceRef} onConfirm={handleToggleConfirm} />
       <LoginModal
         visible={loginSource != null}
         source={loginSource}

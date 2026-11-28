@@ -97,23 +97,16 @@ const Menu = ({
     const rightSpace = windowSize.width - buttonPosition.x - menuWidth
     const showInBottom = bottomSpace >= menuHeight
     const showInRight = rightSpace >= menuWidth
-    const frameStyle: {
-      height: number
-      width: number
-      top: number
-      left?: number
-      right?: number
-    } = {
+    // 始终用 left 定位并夹在窗口内，避免按钮贴边时菜单被裁掉/跑到屏幕外
+    const desiredLeft = showInRight
+      ? buttonPosition.x
+      : buttonPosition.x + buttonPosition.w - menuWidth
+    return {
       height: menuHeight,
       top: showInBottom ? buttonPosition.y + buttonPosition.h : buttonPosition.y - menuHeight,
       width: menuWidth,
+      left: Math.max(0, Math.min(desiredLeft, windowSize.width - menuWidth)),
     }
-    if (showInRight) {
-      frameStyle.left = buttonPosition.x
-    } else {
-      frameStyle.right = windowSize.width - buttonPosition.x - buttonPosition.w
-    }
-    return frameStyle
   }, [menus.length, menuItemStyle, buttonPosition, windowSize])
 
   const menuPress = (menu: Menus[number]) => {

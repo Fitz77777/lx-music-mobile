@@ -20,6 +20,8 @@ export interface ListMenuProps {
   onPlayLater: (selectInfo: SelectInfo) => void
   onAdd: (selectInfo: SelectInfo) => void
   onCopyName: (selectInfo: SelectInfo) => void
+  onSearch?: (selectInfo: SelectInfo) => void
+  onToggleSource?: (selectInfo: SelectInfo) => void
   onMusicSourceDetail: (selectInfo: SelectInfo) => void
   onRemoveCache: (selectInfo: SelectInfo) => void
   onDislikeMusic: (selectInfo: SelectInfo) => void
@@ -55,12 +57,14 @@ export default forwardRef<ListMenuType, ListMenuProps>((props: ListMenuProps, re
 
   const handleSetMenu = (musicInfo: LX.Music.MusicInfo) => {
     let has_url_cache = false
-    const menu = [
+    const menu: Array<{ action: string, label: string, disabled?: boolean }> = [
       { action: 'play', label: t('play') },
       { action: 'playLater', label: t('play_later') },
+      ...(props.onToggleSource ? [{ action: 'toggleSource', label: t('toggle_source') }] : []),
       // { action: 'download', label: '下载' },
       { action: 'add', label: t('add_to') },
       { action: 'copyName', label: t('copy_name') },
+      ...(props.onSearch ? [{ action: 'search', label: t('nav_search') }] : []),
       { action: 'musicSourceDetail', label: t('music_source_detail') },
       { action: 'removeCache', disabled: !has_url_cache, label: t('list_remove_cache') },
       { action: 'dislike', label: t('dislike'), disabled: hasDislike(musicInfo) },
@@ -93,6 +97,12 @@ export default forwardRef<ListMenuType, ListMenuProps>((props: ListMenuProps, re
       case 'copyName':
         props.onCopyName(selectInfo)
         break
+      case 'search':
+        props.onSearch?.(selectInfo)
+        break
+      case 'toggleSource':
+        props.onToggleSource?.(selectInfo)
+        break
       case 'musicSourceDetail':
         props.onMusicSourceDetail(selectInfo)
         // setVIsibleMusicPosition(true)
@@ -110,7 +120,7 @@ export default forwardRef<ListMenuType, ListMenuProps>((props: ListMenuProps, re
 
   return (
     visible
-      ? <Menu ref={menuRef} menus={menus} onPress={handleMenuPress} />
+      ? <Menu ref={menuRef} menus={menus} onPress={handleMenuPress} onHide={() => { setVisible(false) }} />
       : null
   )
 })

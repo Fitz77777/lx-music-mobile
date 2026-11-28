@@ -120,6 +120,23 @@ export default () => {
     }, 500)
   }
 
+  // 从歌曲菜单「搜索」等外部入口进入时，直接执行搜索
+  useEffect(() => {
+    const handler = (keyword: string) => {
+      handleHideTipList()
+      searchTipListRef.current?.search(keyword, layoutHeightRef.current)
+      headerBarRef.current?.setText(keyword)
+      headerBarRef.current?.blur()
+      void addHistoryWord(keyword)
+      listRef.current?.loadList(keyword, searchInfo.current.source, searchInfo.current.searchType)
+    }
+    global.app_event.on('searchMusic', handler)
+    return () => {
+      global.app_event.off('searchMusic', handler)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   return (
     <View style={styles.container}>
       <HeaderBar

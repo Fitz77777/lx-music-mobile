@@ -5,6 +5,7 @@ import Section from '../../components/Section'
 import SubTitle from '../../components/SubTitle'
 import Text from '@/components/common/Text'
 import Button from '@/components/common/Button'
+import Image from '@/components/common/Image'
 import LoginModal from '@/components/Account/LoginModal'
 import { useAccounts } from '@/store/account'
 import { useTheme } from '@/store/theme/hook'
@@ -45,6 +46,15 @@ export default memo(() => {
               const account = accounts[source]
               return (
                 <View key={source} style={[styles.row, { borderBottomColor: theme['c-border-background'] }]}>
+                  {
+                    account?.avatar
+                      ? <Image url={account.avatar} style={styles.avatar} />
+                      : (
+                          <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: theme['c-primary-light-900-alpha-200'] }]}>
+                            <Text size={16} color={theme['c-primary']}>{(account?.nickname ? account.nickname : (api?.name ?? source)).slice(0, 1)}</Text>
+                          </View>
+                        )
+                  }
                   <View style={styles.info}>
                     <Text size={15}>{api?.name ?? source}</Text>
                     <Text size={12} color={account ? theme['c-primary'] : theme['c-font-label']} style={styles.status}>
@@ -102,6 +112,16 @@ const styles = createStyle({
     paddingVertical: 12,
     paddingHorizontal: 25,
     borderBottomWidth: 1,
+  },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 999,
+    marginRight: 12,
+  },
+  avatarPlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   info: {
     flex: 1,

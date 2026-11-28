@@ -1,15 +1,17 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { View, type View as ViewType } from 'react-native'
 
 import OnlineList, { type OnlineListType, type OnlineListProps } from '@/components/OnlineList'
 import LoginModal from '@/components/Account/LoginModal'
 import Text from '@/components/common/Text'
 import Button from '@/components/common/Button'
-import { Icon } from '@/components/common/Icon'
+import Image from '@/components/common/Image'
+import IOSSourcePill from '@/components/ios/SourcePill'
+import IOSPopover from '@/components/ios/Popover'
+import { getSourceColor } from '@/components/ios/sourceColor'
 import { useAccounts } from '@/store/account'
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
-import { setNavActiveId } from '@/core/common'
 import { getDailyRecommend } from '@/core/account'
 import { supportedAccountSources, getAccountApi } from '@/utils/musicSdk/account'
 import { setTempList } from '@/core/list'
@@ -32,6 +34,22 @@ export default memo(() => {
   const account = accounts[source]
   const accountApi = getAccountApi(source)
   const requestIdRef = useRef(0)
+  const [sourceMenuVisible, setSourceMenuVisible] = useState(false)
+  const sourceAnchorRef = useRef<ViewType>(null)
+
+  const sourceItems = useMemo(() => supportedAccountSources.map(item => {
+    const api = getAccountApi(item)
+    const itemAccount = accounts[item]
+    return {
+      key: item,
+      label: api?.name ?? item,
+      description: itemAccount
+        ? (itemAccount.nickname ? itemAccount.nickname : t('account_status_logged_in'))
+        : t('account_status_not_logged_in'),
+      color: getSourceColor(item),
+      selected: item == source,
+    }
+  }), [accounts, source, t])
 
   const load = useCallback(async(force = false) => {
     if (!account) {
@@ -92,38 +110,26 @@ export default memo(() => {
     void load(true)
   }
 
-  const openSearch = () => {
-    setNavActiveId('nav_search')
-  }
-
   return (
     <View style={styles.container}>
-      <Pressable onPress={openSearch} style={[styles.searchBar, { backgroundColor: theme['c-primary-input-background'] }]}>
-        <Icon name="search-2" size={16} color={theme['c-font-label']} />
-        <Text size={14} color={theme['c-font-label']} style={styles.searchText}>{t('search_input_placeholder')}</Text>
-      </Pressable>
-
-      <View style={styles.tabs}>
-        {
-          supportedAccountSources.map(item => {
-            const api = getAccountApi(item)
-            const active = item == source
-            const logged = !!accounts[item]
-            return (
-              <Button
-                key={item}
-                onPress={() => { handleSourceChange(item) }}
-                style={[styles.tab, active ? { borderBottomColor: theme['c-primary'] } : null]}
-              >
-                <Text size={15} color={active ? theme['c-primary'] : theme['c-font']}>{api?.name ?? item}</Text>
-                <Text size={11} color={logged ? theme['c-primary'] : theme['c-font-label']} style={styles.tabStatus}>
-                  {logged ? (accounts[item]?.nickname ? accounts[item].nickname : t('account_status_logged_in')) : t('account_status_not_logged_in')}
-                </Text>
-              </Button>
-            )
-          })
-        }
+      <View style={styles.topBar}>
+        <IOSSourcePill
+          source={source}
+          label={accountApi?.name ?? source}
+          anchorRef={sourceAnchorRef}
+          onPress={() => { setSourceMenuVisible(true) }}
+        />
       </View>
+      <IOSPopover
+        visible={sourceMenuVisible}
+        anchorRef={sourceAnchorRef}
+        items={sourceItems}
+        onClose={() => { setSourceMenuVisible(false) }}
+        onSelect={key => {
+          setSourceMenuVisible(false)
+          handleSourceChange(key as LX.OnlineSource)
+        }}
+      />
 
       {
         !account
@@ -142,8 +148,21 @@ export default memo(() => {
               <>
                 <View style={styles.listHeader}>
                   <View style={styles.listHeaderLeft}>
-                    <Text size={16}>{account.nickname ? account.nickname : accountApi?.name}</Text>
-                    <Text size={12} color={theme['c-font-label']} style={styles.dateText}>{new Date().toLocaleDateString()}</Text>
+                    <View style={styles.accountRow}>
+                      {
+                        account.avatar
+                          ? <Image url={account.avatar} style={styles.avatar} />
+                          : (
+                              <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: theme['c-primary-light-900-alpha-200'] }]}>
+                                <Text size={15} color={theme['c-primary']}>{(account.nickname ? account.nickname : (accountApi?.name ?? source)).slice(0, 1)}</Text>
+                              </View>
+                            )
+                      }
+                      <View style={styles.accountMeta}>
+                        <Text size={16}>{account.nickname ? account.nickname : accountApi?.name}</Text>
+                        <Text size={12} color={theme['c-font-label']} style={styles.dateText}>{new Date().toLocaleDateString()}</Text>
+                      </View>
+                    </View>
                   </View>
                   <View style={styles.listHeaderRight}>
                     <Button disabled={!list.length || loading} onPress={handlePlayAll}>
@@ -188,34 +207,29 @@ const styles = createStyle({
     flex: 1,
     overflow: 'hidden',
   },
-  searchBar: {
+  topBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 38,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    marginHorizontal: 16,
-    marginTop: 8,
-    marginBottom: 6,
-    gap: 8,
-  },
-  searchText: {
-    flex: 1,
-  },
-  tabs: {
-    flexDirection: 'row',
     paddingHorizontal: 16,
-    gap: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(127,127,127,0.15)',
+    paddingTop: 8,
+    paddingBottom: 4,
   },
-  tab: {
-    paddingVertical: 9,
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
+  accountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
-  tabStatus: {
-    marginTop: 2,
+  avatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 999,
+    marginRight: 10,
+  },
+  avatarPlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  accountMeta: {
+    flex: 1,
   },
   loginBox: {
     flex: 1,

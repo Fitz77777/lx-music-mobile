@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { useI18n } from '@/lang'
 import { useNavActiveId } from '@/store/common/hook'
+import { setNavActiveId } from '@/core/common'
 import { useHorizontalMode } from '@/utils/hooks'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import IOSIcon from '@/components/ios/Icon'
@@ -34,6 +35,10 @@ export default () => {
 
   const showListSearch = () => {
     global.app_event.showMylistSearchBar()
+  }
+
+  const openSearch = () => {
+    setNavActiveId('nav_search')
   }
 
   return (
@@ -75,10 +80,10 @@ export default () => {
               </IOSText>
             </Pressable>
           )
-        : id == 'nav_love'
+        : id == 'nav_love' || id == 'nav_recommend'
           ? (
               <Pressable
-                onPress={showListSearch}
+                onPress={id == 'nav_love' ? showListSearch : openSearch}
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel={t('nav_search')}

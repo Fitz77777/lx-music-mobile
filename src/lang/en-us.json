@@ -677,5 +677,11 @@
   "account_login_cookie": "Cookie login",
   "account_cookie_tip": "If QR login fails, sign in on the NetEase website and paste the MUSIC_U cookie here.",
   "account_cookie_placeholder": "MUSIC_U=...; __csrf=...",
-  "account_cookie_input_tip": "Paste the NetEase cookie first"
+  "account_cookie_input_tip": "Paste the NetEase cookie first",
+  "account_login_web": "Web login",
+  "account_web_tip": "Complete QR/captcha/risk verification in the web page; the app will return automatically.",
+  "account_web_checking": "Checking sign-in status...",
+  "account_web_failed": "Failed to verify sign-in, please retry",
+  "account_web_close": "Close",
+  "account_web_load_failed": "Failed to load page: {msg}"
 }

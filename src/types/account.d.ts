@@ -1,6 +1,6 @@
 declare namespace LX {
   namespace Account {
-    type LoginMethod = 'qr' | 'password' | 'sms' | 'cookie'
+    type LoginMethod = 'qr' | 'password' | 'sms' | 'cookie' | 'web'
 
     interface Info {
       source: LX.OnlineSource

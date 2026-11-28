@@ -6,6 +6,7 @@ import Input from '@/components/common/Input'
 import Text from '@/components/common/Text'
 import Button from '@/components/common/Button'
 import QrCode from './QrCode'
+import WebLoginModal from './WebLoginModal'
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
 import { toast, createStyle } from '@/utils/tools'
@@ -243,6 +244,18 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
                         )
                       : null
                   }
+                  {
+                    api.loginMethods.includes('web')
+                      ? (
+                          <Button
+                            onPress={() => { handleMethodChange('web') }}
+                            style={[styles.methodTab, method == 'web' ? { borderBottomColor: theme['c-primary'] } : null]}
+                          >
+                            <Text size={14} color={method == 'web' ? theme['c-primary'] : theme['c-font']}>{t('account_login_web')}</Text>
+                          </Button>
+                        )
+                      : null
+                  }
                 </View>
               )
             : null
@@ -335,6 +348,18 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
             : null
         }
       </View>
+      {
+        source && api?.loginMethods.includes('web')
+          ? (
+              <WebLoginModal
+                visible={visible && method == 'web'}
+                source={source}
+                onClose={() => { handleMethodChange('qr') }}
+                onLoggedIn={(account) => { finishLoginRef.current(account) }}
+              />
+            )
+          : null
+      }
     </IOSBottomSheet>
   )
 })

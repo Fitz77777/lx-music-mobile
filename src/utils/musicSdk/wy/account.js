@@ -57,7 +57,7 @@ const requestAccountInfo = async cookie => {
 const accountApi = {
   source: 'wy',
   name: '网易云音乐',
-  loginMethods: ['qr', 'cookie'],
+  loginMethods: ['qr', 'cookie', 'web'],
 
   async startQrLogin() {
     const { body, statusCode } = await httpFetch('https://music.163.com/weapi/login/qrcode/unikey', {

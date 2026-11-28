@@ -1,0 +1,210 @@
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
+import { ActivityIndicator, Modal, Pressable, View } from 'react-native'
+import { WebView } from 'react-native-webview'
+
+import Text from '@/components/common/Text'
+import { useTheme } from '@/store/theme/hook'
+import { useI18n } from '@/lang'
+import { getCookie } from '@/utils/nativeModules/utils'
+import { getAccountApi } from '@/utils/musicSdk/account'
+import { createStyle } from '@/utils/tools'
+
+interface Props {
+  visible: boolean
+  source: LX.OnlineSource
+  onClose: () => void
+  onLoggedIn: (account: LX.Account.Info) => void
+}
+
+// 参考官方 App 的网页登录页，移动端布局，扫码/验证码/风控验证都能在页面内完成
+const LOGIN_URL = 'https://y.music.163.com/m/login'
+const CHECK_INTERVAL = 1500
+
+const readCookie = async() => {
+  const list = await Promise.all([
+    getCookie('https://music.163.com/'),
+    getCookie('https://y.music.163.com/'),
+  ])
+  return list.filter(Boolean).join('; ')
+}
+
+export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
+  const t = useI18n()
+  const theme = useTheme()
+  const api = getAccountApi(source)
+  const [loading, setLoading] = useState(true)
+  const [checking, setChecking] = useState(false)
+  const [error, setError] = useState('')
+  const checkingRef = useRef(false)
+  const doneRef = useRef(false)
+  const checkIdRef = useRef(0)
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  const stopTimer = useCallback(() => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current)
+      timerRef.current = null
+    }
+  }, [])
+
+  const checkLogin = useCallback(async() => {
+    if (checkingRef.current || doneRef.current) return
+    const jar = await readCookie()
+    if (!/(?:^|;\s*)MUSIC_U=[^;]/.test(jar)) return
+    const checkId = ++checkIdRef.current
+    checkingRef.current = true
+    setChecking(true)
+    setError('')
+    try {
+      const now = Date.now()
+      const account = await api?.check({
+        source,
+        cookie: jar,
+        authType: 'web',
+        loginAt: now,
+        updatedAt: now,
+      })
+      if (checkId != checkIdRef.current) return
+      if (account) {
+        doneRef.current = true
+        stopTimer()
+        onLoggedIn(account)
+        onClose()
+      } else {
+        setError(t('account_web_failed'))
+      }
+    } catch (err) {
+      if (checkId != checkIdRef.current) return
+      setError(err instanceof Error && err.message ? err.message : t('account_web_failed'))
+    } finally {
+      if (checkId == checkIdRef.current) {
+        checkingRef.current = false
+        setChecking(false)
+      }
+    }
+  }, [api, onClose, onLoggedIn, source, stopTimer, t])
+
+  useEffect(() => {
+    if (!visible) {
+      stopTimer()
+      setError('')
+      setChecking(false)
+      setLoading(true)
+      checkingRef.current = false
+      doneRef.current = false
+      checkIdRef.current++
+      return
+    }
+    setError('')
+    setChecking(false)
+    setLoading(true)
+    checkingRef.current = false
+    doneRef.current = false
+    checkIdRef.current++
+    timerRef.current = setInterval(() => { void checkLogin() }, CHECK_INTERVAL)
+    return () => {
+      stopTimer()
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      checkIdRef.current++
+    }
+  }, [checkLogin, stopTimer, visible])
+
+  const handleError = useCallback((description: string) => {
+    setLoading(false)
+    setError(t('account_web_load_failed', { msg: description }))
+  }, [t])
+
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <View style={[styles.container, { backgroundColor: theme['c-main-background'] }]}>
+        <View style={[styles.header, { borderBottomColor: theme['c-border-background'] }]}>
+          <Text size={16} style={styles.headerTitle}>{t('account_login_web')}</Text>
+          <Pressable onPress={onClose} style={styles.closeBtn}>
+            <Text size={15} color={theme['c-primary']}>{t('account_web_close')}</Text>
+          </Pressable>
+        </View>
+        <Text size={12} color={theme['c-font-label']} style={styles.tip}>{t('account_web_tip')}</Text>
+        {error ? <Text size={13} color="#e5484d" style={styles.error}>{error}</Text> : null}
+        <View style={styles.webWrap}>
+          <WebView
+            source={{ uri: LOGIN_URL }}
+            sharedCookiesEnabled
+            thirdPartyCookiesEnabled
+            javaScriptEnabled
+            domStorageEnabled
+            setSupportMultipleWindows={false}
+            onLoadStart={() => { setLoading(true) }}
+            onLoadEnd={() => { setLoading(false) }}
+            onError={({ nativeEvent }) => { handleError(nativeEvent.description) }}
+            onHttpError={({ nativeEvent }) => { handleError(`HTTP ${nativeEvent.statusCode}`) }}
+            onRenderProcessGone={() => { handleError('render process gone') }}
+            style={styles.webview}
+          />
+          {loading && !error
+            ? (
+                <View style={styles.loading}>
+                  <ActivityIndicator color={theme['c-primary']} />
+                </View>
+              )
+            : null}
+          {checking
+            ? (
+                <View style={styles.loading}>
+                  <ActivityIndicator color={theme['c-primary']} />
+                  <Text size={13} style={styles.checkingText}>{t('account_web_checking')}</Text>
+                </View>
+              )
+            : null}
+        </View>
+      </View>
+    </Modal>
+  )
+})
+
+const styles = createStyle({
+  container: {
+    flex: 1,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+  },
+  headerTitle: {
+    fontWeight: '600',
+  },
+  closeBtn: {
+    padding: 6,
+  },
+  tip: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 4,
+  },
+  error: {
+    paddingHorizontal: 16,
+    paddingBottom: 4,
+  },
+  webWrap: {
+    flex: 1,
+  },
+  webview: {
+    flex: 1,
+  },
+  loading: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.86)',
+  },
+  checkingText: {
+    marginTop: 8,
+  },
+})

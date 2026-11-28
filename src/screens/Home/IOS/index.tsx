@@ -4,6 +4,7 @@ import { NAV_MENUS } from '@/config/constant'
 import { useNavActiveId, useStatusbarHeight } from '@/store/common/hook'
 import { setNavActiveId } from '@/core/common'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
+import { getIOSStatusBarHeight } from '@/theme/ios/insets'
 import { type TabBarItem } from '@/components/ios/TabBar'
 import IOSTabBar from '@/components/ios/TabBar'
 import IOSBackdrop from '@/components/ios/Backdrop'
@@ -26,9 +27,11 @@ export default () => {
   const t = useI18n()
   const activeId = useNavActiveId()
   const { colors } = useIOSTheme()
-  // Android 的 SafeAreaView 不生效，状态栏高度需要手动留出（iOS 由 SafeAreaView 处理）
+  // 首页 drawBehind 状态栏，需要手动避让。
+  // Android 用 store 里的状态栏高度；iPhone 没有包 SafeAreaView，用 RNN 原生常量，
+  // 否则大标题/搜索栏会顶进状态栏（iPad 由 Pad 外壳的 SafeAreaView 处理）。
   const statusBarHeight = useStatusbarHeight()
-  const topInset = Platform.OS == 'android' ? statusBarHeight : 0
+  const topInset = Platform.OS == 'android' ? statusBarHeight : getIOSStatusBarHeight()
 
   const items: TabBarItem[] = NAV_MENUS.map(menu => ({
     id: menu.id,

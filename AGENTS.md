@@ -52,6 +52,53 @@ Gotchas:
 - `android/app/build.gradle` release signing reads `android/keystore.properties` (+ keystore files), which only exist locally/CI — release builds fail without them. Debug builds use the bundled `debug.keystore`.
 - Release APKs are produced by `.github/workflows/release.yml` (`DISABLE_SVG: 1` env, `./gradlew assembleRelease` in `android/`); `publish/` is a release tooling script (`npm run publish` = changelog update), not related to npm.
 
+## 本地调试设备地址
+
+ADB 路径：
+
+```
+/home/debian/Android/Sdk/platform-tools/adb
+```
+
+| 用途 | 地址 | 说明 |
+|---|---|---|
+| 车机 | `10.241.218.2:5555` | 比亚迪 DiLink 实车 |
+| 模拟器全屏 | `192.168.3.21:5555` | 车机模拟器，全屏 |
+| 模拟器 5:5 分屏 | `192.168.3.22:5555` | 车机模拟器，5:5 分屏 |
+| 模拟器 Android Pad | `192.168.3.23:5555` | 新增 Android Pad 模拟器 |
+| 模拟器 Android 手机 | `192.168.3.24:5555` | 新增 Android 手机模拟器 |
+
+连接：
+
+```bash
+ADB=/home/debian/Android/Sdk/platform-tools/adb
+$ADB connect 10.241.218.2:5555   # 车机
+$ADB connect 192.168.3.21:5555   # 模拟器全屏
+$ADB connect 192.168.3.22:5555   # 模拟器 5:5 分屏
+$ADB connect 192.168.3.23:5555   # Android Pad
+$ADB connect 192.168.3.24:5555   # Android 手机
+$ADB devices
+```
+
+安装示例：
+
+```bash
+# 车机 / 车机模拟器
+$ADB -s 10.241.218.2:5555 install -r /home/debian/lx-music/android-build/car-*.apk
+$ADB -s 192.168.3.21:5555 install -r /home/debian/lx-music/android-build/car-*.apk
+$ADB -s 192.168.3.22:5555 install -r /home/debian/lx-music/android-build/car-*.apk
+
+# Android Pad / 手机
+$ADB -s 192.168.3.23:5555 install -r /home/debian/lx-music/android-build/mobile-*.apk
+$ADB -s 192.168.3.24:5555 install -r /home/debian/lx-music/android-build/mobile-*.apk
+```
+
+注意：
+
+- 这些地址只用于本地调试，不要写进业务代码或提交到公开仓库；
+- 车机 IP 可能变化，连接失败时以 `adb devices` / 车机实际 Wi-Fi 地址为准；
+- 同一个 APK 安装到不同设备时注意 ABI：车机通常为 `arm64-v8a`，模拟器可能是 `x86_64`。
+
 ## 分支规则：普通 mobile / 车机
 
 本项目长期维护两条独立开发线，**不要用一条分支同时承载普通 mobile 和车机发布**。

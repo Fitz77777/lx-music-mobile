@@ -14,15 +14,15 @@ import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
 import { getDailyRecommend } from '@/core/account'
 import { supportedAccountSources, getAccountApi } from '@/utils/musicSdk/account'
-import { createList, setTempList } from '@/core/list'
+import { setTempList } from '@/core/list'
 import { playList } from '@/core/player/player'
 import { setNavActiveId } from '@/core/common'
 import { setSearchText } from '@/core/search/search'
 import MusicToggleModal, { type MusicToggleModalType } from '@/screens/Home/Views/Mylist/MusicList/MusicToggleModal'
 import { LIST_IDS } from '@/config/constant'
-import { createStyle, toMD5, toast } from '@/utils/tools'
+import { createStyle, toMD5 } from '@/utils/tools'
 import { useIsCollected } from '@/utils/hooks'
-import { cancelCollectedList, findCollectedList } from '@/utils/collect'
+import { cancelCollectedList, createCollectedList, findCollectedList } from '@/utils/collect'
 
 const DEFAULT_SOURCE: LX.OnlineSource = 'wy'
 
@@ -128,17 +128,13 @@ export default memo(() => {
       await cancelCollectedList(targetList)
       return
     }
-    try {
-      await createList({
-        name: t('recommend_daily_list_name', { name: accountApi?.name ?? source, date: new Date().toLocaleDateString() }),
-        id: `${source}_${toMD5(sourceListId)}`,
-        list: [...list],
-        sourceListId,
-      })
-      toast(t('collect_success'))
-    } catch (err) {
-      toast(err instanceof Error ? err.message : String(err))
-    }
+    await createCollectedList({
+      name: t('recommend_daily_list_name', { name: accountApi?.name ?? source, date: new Date().toLocaleDateString() }),
+      id: `${source}_${toMD5(sourceListId)}`,
+      source,
+      sourceListId,
+      loadList: async() => [...list],
+    })
   }
 
   const handleSearchMusic = (musicInfo: LX.Music.MusicInfoOnline) => {

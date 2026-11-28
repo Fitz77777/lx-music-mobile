@@ -33,6 +33,7 @@ const createUserList = ({
   id,
   source,
   sourceListId,
+  picUrl,
   locationUpdateTime,
 }: LX.List.UserListInfo, position: number) => {
   if (position < 0 || position >= userLists.length) {
@@ -41,6 +42,7 @@ const createUserList = ({
       id,
       source,
       sourceListId,
+      picUrl,
       locationUpdateTime,
     })
   } else {
@@ -49,6 +51,7 @@ const createUserList = ({
       id,
       source,
       sourceListId,
+      picUrl,
       locationUpdateTime,
     })
   }
@@ -59,6 +62,7 @@ const updateList = ({
   id,
   source,
   sourceListId,
+  picUrl,
   // meta,
   locationUpdateTime,
 }: LX.List.UserListInfo & { meta?: { id?: string } }) => {
@@ -73,7 +77,7 @@ const updateList = ({
     default:
       index = userLists.findIndex(l => l.id == id)
       if (index < 0) return
-      userLists.splice(index, 1, { ...userLists[index], name, source, sourceListId, locationUpdateTime })
+      userLists.splice(index, 1, { ...userLists[index], name, source, sourceListId, picUrl, locationUpdateTime })
       break
   }
 }
@@ -136,11 +140,12 @@ export const listDataOverwrite = ({ defaultList, loveList, userList, tempList }:
   return updatedListIds
 }
 
-export const userListCreate = ({ name, id, source, sourceListId, position, locationUpdateTime }: {
+export const userListCreate = ({ name, id, source, sourceListId, picUrl, position, locationUpdateTime }: {
   name: string
   id: string
   source?: LX.OnlineSource
   sourceListId?: string
+  picUrl?: string
   position: number
   locationUpdateTime: number | null
 }) => {
@@ -150,6 +155,7 @@ export const userListCreate = ({ name, id, source, sourceListId, position, locat
     id,
     source,
     sourceListId,
+    picUrl,
     locationUpdateTime,
   }
   createUserList(newList, position)

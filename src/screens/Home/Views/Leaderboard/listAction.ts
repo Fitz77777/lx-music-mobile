@@ -1,10 +1,10 @@
-import { createList, setTempList } from '@/core/list'
+import { setTempList } from '@/core/list'
 import { playList } from '@/core/player/player'
 import { getListDetail, getListDetailAll } from '@/core/leaderboard'
 import { LIST_IDS } from '@/config/constant'
 import listState from '@/store/list/state'
-import { toMD5, toast } from '@/utils/tools'
-import { cancelCollectedList } from '@/utils/collect'
+import { toMD5 } from '@/utils/tools'
+import { cancelCollectedList, createCollectedList } from '@/utils/collect'
 
 
 const getListId = (id: string) => `board__${id}`
@@ -40,13 +40,11 @@ export const handleCollect = async(id: string, name: string, source: LX.OnlineSo
     return
   }
 
-  const list = await getListDetailAll(id)
-  await createList({
+  await createCollectedList({
     name,
     id: `${source}_${toMD5(listId)}`,
-    list,
     source,
     sourceListId: listId,
+    loadList: async() => getListDetailAll(id),
   })
-  toast(global.i18n.t('collect_success'))
 }

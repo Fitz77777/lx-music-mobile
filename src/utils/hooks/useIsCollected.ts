@@ -1,14 +1,8 @@
 import { useEffect, useState } from 'react'
 
-import listState from '@/store/list/state'
+import { findCollectedList } from '@/utils/collect'
 
-const match = (keys: string[]) => {
-  if (!keys.length) return false
-  return listState.userList.some(list => {
-    const stored = list.sourceListId
-    return !!stored && keys.includes(stored)
-  })
-}
+const match = (keys: string[]) => !!findCollectedList(keys)
 
 /**
  * 判断某个在线歌单 / 排行榜是否已经收藏到「我的列表」。

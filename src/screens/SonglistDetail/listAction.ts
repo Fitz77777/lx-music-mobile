@@ -1,10 +1,10 @@
-import { createList, setTempList } from '@/core/list'
+import { setTempList } from '@/core/list'
 import { playList } from '@/core/player/player'
 import { getListDetail, getListDetailAll } from '@/core/songlist'
 import { LIST_IDS } from '@/config/constant'
 import listState from '@/store/list/state'
-import { toMD5, toast } from '@/utils/tools'
-import { cancelCollectedList } from '@/utils/collect'
+import { toMD5 } from '@/utils/tools'
+import { cancelCollectedList, createCollectedList } from '@/utils/collect'
 import { type Source } from '@/store/songlist/state'
 
 const getListId = (id: string, source: LX.OnlineSource) => `${source}__${id}`
@@ -41,13 +41,11 @@ export const handleCollect = async(id: string, source: Source, name: string) => 
     return
   }
 
-  const list = await getListDetailAll(source, id)
-  await createList({
+  await createCollectedList({
     name,
     id: `${source}_${toMD5(listId)}`,
-    list,
     source,
     sourceListId: id,
+    loadList: async() => getListDetailAll(source, id),
   })
-  toast(global.i18n.t('collect_success'))
 }

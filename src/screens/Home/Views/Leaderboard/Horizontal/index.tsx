@@ -50,6 +50,8 @@ export default () => {
   }
 
   const handleChangeBound: LeftBarProps['onChangeList'] = (source, id) => {
+    // 切换榜单时先清空，避免加载完成前误操作上一个榜单
+    setMeta({ id: '', name: '', count: 0 })
     musicListRef.current?.loadList(source, id)
     void saveLeaderboardSetting({
       source,

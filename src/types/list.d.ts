@@ -6,6 +6,8 @@ declare namespace LX {
       // list: LX.Music.MusicInfo[]
       source?: LX.OnlineSource
       sourceListId?: string
+      /** 收藏/导入时保存的歌单封面（部分音源的歌曲没有封面） */
+      picUrl?: string
       // position?: number
       locationUpdateTime: number | null
     }

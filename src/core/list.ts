@@ -112,6 +112,7 @@ export const overwriteList = async(listInfoFull: LX.List.MyDefaultListInfoFull |
           id: userListInfo.id,
           source: userListInfo.source,
           sourceListId: userListInfo.sourceListId,
+          picUrl: userListInfo.picUrl,
           locationUpdateTime: userListInfo.locationUpdateTime,
         },
       ])
@@ -124,12 +125,13 @@ export const overwriteList = async(listInfoFull: LX.List.MyDefaultListInfoFull |
  * @param listInfo
  * @param musics
  */
-export const createList = async({ name, id = `userlist_${Date.now()}`, list = [], source, sourceListId, position = -1 }: {
+export const createList = async({ name, id = `userlist_${Date.now()}`, list = [], source, sourceListId, picUrl, position = -1 }: {
   name?: string
   id?: string
   list?: LX.Music.MusicInfo[]
   source?: LX.OnlineSource
   sourceListId?: string
+  picUrl?: string
   position?: number
 }) => {
   await createUserList(position < 0 ? listState.userList.length : position, [
@@ -138,6 +140,7 @@ export const createList = async({ name, id = `userlist_${Date.now()}`, list = []
       name: name ?? 'list',
       source,
       sourceListId,
+      picUrl,
       locationUpdateTime: position < 0 ? null : Date.now(),
     },
   ])

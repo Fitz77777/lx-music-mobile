@@ -19,7 +19,6 @@
   "collect": "Collect",
   "collect_songlist": "Collect",
   "collect_success": "Successfully collected",
-  "collect_cancel": "Remove from My List",
   "collect_cancel_confirm": "Remove",
   "collect_cancel_success": "Removed from My List",
   "collect_cancel_tip": "Remove \"{name}\" from your list?",

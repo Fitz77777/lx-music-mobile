@@ -19,7 +19,6 @@
   "collect": "收藏",
   "collect_songlist": "收藏歌单",
   "collect_success": "收藏成功",
-  "collect_cancel": "取消收藏",
   "collect_cancel_confirm": "取消收藏",
   "collect_cancel_success": "已取消收藏",
   "collect_cancel_tip": "确定取消收藏「{name}」吗？",

@@ -51,3 +51,53 @@ Gotchas:
 
 - `android/app/build.gradle` release signing reads `android/keystore.properties` (+ keystore files), which only exist locally/CI — release builds fail without them. Debug builds use the bundled `debug.keystore`.
 - Release APKs are produced by `.github/workflows/release.yml` (`DISABLE_SVG: 1` env, `./gradlew assembleRelease` in `android/`); `publish/` is a release tooling script (`npm run publish` = changelog update), not related to npm.
+
+## 分支规则：普通 mobile / 车机
+
+本项目长期维护两条独立开发线，**不要用一条分支同时承载普通 mobile 和车机发布**。
+
+| 用途 | 分支 | 基线 | 产物 |
+|---|---|---|---|
+| 普通 mobile | `feat/mobile-*`（当前 `feat/mobile-account-recommend`） | 本地 `release` | `/home/debian/lx-music/android-build/mobile-*` |
+| 车机 | `feat/car-*`（当前 `feat/car-account-recommend`） | `feat/car-voice` | `/home/debian/lx-music/android-build/car-*` |
+
+### 普通 mobile 分支
+
+- 从本地 `release` 开分支，例如 `feat/mobile-account-recommend`。
+- 普通 mobile 分支**不得包含**车机专属代码：
+  - `src/plugins/byd/`
+  - `src/screens/Home/Car/`
+  - `src/utils/nativeModules/byd.ts`
+  - `android/app/src/main/java/cn/toside/music/mobile/byd/`
+  - manifest 的 `${carEdition}` receiver / BYD action
+- 构建普通包时**不要**传 `-PcarAppId`：
+  - `cd android && ./gradlew assembleRelease`
+  - 包名应为 `cn.toside.music.mobile`。
+- 普通 mobile 分支可以推送远端，但**推送前必须得到用户明确许可**。
+
+### 车机分支
+
+**所有 `feat/car-*` 分支都是比亚迪 DiLink 车机语音的个人实验分支，永远不要推送到远端。**
+
+- 不要执行 `git push origin feat/car-voice`、`git push origin feat/car-account-recommend`，也不要基于它们开 PR。
+- 不要把它们合并进 `master` / `dev` / `release`，不要触发任何 CI 发布流程。
+- 原因：车机版通过 `-PcarAppId=<白名单包名>` 把 `applicationId` 伪装成小迪语音白名单内的包（`com.kugou.android.auto` / `com.netease.cloudmusic.iot` 等），属于非官方私有协议接入，不能出现在公开仓库与正式发布物里。
+- 需要交付时只导出 APK，不共享分支：
+  - `/home/debian/lx-music/android-build/car-*`
+- 车机构建：
+  - `./gradlew assembleRelease -PcarAppId=com.netease.cloudmusic.iot`
+  - 或 `/home/debian/lx-music/android-build/build-car-release.sh`
+  - 包名应为 `com.netease.cloudmusic.iot`。
+- 实现位置：`src/plugins/byd/`、`src/utils/nativeModules/byd.ts`、`android/app/src/main/java/cn/toside/music/mobile/byd/`、manifest 的 `${carEdition}` receiver、`build.gradle` 的 `-PcarAppId`。
+
+### 共享功能开发规则
+
+- 共享逻辑（账号、推荐、播放器、同步、`src/core`、`src/store`、`src/utils/musicSdk` 等）**只在普通 mobile 分支开发一次**。
+- 车机分支需要共享功能时，用 `git cherry-pick` 把共享提交带过去，**不要**在两个分支各写一遍。
+- 一个改动如果同时包含共享代码和车机代码，拆成两个提交：
+  1. 共享提交：普通 mobile 分支可直接复用；
+  2. 车机提交：只改 `src/plugins/byd/`、`src/screens/Home/Car/`、`src/utils/nativeModules/byd.ts`、Android BYD 原生代码等车机专属文件。
+- 车机分支只保留“车机专属提交 + cherry-pick 的共享提交”，不要反向合并进普通 mobile 分支。
+- 旧的 `feat/account-recommend` 已删除，不要重建；统一使用 `feat/mobile-*` / `feat/car-*` 命名。
+- 常规 `feat/ios-ui` / `feat/android-ui` 分支的推送不受影响。
+

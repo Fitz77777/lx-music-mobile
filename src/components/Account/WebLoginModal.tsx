@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Modal, Pressable, View } from 'react-native'
+import { ActivityIndicator, Modal, Platform, Pressable, View } from 'react-native'
 import { WebView } from 'react-native-webview'
 
 import Text from '@/components/common/Text'
@@ -7,6 +7,7 @@ import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
 import { getCookie } from '@/utils/nativeModules/utils'
 import { getAccountApi } from '@/utils/musicSdk/account'
+import { getIOSStatusBarHeight } from '@/theme/ios/insets'
 import { createStyle } from '@/utils/tools'
 
 interface Props {
@@ -129,7 +130,11 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={[styles.container, { backgroundColor: theme['c-main-background'] }]}>
+      <View style={[styles.container, {
+        backgroundColor: theme['c-main-background'],
+        // iOS 全屏 Modal 会盖住状态栏，标题和关闭按钮需要避开
+        paddingTop: Platform.OS == 'ios' ? getIOSStatusBarHeight() : 0,
+      }]}>
         <View style={[styles.header, { borderBottomColor: theme['c-border-background'] }]}>
           <Text size={16} style={styles.headerTitle}>{t('account_login_web')}</Text>
           <Pressable onPress={onClose} style={styles.closeBtn}>

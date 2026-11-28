@@ -36,6 +36,8 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
   const [password, setPassword] = useState('')
   const [captchaText, setCaptchaText] = useState('')
   const [captcha, setCaptcha] = useState<LX.Account.CaptchaInfo | null>(null)
+  const [method, setMethod] = useState<LX.Account.LoginMethod>('qr')
+  const [cookieText, setCookieText] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -114,6 +116,33 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
     }
   }, [api, t])
 
+  const handleMethodChange = (next: LX.Account.LoginMethod) => {
+    if (next == method) return
+    setMethod(next)
+    setError('')
+    if (next == 'qr') void startQrLogin()
+    else stopPolling()
+    if (next == 'password') void loadCaptcha()
+  }
+
+  const handleCookieLogin = async() => {
+    if (!api?.cookieLogin) return
+    if (!cookieText.trim()) {
+      setError(t('account_cookie_input_tip'))
+      return
+    }
+    setLoading(true)
+    setError('')
+    try {
+      const account = await api.cookieLogin(cookieText.trim())
+      finishLoginRef.current(account)
+    } catch (err) {
+      setError(getErrorMessage(err, t('account_login_failed')))
+    } finally {
+      setLoading(false)
+    }
+  }
+
   useEffect(() => {
     if (!visible) {
       stopPolling()
@@ -127,8 +156,15 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
     setError('')
     setQr(null)
     setQrStatus('waiting')
-    if (api?.loginMethods.includes('qr')) void startQrLogin()
-    if (api?.loginMethods.includes('password')) void loadCaptcha()
+    setCookieText('')
+    const defaultMethod: LX.Account.LoginMethod = api?.loginMethods.includes('qr')
+      ? 'qr'
+      : api?.loginMethods.includes('password')
+        ? 'password'
+        : 'cookie'
+    setMethod(defaultMethod)
+    if (defaultMethod == 'qr') void startQrLogin()
+    if (defaultMethod == 'password') void loadCaptcha()
     return () => {
       stopPolling()
     }
@@ -180,7 +216,40 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
     >
       <View style={styles.content}>
         {
-          api?.loginMethods.includes('qr')
+          api && api.loginMethods.length > 1
+            ? (
+                <View style={[styles.methodTabs, { borderBottomColor: theme['c-border-background'] }]}>
+                  {
+                    api.loginMethods.includes('qr')
+                      ? (
+                          <Button
+                            onPress={() => { handleMethodChange('qr') }}
+                            style={[styles.methodTab, method == 'qr' ? { borderBottomColor: theme['c-primary'] } : null]}
+                          >
+                            <Text size={14} color={method == 'qr' ? theme['c-primary'] : theme['c-font']}>{t('account_login_qr')}</Text>
+                          </Button>
+                        )
+                      : null
+                  }
+                  {
+                    api.loginMethods.includes('cookie')
+                      ? (
+                          <Button
+                            onPress={() => { handleMethodChange('cookie') }}
+                            style={[styles.methodTab, method == 'cookie' ? { borderBottomColor: theme['c-primary'] } : null]}
+                          >
+                            <Text size={14} color={method == 'cookie' ? theme['c-primary'] : theme['c-font']}>{t('account_login_cookie')}</Text>
+                          </Button>
+                        )
+                      : null
+                  }
+                </View>
+              )
+            : null
+        }
+
+        {
+          method == 'qr' && api?.loginMethods.includes('qr')
             ? (
                 <View style={styles.qrArea}>
                   {qr ? <QrCode value={qr.content} size={220} /> : null}
@@ -198,7 +267,32 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
         }
 
         {
-          api?.loginMethods.includes('password')
+          method == 'cookie' && api?.loginMethods.includes('cookie')
+            ? (
+                <View style={styles.form}>
+                  <Text size={13} color={theme['c-font-label']} style={styles.cookieTip}>{t('account_cookie_tip')}</Text>
+                  <View style={[styles.cookieInputWrap, { backgroundColor: theme['c-primary-input-background'] }]}>
+                    <Input
+                      value={cookieText}
+                      onChangeText={setCookieText}
+                      placeholder={t('account_cookie_placeholder')}
+                      multiline
+                      style={styles.cookieInput}
+                    />
+                  </View>
+                  {error ? <Text size={13} color={'#e5484d'} style={styles.status}>{error}</Text> : null}
+                  <Button disabled={loading} onPress={() => { void handleCookieLogin() }}>
+                    <View style={[styles.submitBtn, { backgroundColor: theme['c-primary'] }]}>
+                      <Text size={15} color="#fff">{loading ? t('account_login_loading') : t('account_login_btn')}</Text>
+                    </View>
+                  </Button>
+                </View>
+              )
+            : null
+        }
+
+        {
+          method == 'password' && api?.loginMethods.includes('password')
             ? (
                 <View style={styles.form}>
                   <Text size={14} style={styles.label}>{t('account_username')}</Text>
@@ -248,6 +342,34 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
 const styles = createStyle({
   content: {
     paddingBottom: 10,
+  },
+  methodTabs: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 24,
+    borderBottomWidth: 1,
+    marginBottom: 4,
+  },
+  methodTab: {
+    paddingVertical: 9,
+    paddingHorizontal: 6,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
+  cookieTip: {
+    marginTop: 10,
+    lineHeight: 18,
+  },
+  cookieInputWrap: {
+    marginTop: 10,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    minHeight: 110,
+  },
+  cookieInput: {
+    height: 96,
+    textAlignVertical: 'top',
   },
   qrArea: {
     alignItems: 'center',

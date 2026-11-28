@@ -672,5 +672,10 @@
   "account_login": "登入",
   "account_logout": "登出",
   "account_refresh_status": "重新整理狀態",
-  "setting_account": "帳號管理"
+  "setting_account": "帳號管理",
+  "account_login_qr": "掃碼登入",
+  "account_login_cookie": "Cookie 登入",
+  "account_cookie_tip": "掃碼失敗時，可在瀏覽器登入網易雲音樂，複製 MUSIC_U Cookie 貼到這裡。",
+  "account_cookie_placeholder": "MUSIC_U=...; __csrf=...",
+  "account_cookie_input_tip": "請先貼上網易雲 Cookie"
 }

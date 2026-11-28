@@ -1,6 +1,6 @@
 declare namespace LX {
   namespace Account {
-    type LoginMethod = 'qr' | 'password' | 'sms'
+    type LoginMethod = 'qr' | 'password' | 'sms' | 'cookie'
 
     interface Info {
       source: LX.OnlineSource
@@ -56,6 +56,7 @@ declare namespace LX {
       pollQrLogin?: (key: string) => Promise<QrPollInfo>
       getCaptcha?: () => Promise<CaptchaInfo>
       passwordLogin?: (params: PasswordLoginParams) => Promise<Info>
+      cookieLogin?: (cookie: string) => Promise<Info>
       check: (account: Info) => Promise<Info | null>
       logout: (account: Info) => Promise<void>
       getDailyRecommend: (account: Info | null) => Promise<DailyListInfo>

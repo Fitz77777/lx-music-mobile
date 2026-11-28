@@ -672,5 +672,10 @@
   "account_login": "登录",
   "account_logout": "退出登录",
   "account_refresh_status": "刷新状态",
-  "setting_account": "账号管理"
+  "setting_account": "账号管理",
+  "account_login_qr": "扫码登录",
+  "account_login_cookie": "Cookie 登录",
+  "account_cookie_tip": "扫码失败时，可在浏览器登录网易云音乐，复制 MUSIC_U Cookie 粘贴到这里。",
+  "account_cookie_placeholder": "MUSIC_U=...; __csrf=...",
+  "account_cookie_input_tip": "请先粘贴网易云 Cookie"
 }

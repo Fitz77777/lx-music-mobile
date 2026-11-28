@@ -49,12 +49,16 @@ const requestAccountInfo = async cookie => {
 const accountApi = {
   source: 'wy',
   name: '网易云音乐',
-  loginMethods: ['qr'],
+  loginMethods: ['qr', 'cookie'],
 
   async startQrLogin() {
     const { body, statusCode } = await httpFetch('https://music.163.com/api/login/qrcode/unikey', {
       method: 'post',
-      headers: { 'User-Agent': USER_AGENT },
+      headers: {
+        'User-Agent': USER_AGENT,
+        Referer: 'https://music.163.com/',
+        Origin: 'https://music.163.com',
+      },
       form: { type: '1' },
     }).promise
     if (statusCode != 200 || body.code != 200 || !body.unikey) throw new Error('获取网易云二维码失败')
@@ -67,7 +71,11 @@ const accountApi = {
   async pollQrLogin(key) {
     const { body, headers, statusCode } = await httpFetch('https://music.163.com/api/login/qrcode/client/login', {
       method: 'post',
-      headers: { 'User-Agent': USER_AGENT },
+      headers: {
+        'User-Agent': USER_AGENT,
+        Referer: 'https://music.163.com/',
+        Origin: 'https://music.163.com',
+      },
       form: { key, type: '1' },
     }).promise
     if (statusCode != 200) throw new Error('网易云扫码状态获取失败')
@@ -80,9 +88,9 @@ const accountApi = {
         return { status: 'scanned', message: '已扫码，请在手机上确认' }
       case 803: {
         const cookie = buildCookieFromHeaders(headers)
-        if (!cookie) throw new Error('登录成功但未获取到 Cookie，请重试')
+        if (!cookie) throw new Error('登录成功但未获取到 Cookie，请改用 Cookie 登录')
         const info = await requestAccountInfo(cookie)
-        if (!info) throw new Error('登录状态校验失败')
+        if (!info) throw new Error('登录状态校验失败，请改用 Cookie 登录')
         const now = Date.now()
         return {
           status: 'success',
@@ -98,6 +106,22 @@ const accountApi = {
       }
       default:
         throw new Error(body.message ?? '网易云扫码登录失败')
+    }
+  },
+
+  async cookieLogin(rawCookie) {
+    const cookie = normalizeCookie(rawCookie)
+    if (!cookie) throw new Error('请输入网易云 Cookie')
+    const info = await requestAccountInfo(cookie)
+    if (!info) throw new Error('Cookie 无效或已过期，请重新获取')
+    const now = Date.now()
+    return {
+      source: 'wy',
+      cookie,
+      authType: 'cookie',
+      loginAt: now,
+      updatedAt: now,
+      ...info,
     }
   },
 

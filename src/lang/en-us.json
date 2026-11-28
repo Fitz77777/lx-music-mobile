@@ -672,5 +672,10 @@
   "account_login": "Sign in",
   "account_logout": "Sign out",
   "account_refresh_status": "Refresh status",
-  "setting_account": "Accounts"
+  "setting_account": "Accounts",
+  "account_login_qr": "Scan QR",
+  "account_login_cookie": "Cookie login",
+  "account_cookie_tip": "If QR login fails, sign in on the NetEase website and paste the MUSIC_U cookie here.",
+  "account_cookie_placeholder": "MUSIC_U=...; __csrf=...",
+  "account_cookie_input_tip": "Paste the NetEase cookie first"
 }

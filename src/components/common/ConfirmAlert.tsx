@@ -19,7 +19,10 @@ export interface ConfirmAlertProps {
   confirmText?: string
   showConfirm?: boolean
   disabledConfirm?: boolean
+  disabledCancel?: boolean
   reverseBtn?: boolean
+  /** 宽版卡片：自定义内容（输入框、链接等）较多时用，避免内容被 290 的窄卡片裁掉 */
+  wide?: boolean
   children?: React.ReactNode | React.ReactNode[]
 }
 
@@ -45,8 +48,10 @@ export default forwardRef<ConfirmAlertType, ConfirmAlertProps>(({
   confirmText = '',
   showConfirm = true,
   disabledConfirm = false,
+  disabledCancel = false,
   children,
   reverseBtn = false,
+  wide = false,
 }, ref) => {
   const { colors, accent, hairline, radius } = useIOSTheme()
   const { keyboardShown, keyboardHeight } = useKeyboard()
@@ -80,7 +85,7 @@ export default forwardRef<ConfirmAlertType, ConfirmAlertProps>(({
     </Pressable>
   )
 
-  const cancelButton = renderButton(cancelText || global.i18n.t('cancel'), false, handleCancel)
+  const cancelButton = renderButton(cancelText || global.i18n.t('cancel'), false, handleCancel, disabledCancel)
   const confirmButton = showConfirm
     ? renderButton(confirmText || global.i18n.t('confirm'), true, onConfirm, disabledConfirm)
     : null
@@ -102,7 +107,7 @@ export default forwardRef<ConfirmAlertType, ConfirmAlertProps>(({
       }}>
         <View style={{
           width: '100%',
-          maxWidth: 290,
+          maxWidth: wide ? 340 : 290,
           borderRadius: radius.card,
           overflow: 'hidden',
           backgroundColor: colors.secondaryGroupedBackground,

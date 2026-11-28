@@ -1,6 +1,5 @@
 import { useRef, useImperativeHandle, forwardRef, useState } from 'react'
 import ConfirmAlert, { type ConfirmAlertType } from '@/components/common/ConfirmAlert'
-import Text from '@/components/common/Text'
 import { View } from 'react-native'
 import Input, { type InputType } from '@/components/common/Input'
 import { createStyle, tipDialog } from '@/utils/tools'
@@ -150,10 +149,15 @@ export default forwardRef<ScriptImportOnlineType, {}>((props, ref) => {
           ref={alertRef}
           onConfirm={handleImport}
           disabledConfirm={btn.disabled}
+          disabledCancel={btn.disabled}
+          // 导入过程中不允许点背景/返回键中断，避免误以为已取消
+          bgHide={!btn.disabled}
+          keyHide={!btn.disabled}
           confirmText={btn.text}
+          title={t('user_api_btn_import_online')}
+          wide
         >
           <View style={styles.reurlContent}>
-            <Text style={{ marginBottom: 5 }}>{ t('user_api_btn_import_online')}</Text>
             <UrlInput ref={urlInputRef} />
           </View>
         </ConfirmAlert>
@@ -170,13 +174,15 @@ const styles = createStyle({
   input: {
     flexGrow: 1,
     flexShrink: 1,
-    minWidth: 290,
-    minHeight: 90,
-    maxHeight: 180,
-    borderRadius: 4,
+    minWidth: 0,
+    minHeight: 96,
+    maxHeight: 200,
+    borderRadius: 8,
     textAlignVertical: 'top',
-    paddingTop: 2,
-    paddingBottom: 2,
+    paddingTop: 10,
+    paddingBottom: 10,
+    paddingLeft: 10,
+    paddingRight: 10,
     fontSize: 14,
   },
 })

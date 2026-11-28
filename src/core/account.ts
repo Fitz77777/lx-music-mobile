@@ -1,6 +1,7 @@
 import { state } from '@/store/account/state'
 import { setAccount, removeAccount } from '@/store/account/action'
 import { getAccountApi } from '@/utils/musicSdk/account'
+import { deduplicationList, toNewMusicInfo } from '@/utils'
 
 const dailyCache = new Map<LX.OnlineSource, { date: string, data: LX.Account.DailyListInfo }>()
 
@@ -46,8 +47,10 @@ export const getDailyRecommend = async(source: LX.OnlineSource, force = false): 
   if (!force && cached?.date == date) return cached.data
 
   const data = await api.getDailyRecommend(account)
-  dailyCache.set(source, { date, data })
-  return data
+  const list = deduplicationList(data.list.map(m => toNewMusicInfo(m)) as LX.Music.MusicInfoOnline[])
+  const result = { ...data, list, total: list.length }
+  dailyCache.set(source, { date, data: result })
+  return result
 }
 
 export const clearDailyCache = (source?: LX.OnlineSource) => {

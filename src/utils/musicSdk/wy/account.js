@@ -1,5 +1,6 @@
 import { httpFetch } from '../../request'
 import musicDetailApi from './musicDetail'
+import { weapi } from './utils/crypto'
 import { setCookie, clearCookies, getCookie } from '@/utils/nativeModules/utils'
 
 const USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.90 Safari/537.36'
@@ -59,31 +60,32 @@ const accountApi = {
   loginMethods: ['qr', 'cookie'],
 
   async startQrLogin() {
-    const { body, statusCode } = await httpFetch('https://music.163.com/api/login/qrcode/unikey', {
+    const { body, statusCode } = await httpFetch('https://music.163.com/weapi/login/qrcode/unikey', {
       method: 'post',
       headers: {
         'User-Agent': USER_AGENT,
         Referer: 'https://music.163.com/',
         Origin: 'https://music.163.com/',
       },
-      form: { type: '1' },
+      form: weapi({ type: 1 }),
     }).promise
-    if (statusCode != 200 || body.code != 200 || !body.unikey) throw new Error('获取网易云二维码失败')
+    const unikey = body?.unikey ?? body?.data?.unikey
+    if (statusCode != 200 || body.code != 200 || !unikey) throw new Error('获取网易云二维码失败')
     return {
-      key: body.unikey,
-      content: `https://music.163.com/login?codekey=${body.unikey}`,
+      key: unikey,
+      content: `https://music.163.com/login?codekey=${unikey}`,
     }
   },
 
   async pollQrLogin(key) {
-    const { body, headers, statusCode } = await httpFetch('https://music.163.com/api/login/qrcode/client/login', {
+    const { body, headers, statusCode } = await httpFetch('https://music.163.com/weapi/login/qrcode/client/login', {
       method: 'post',
       headers: {
         'User-Agent': USER_AGENT,
         Referer: 'https://music.163.com/',
         Origin: 'https://music.163.com/',
       },
-      form: { key, type: '1' },
+      form: weapi({ key, type: 1 }),
     }).promise
     if (statusCode != 200) throw new Error('网易云扫码状态获取失败')
     switch (body.code) {
@@ -94,7 +96,15 @@ const accountApi = {
       case 802:
         return { status: 'scanned', message: '已扫码，请在手机上确认' }
       case 803: {
-        const cookie = buildCookieFromHeaders(headers)
+        let cookie = buildCookieFromHeaders(headers)
+        if (!cookie) {
+          const jar = await getCookie('https://music.163.com/')
+          const musicU = pickCookie(jar, 'MUSIC_U')
+          if (musicU) {
+            const csrf = pickCookie(jar, '__csrf')
+            cookie = csrf ? `MUSIC_U=${musicU}; __csrf=${csrf}` : `MUSIC_U=${musicU}`
+          }
+        }
         if (!cookie) throw new Error('登录成功但未获取到 Cookie，请改用 Cookie 登录')
         const info = await requestAccountInfo(cookie)
         if (!info) throw new Error('登录状态校验失败，请改用 Cookie 登录')

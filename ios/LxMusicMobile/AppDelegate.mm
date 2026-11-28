@@ -10,6 +10,9 @@
 #import <Accelerate/Accelerate.h>
 #import <MediaPlayer/MediaPlayer.h>
 #import <JavaScriptCore/JavaScriptCore.h>
+#import <ifaddrs.h>
+#import <arpa/inet.h>
+#import <net/if.h>
 #import <math.h>
 #include <alloca.h>
 #include <atomic>
@@ -4482,6 +4485,32 @@ RCT_EXPORT_METHOD(exitApp) {
   dispatch_async(dispatch_get_main_queue(), ^{
     exit(0);
   });
+}
+
+// 获取当前 Wi-Fi（en0）的 IPv4 地址，供数据同步页展示「当前设备地址」。
+// 与 Android 端的 UtilsModule.getWIFIIPV4Address 对齐。
+RCT_EXPORT_METHOD(getWIFIIPV4Address:(RCTPromiseResolveBlock)resolve
+                  rejecter:(RCTPromiseRejectBlock)reject) {
+  NSString *address = nil;
+  struct ifaddrs *interfaces = NULL;
+  if (getifaddrs(&interfaces) == 0) {
+    struct ifaddrs *cursor = interfaces;
+    while (cursor != NULL) {
+      if (cursor->ifa_addr != NULL &&
+          cursor->ifa_addr->sa_family == AF_INET &&
+          (cursor->ifa_flags & IFF_UP) != 0) {
+        NSString *name = [NSString stringWithUTF8String:cursor->ifa_name];
+        if ([name isEqualToString:@"en0"]) {
+          struct sockaddr_in *socketAddress = (struct sockaddr_in *)cursor->ifa_addr;
+          address = [NSString stringWithUTF8String:inet_ntoa(socketAddress->sin_addr)];
+          break;
+        }
+      }
+      cursor = cursor->ifa_next;
+    }
+    freeifaddrs(interfaces);
+  }
+  resolve(address ?: @"");
 }
 
 @end

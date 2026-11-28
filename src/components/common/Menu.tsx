@@ -98,14 +98,16 @@ const Menu = ({
     const showInBottom = bottomSpace >= menuHeight
     const showInRight = rightSpace >= menuWidth
     // 始终用 left 定位并夹在窗口内，避免按钮贴边时菜单被裁掉/跑到屏幕外
+    const EDGE = 8
     const desiredLeft = showInRight
       ? buttonPosition.x
       : buttonPosition.x + buttonPosition.w - menuWidth
+    const desiredTop = showInBottom ? buttonPosition.y + buttonPosition.h : buttonPosition.y - menuHeight
     return {
       height: menuHeight,
-      top: showInBottom ? buttonPosition.y + buttonPosition.h : buttonPosition.y - menuHeight,
+      top: Math.max(EDGE, Math.min(desiredTop, windowSize.height - menuHeight - EDGE)),
       width: menuWidth,
-      left: Math.max(0, Math.min(desiredLeft, windowSize.width - menuWidth)),
+      left: Math.max(EDGE, Math.min(desiredLeft, windowSize.width - menuWidth - EDGE)),
     }
   }, [menus.length, menuItemStyle, buttonPosition, windowSize])
 

@@ -3,8 +3,8 @@ import { playList } from '@/core/player/player'
 import { getListDetail, getListDetailAll } from '@/core/songlist'
 import { LIST_IDS } from '@/config/constant'
 import listState from '@/store/list/state'
-import syncSourceList from '@/core/syncSourceList'
-import { confirmDialog, toMD5, toast } from '@/utils/tools'
+import { toMD5, toast } from '@/utils/tools'
+import { cancelCollectedList } from '@/utils/collect'
 import { type Source } from '@/store/songlist/state'
 
 const getListId = (id: string, source: LX.OnlineSource) => `${source}__${id}`
@@ -34,15 +34,10 @@ export const handlePlay = async(id: string, source: Source, list?: LX.Music.Musi
 export const handleCollect = async(id: string, source: Source, name: string) => {
   const listId = getListId(id, source)
 
-  const targetList = listState.userList.find(l => l.sourceListId == listId)
+  const targetList = listState.userList.find(l => l.sourceListId == listId || l.sourceListId == id)
   if (targetList) {
-    const confirm = await confirmDialog({
-      message: global.i18n.t('duplicate_list_tip', { name: targetList.name }),
-      cancelButtonText: global.i18n.t('list_import_part_button_cancel'),
-      confirmButtonText: global.i18n.t('confirm_button_text'),
-    })
-    if (!confirm) return
-    void syncSourceList(targetList)
+    // 已收藏：再点一次是取消收藏，而不是更新歌单内容
+    await cancelCollectedList(targetList)
     return
   }
 

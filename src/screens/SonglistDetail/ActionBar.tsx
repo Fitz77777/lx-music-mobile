@@ -7,12 +7,14 @@ import { useI18n } from '@/lang'
 import { handleCollect, handlePlay } from './listAction'
 import songlistState from '@/store/songlist/state'
 import { useListInfo } from './state'
+import { useIsCollected } from '@/utils/hooks'
 
 /** iOS 歌单详情操作区：收藏 + 播放全部 */
 export default memo(() => {
   const t = useI18n()
   const info = useListInfo()
   const { spacing } = useIOSTheme()
+  const collected = useIsCollected([info.id, info.source ? `${info.source}__${info.id}` : undefined])
 
   const handlePlayAll = () => {
     if (!songlistState.listDetailInfo.info.name) return
@@ -31,7 +33,12 @@ export default memo(() => {
       marginTop: spacing.lg,
       gap: spacing.md,
     }}>
-      <IOSButton title={t('collect_songlist')} variant="tinted" onPress={handleCollection} style={{ flex: 1 }} />
+      <IOSButton
+        title={collected ? t('car_collected') : t('collect_songlist')}
+        variant="tinted"
+        onPress={handleCollection}
+        style={{ flex: 1 }}
+      />
       <IOSButton title={t('play_all')} variant="filled" onPress={handlePlayAll} style={{ flex: 1 }} />
     </View>
   )

@@ -19,9 +19,10 @@ import { playList } from '@/core/player/player'
 import { setNavActiveId } from '@/core/common'
 import { setSearchText } from '@/core/search/search'
 import MusicToggleModal, { type MusicToggleModalType } from '@/screens/Home/Views/Mylist/MusicList/MusicToggleModal'
-import listState from '@/store/list/state'
 import { LIST_IDS } from '@/config/constant'
 import { createStyle, toMD5, toast } from '@/utils/tools'
+import { useIsCollected } from '@/utils/hooks'
+import { cancelCollectedList, findCollectedList } from '@/utils/collect'
 
 const DEFAULT_SOURCE: LX.OnlineSource = 'wy'
 
@@ -42,6 +43,9 @@ export default memo(() => {
   const sourceAnchorRef = useRef<ViewType>(null)
   const toggleSourceRef = useRef<MusicToggleModalType>(null)
   const toggleInfoRef = useRef<LX.Music.MusicInfoOnline | null>(null)
+  // 收藏按「音源 + 日期」快照，同一天的推荐再次点击即取消收藏
+  const sourceListId = `recommend__${source}__${new Date().toLocaleDateString()}`
+  const collected = useIsCollected([sourceListId])
 
   const sourceItems = useMemo(() => supportedAccountSources.map(item => {
     const api = getAccountApi(item)
@@ -118,16 +122,15 @@ export default memo(() => {
 
   const handleCollect = async() => {
     if (!list.length) return
-    const date = new Date().toLocaleDateString()
-    const sourceListId = `recommend__${source}__${date}`
-    const targetList = listState.userList.find(l => l.sourceListId == sourceListId)
+    const targetList = findCollectedList([sourceListId])
     if (targetList) {
-      toast(t('recommend_collected'))
+      // 已收藏：再点一次是取消收藏，而不是更新歌单内容
+      await cancelCollectedList(targetList)
       return
     }
     try {
       await createList({
-        name: t('recommend_daily_list_name', { name: accountApi?.name ?? source, date }),
+        name: t('recommend_daily_list_name', { name: accountApi?.name ?? source, date: new Date().toLocaleDateString() }),
         id: `${source}_${toMD5(sourceListId)}`,
         list: [...list],
         sourceListId,
@@ -225,8 +228,8 @@ export default memo(() => {
                     />
                     <IOSButton
                       size="small"
-                      variant="tinted"
-                      title={t('collect')}
+                      variant={collected ? 'filled' : 'tinted'}
+                      title={collected ? t('car_collected') : t('collect')}
                       disabled={!list.length || loading}
                       onPress={handleCollect}
                     />

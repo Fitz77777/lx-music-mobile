@@ -10,6 +10,7 @@
 #import <Accelerate/Accelerate.h>
 #import <MediaPlayer/MediaPlayer.h>
 #import <JavaScriptCore/JavaScriptCore.h>
+#import <WebKit/WebKit.h>
 #import <ifaddrs.h>
 #import <arpa/inet.h>
 #import <net/if.h>
@@ -4393,6 +4394,40 @@ RCT_REMAP_METHOD(clearNowPlayingInfo, clearNowPlayingInfoWithResolver:(RCTPromis
 
 @end
 
+// 判断 cookie 的 domain 是否覆盖 url 的 host（用于从 WKHTTPCookieStore 全量结果里筛选）
+static BOOL LXIsCookieDomainMatchURL(NSHTTPCookie *cookie, NSURL *url) {
+  NSString *host = url.host.lowercaseString;
+  NSString *domain = cookie.domain.lowercaseString;
+  if (host.length == 0 || domain.length == 0) return NO;
+  if ([domain hasPrefix:@"."]) domain = [domain substringFromIndex:1];
+  return [host isEqualToString:domain] || [host hasSuffix:[@"." stringByAppendingString:domain]];
+}
+
+// 把 "name=value; name2=value2" 形式的 Cookie 请求头解析成 NSHTTPCookie
+static NSArray<NSHTTPCookie *> *LXCookiesFromHeader(NSString *header, NSURL *url) {
+  NSMutableArray<NSHTTPCookie *> *result = [NSMutableArray array];
+  NSString *host = url.host;
+  if (host.length == 0) return result;
+  BOOL secure = [url.scheme.lowercaseString isEqualToString:@"https"];
+  for (NSString *pair in [header componentsSeparatedByString:@";"]) {
+    NSString *item = [pair stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    NSRange separator = [item rangeOfString:@"="];
+    if (separator.location == NSNotFound || separator.location == 0) continue;
+    NSString *name = [item substringToIndex:separator.location];
+    NSString *value = [item substringFromIndex:separator.location + 1];
+    NSMutableDictionary<NSHTTPCookiePropertyKey, id> *properties = [@{
+      NSHTTPCookieName: name,
+      NSHTTPCookieValue: value,
+      NSHTTPCookieDomain: host,
+      NSHTTPCookiePath: @"/",
+    } mutableCopy];
+    if (secure) properties[NSHTTPCookieSecure] = @"TRUE";
+    NSHTTPCookie *cookie = [NSHTTPCookie cookieWithProperties:properties];
+    if (cookie != nil) [result addObject:cookie];
+  }
+  return result;
+}
+
 @interface UtilsModule : RCTEventEmitter<RCTBridgeModule>
 @property (nonatomic, assign) BOOL hasListeners;
 @end
@@ -4511,6 +4546,99 @@ RCT_EXPORT_METHOD(getWIFIIPV4Address:(RCTPromiseResolveBlock)resolve
     freeifaddrs(interfaces);
   }
   resolve(address ?: @"");
+}
+
+// 汇总三个来源的 Cookie：NSHTTPCookieStorage + WK 默认 store + WK 非持久 store。
+// react-native-webview 在 sharedCookiesEnabled 且未开启缓存时会用 nonPersistentDataStore，
+// 同时它会把 WK 的 Cookie 回写到 NSHTTPCookieStorage；多读几个来源避免轮询漏掉 MUSIC_U。
+- (void)collectCookiesForURL:(NSURL *)url completion:(void (^)(NSArray<NSHTTPCookie *> *cookies))completion {
+  dispatch_async(dispatch_get_main_queue(), ^{
+    NSMutableDictionary<NSString *, NSHTTPCookie *> *merged = [NSMutableDictionary dictionary];
+    void (^append)(NSArray<NSHTTPCookie *> *) = ^(NSArray<NSHTTPCookie *> *cookies) {
+      for (NSHTTPCookie *cookie in cookies) {
+        if (![cookie isKindOfClass:[NSHTTPCookie class]] || !LXIsCookieDomainMatchURL(cookie, url)) continue;
+        NSString *key = [NSString stringWithFormat:@"%@|%@|%@", cookie.name, cookie.path ?: @"/", cookie.domain ?: @""];
+        merged[key] = cookie;
+      }
+    };
+
+    append([[NSHTTPCookieStorage sharedHTTPCookieStorage] cookiesForURL:url]);
+
+    if (@available(iOS 11.0, *)) {
+      [[[WKWebsiteDataStore defaultDataStore] httpCookieStore] getAllCookies:^(NSArray<NSHTTPCookie *> *cookies) {
+        append(cookies);
+        [[[WKWebsiteDataStore nonPersistentDataStore] httpCookieStore] getAllCookies:^(NSArray<NSHTTPCookie *> *nonPersistentCookies) {
+          append(nonPersistentCookies);
+          completion(merged.allValues);
+        }];
+      }];
+    } else {
+      completion(merged.allValues);
+    }
+  });
+}
+
+// 读取 Cookie（"name=value; ..."），供网页登录轮询 MUSIC_U。
+RCT_EXPORT_METHOD(getCookie:(NSString *)urlString
+                  resolver:(RCTPromiseResolveBlock)resolve
+                  rejecter:(RCTPromiseRejectBlock)reject) {
+  NSURL *url = [NSURL URLWithString:urlString];
+  if (url == nil) {
+    resolve(@"");
+    return;
+  }
+  [self collectCookiesForURL:url completion:^(NSArray<NSHTTPCookie *> *cookies) {
+    NSMutableArray<NSString *> *pairs = [NSMutableArray array];
+    for (NSHTTPCookie *cookie in cookies) {
+      if (cookie.name.length == 0) continue;
+      [pairs addObject:[NSString stringWithFormat:@"%@=%@", cookie.name, cookie.value ?: @""]];
+    }
+    resolve([pairs componentsJoinedByString:@"; "]);
+  }];
+}
+
+// 写入 Cookie，供需要预置登录态的 WebView 使用。
+RCT_EXPORT_METHOD(setCookie:(NSString *)urlString
+                  cookie:(NSString *)cookie
+                  resolver:(RCTPromiseResolveBlock)resolve
+                  rejecter:(RCTPromiseRejectBlock)reject) {
+  NSURL *url = [NSURL URLWithString:urlString];
+  if (url == nil || cookie.length == 0) {
+    resolve(@(YES));
+    return;
+  }
+  NSArray<NSHTTPCookie *> *cookies = LXCookiesFromHeader(cookie, url);
+  dispatch_async(dispatch_get_main_queue(), ^{
+    for (NSHTTPCookie *item in cookies) {
+      [[NSHTTPCookieStorage sharedHTTPCookieStorage] setCookie:item];
+      if (@available(iOS 11.0, *)) {
+        [[[WKWebsiteDataStore defaultDataStore] httpCookieStore] setCookie:item completionHandler:nil];
+        [[[WKWebsiteDataStore nonPersistentDataStore] httpCookieStore] setCookie:item completionHandler:nil];
+      }
+    }
+    resolve(@(YES));
+  });
+}
+
+// 清除指定 URL 域下的 Cookie。
+RCT_EXPORT_METHOD(clearCookies:(NSString *)urlString
+                  resolver:(RCTPromiseResolveBlock)resolve
+                  rejecter:(RCTPromiseRejectBlock)reject) {
+  NSURL *url = [NSURL URLWithString:urlString];
+  if (url == nil) {
+    resolve(@(YES));
+    return;
+  }
+  [self collectCookiesForURL:url completion:^(NSArray<NSHTTPCookie *> *cookies) {
+    for (NSHTTPCookie *cookie in cookies) {
+      [[NSHTTPCookieStorage sharedHTTPCookieStorage] deleteCookie:cookie];
+      if (@available(iOS 11.0, *)) {
+        [[[WKWebsiteDataStore defaultDataStore] httpCookieStore] deleteCookie:cookie completionHandler:nil];
+        [[[WKWebsiteDataStore nonPersistentDataStore] httpCookieStore] deleteCookie:cookie completionHandler:nil];
+      }
+    }
+    resolve(@(YES));
+  }];
 }
 
 @end

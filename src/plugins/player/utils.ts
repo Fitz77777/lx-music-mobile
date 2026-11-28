@@ -1,4 +1,4 @@
-import TrackPlayer, { Capability, RepeatMode, State } from 'react-native-track-player'
+import TrackPlayer, { Capability, RepeatMode, State, type NowPlayingTitles } from 'react-native-track-player'
 import BackgroundTimer from 'react-native-background-timer'
 import { playMusic as handlePlayMusic } from './playList'
 import { destroyTrackPlayerCore } from './trackPlayerCore'
@@ -237,10 +237,14 @@ export const setPlaybackRate = async(num: number) => {
   if (Platform.OS == 'ios' && isNativeFlacActive()) return setNativeFlacRate(num)
   return TrackPlayer.setRate(num)
 }
-export const updateNowPlayingTitles = async(duration: number, title: string, artist: string, album: string) => {
-  console.log('set playing titles', duration, title, artist, album)
+/**
+ * 更新通知栏 / 蓝牙歌词显示的标题。
+ * 原生方法只接收一个对象（NowPlayingTitles），这里不要拆成多个参数，
+ * 否则 RN 桥会把第二个参数当成 Promise 回调，导致更新直接失败。
+ */
+export const updateNowPlayingTitles = async(titles: NowPlayingTitles) => {
   if (Platform.OS == 'ios') return Promise.resolve()
-  return TrackPlayer.updateNowPlayingTitles(duration, title, artist, album)
+  return TrackPlayer.updateNowPlayingTitles(titles)
 }
 
 export const resetPlay = async() => Promise.all([setPause(), setCurrentTime(0)])

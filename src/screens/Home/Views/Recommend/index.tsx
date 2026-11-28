@@ -211,7 +211,7 @@ export default memo(() => {
                             )
                       }
                       <View style={styles.accountMeta}>
-                        <Text size={16}>{account.nickname ? account.nickname : accountApi?.name}</Text>
+                        <Text size={16} numberOfLines={1}>{account.nickname ? account.nickname : accountApi?.name}</Text>
                         <Text size={12} color={theme['c-font-label']} style={styles.dateText}>{new Date().toLocaleDateString()}</Text>
                       </View>
                     </View>
@@ -325,6 +325,7 @@ const styles = createStyle({
   listHeaderRight: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 0,
     gap: 8,
   },
   dateText: {

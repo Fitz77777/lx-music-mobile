@@ -25,6 +25,8 @@ export default () => {
   const t = useI18n()
   const activeId = useNavActiveId()
   const { colors } = useIOSTheme()
+  // 搜索页不属于侧边栏页面，打开时仍高亮「推荐」
+  const sidebarActiveId = activeId == 'nav_search' ? 'nav_recommend' : activeId
   // Android 的 SafeAreaView 不生效，状态栏高度需要手动留出（iOS 由 SafeAreaView 处理）
   const statusBarHeight = useStatusbarHeight()
   const statusBarPadding = Platform.OS == 'android' ? statusBarHeight : 0
@@ -59,7 +61,7 @@ export default () => {
           <Sidebar
             groups={groups}
             bottomItems={bottomItems}
-            activeId={activeId}
+            activeId={sidebarActiveId}
             onChange={handleChange}
           />
         </View>

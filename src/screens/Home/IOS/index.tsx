@@ -27,6 +27,8 @@ export default () => {
   const t = useI18n()
   const activeId = useNavActiveId()
   const { colors } = useIOSTheme()
+  // 搜索页不属于底部标签，打开时仍高亮「推荐」
+  const tabActiveId = activeId == 'nav_search' ? 'nav_recommend' : activeId
   // 首页 drawBehind 状态栏，需要手动避让。
   // Android 用 store 里的状态栏高度；iPhone 没有包 SafeAreaView，用 RNN 原生常量，
   // 否则大标题/搜索栏会顶进状态栏（iPad 由 Pad 外壳的 SafeAreaView 处理）。
@@ -64,7 +66,7 @@ export default () => {
       >
         <PlayerBar isHome />
         <SafeAreaView style={{ backgroundColor: colors.barBackgroundOpaque }}>
-          <IOSTabBar items={items} activeId={activeId} onChange={handleChange} />
+          <IOSTabBar items={items} activeId={tabActiveId} onChange={handleChange} />
         </SafeAreaView>
       </View>
       <IOSToast bottomOffset={168} />

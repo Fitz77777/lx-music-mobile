@@ -228,7 +228,7 @@ export default memo(() => {
                     />
                     <IOSButton
                       size="small"
-                      variant={collected ? 'filled' : 'tinted'}
+                      variant="tinted"
                       title={collected ? t('car_collected') : t('collect')}
                       disabled={!list.length || loading}
                       onPress={handleCollect}

@@ -233,7 +233,7 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
                   {error ? <Text size={13} color={'#e5484d'} style={styles.status}>{error}</Text> : null}
                   <Button disabled={loading} onPress={() => { void handlePasswordLogin() }}>
                     <View style={[styles.submitBtn, { backgroundColor: theme['c-primary'] }]}>
-                      <Text size={16} color={theme['c-primary-font']}>{loading ? t('account_login_loading') : t('account_login_btn')}</Text>
+                      <Text size={16} color="#fff">{loading ? t('account_login_loading') : t('account_login_btn')}</Text>
                     </View>
                   </Button>
                 </View>

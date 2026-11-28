@@ -143,7 +143,7 @@ export default memo(() => {
                 <Text size={13} color={theme['c-font-label']} style={styles.loginTip}>{t('account_login_required_tip')}</Text>
                 <Button onPress={() => { setLoginSource(source) }}>
                   <View style={[styles.loginBtn, { backgroundColor: theme['c-primary'] }]}>
-                    <Text size={16} color={theme['c-primary-font']}>{t('recommend_go_login')}</Text>
+                    <Text size={16} color="#fff">{t('recommend_go_login')}</Text>
                   </View>
                 </Button>
               </View>

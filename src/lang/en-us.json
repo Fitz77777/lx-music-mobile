@@ -685,5 +685,6 @@
   "account_web_checking": "Checking sign-in status...",
   "account_web_failed": "Failed to verify sign-in, please retry",
   "account_web_close": "Close",
-  "account_web_load_failed": "Failed to load page: {msg}"
+  "account_web_load_failed": "Failed to load page: {msg}",
+  "car_collected": "Collected"
 }

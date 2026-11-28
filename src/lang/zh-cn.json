@@ -685,5 +685,6 @@
   "account_web_checking": "正在校验登录状态...",
   "account_web_failed": "登录状态校验失败，请重试",
   "account_web_close": "关闭",
-  "account_web_load_failed": "网页加载失败：{msg}"
+  "account_web_load_failed": "网页加载失败：{msg}",
+  "car_collected": "已收藏"
 }

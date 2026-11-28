@@ -14,7 +14,8 @@ import IOSText from '@/components/ios/Text'
 import ListMenu, { type ListMenuType, type Position } from '../BoardsList/ListMenu'
 import { useI18n } from '@/lang'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import { useKeyboard } from '@/utils/hooks'
+import { useIsCollected, useKeyboard } from '@/utils/hooks'
+import IOSButton from '@/components/ios/Button'
 
 interface BoardsSheetProps {
   onSelect: (id: string) => void
@@ -236,6 +237,35 @@ export default () => {
   const boardsSheetRef = useRef<BoardsSheetType>(null)
   const headerBarRef = useRef<HeaderBarType>(null)
   const boundInfo = useRef<{ source: LX.OnlineSource, id: string | null }>({ source: 'kw', id: null })
+  const t = useI18n()
+  // 当前榜单的标题/数量：列表加载完成后同步，供「播放全部 / 收藏」使用
+  const [meta, setMeta] = useState<{ id: string, name: string, count: number, pic?: string }>({ id: '', name: '', count: 0 })
+  const collected = useIsCollected([meta.id, meta.id ? `board__${meta.id}` : undefined])
+
+  const handleLoaded = () => {
+    const info = boardState.listDetailInfo
+    const name = info.source
+      ? boardState.boards[info.source]?.list?.find(item => item.id == info.id)?.name ?? ''
+      : ''
+    setMeta({
+      id: info.id,
+      name,
+      count: info.list.length,
+      pic: info.list[0]?.meta.picUrl ?? undefined,
+    })
+  }
+
+  const handlePlayAll = () => {
+    const info = boardState.listDetailInfo
+    if (!info.id) return
+    void handlePlay(info.id, info.list, 0)
+  }
+
+  const handleCollectBoard = () => {
+    const info = boardState.listDetailInfo
+    if (!info.id || !info.source) return
+    void handleCollect(info.id, meta.name, info.source)
+  }
 
   const resolveBoardId = (list: BoardItem[], boardId: string | null) => {
     if (!list.length) return null
@@ -340,7 +370,32 @@ export default () => {
         onSelectBoard={selectBoard}
         onSourceChange={onSourceChange}
       />
-      <MusicList ref={musicListRef} />
+      {/* 竖屏没有横向布局的 Hero 卡，这里补一行榜单操作 */}
+      <View style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        paddingHorizontal: 16,
+        marginTop: 2,
+        marginBottom: 6,
+      }}>
+        <View style={{ flex: 1 }} />
+        <IOSButton
+          size="small"
+          variant="tinted"
+          title={collected ? t('car_collected') : t('collect')}
+          disabled={!meta.id}
+          onPress={handleCollectBoard}
+        />
+        <IOSButton
+          size="small"
+          variant="filled"
+          title={t('play_all')}
+          disabled={!meta.id}
+          onPress={handlePlayAll}
+        />
+      </View>
+      <MusicList ref={musicListRef} onLoaded={handleLoaded} />
       <BoardsSheet
         ref={boardsSheetRef}
         onSelect={selectBoard}

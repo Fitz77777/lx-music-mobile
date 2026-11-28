@@ -14,7 +14,7 @@ export interface MusicListType {
   loadList: (source: LX.OnlineSource, listId: string) => void
 }
 
-export default forwardRef<MusicListType, {}>((props, ref) => {
+export default forwardRef<MusicListType, { onLoaded?: () => void }>(({ onLoaded }, ref) => {
   const listRef = useRef<OnlineListType>(null)
   const isUnmountedRef = useRef(false)
   const loadRequestIdRef = useRef(0)
@@ -27,8 +27,9 @@ export default forwardRef<MusicListType, {}>((props, ref) => {
     requestAnimationFrame(() => {
       listRef.current?.setList(result.list, append)
       listRef.current?.setStatus(boardState.listDetailInfo.maxPage <= page ? 'end' : 'idle')
+      onLoaded?.()
     })
-  }, [])
+  }, [onLoaded])
 
   const handleLoadFirstPage = useCallback(async(id: string, requestId: number) => {
     const page = 1

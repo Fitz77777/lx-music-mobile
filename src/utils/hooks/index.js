@@ -9,3 +9,5 @@ export { default as useDeviceOrientation } from './useDeviceOrientation'
 export { default as useAssertApiSupport } from './useAssertApiSupport'
 export { useDrag } from './useDrag'
 export { useUnmounted } from './useUnmounted'
+
+export { default as useIsCollected } from './useIsCollected'

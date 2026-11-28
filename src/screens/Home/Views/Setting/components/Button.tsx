@@ -29,13 +29,13 @@ export default memo(({ disabled, onPress, children, style }: ButtonProps) => {
           alignSelf: 'center',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: withAlpha(accent, 0.12),
+          backgroundColor: withAlpha(accent, 0.15),
           opacity: disabled ? 0.4 : pressed ? 0.6 : 1,
         },
         style,
       ])}
     >
-      <IOSText variant="headline" color={accent} numberOfLines={1}>{children}</IOSText>
+      <IOSText variant="headline" weight="600" color={accent} numberOfLines={1}>{children}</IOSText>
     </Pressable>
   )
 })

@@ -4,7 +4,7 @@ import { View, type View as ViewType } from 'react-native'
 import OnlineList, { type OnlineListType, type OnlineListProps } from '@/components/OnlineList'
 import LoginModal from '@/components/Account/LoginModal'
 import Text from '@/components/common/Text'
-import Button from '@/components/common/Button'
+import IOSButton from '@/components/ios/Button'
 import Image from '@/components/common/Image'
 import IOSSourcePill from '@/components/ios/SourcePill'
 import IOSPopover from '@/components/ios/Popover'
@@ -188,11 +188,11 @@ export default memo(() => {
               <View style={styles.loginBox}>
                 <Text size={18} style={styles.loginTitle}>{t('account_login_required_title', { name: accountApi?.name ?? '' })}</Text>
                 <Text size={13} color={theme['c-font-label']} style={styles.loginTip}>{t('account_login_required_tip')}</Text>
-                <Button onPress={() => { setLoginSource(source) }}>
-                  <View style={[styles.loginBtn, { backgroundColor: theme['c-primary'] }]}>
-                    <Text size={14} color="#fff">{t('recommend_go_login')}</Text>
-                  </View>
-                </Button>
+                <IOSButton
+                  title={t('recommend_go_login')}
+                  variant="filled"
+                  onPress={() => { setLoginSource(source) }}
+                />
               </View>
             )
           : (
@@ -216,21 +216,27 @@ export default memo(() => {
                     </View>
                   </View>
                   <View style={styles.listHeaderRight}>
-                    <Button disabled={!list.length || loading} onPress={handlePlayAll}>
-                      <View style={[styles.smallBtn, { borderColor: theme['c-border-background'] }]}>
-                        <Text size={13}>{t('recommend_play_all')}</Text>
-                      </View>
-                    </Button>
-                    <Button disabled={!list.length || loading} onPress={handleCollect}>
-                      <View style={[styles.smallBtn, { borderColor: theme['c-border-background'] }]}>
-                        <Text size={13}>{t('collect')}</Text>
-                      </View>
-                    </Button>
-                    <Button disabled={loading} onPress={handleRefresh}>
-                      <View style={[styles.smallBtn, { borderColor: theme['c-border-background'] }]}>
-                        <Text size={13}>{t('recommend_refresh')}</Text>
-                      </View>
-                    </Button>
+                    <IOSButton
+                      size="small"
+                      variant="filled"
+                      title={t('recommend_play_all')}
+                      disabled={!list.length || loading}
+                      onPress={handlePlayAll}
+                    />
+                    <IOSButton
+                      size="small"
+                      variant="tinted"
+                      title={t('collect')}
+                      disabled={!list.length || loading}
+                      onPress={handleCollect}
+                    />
+                    <IOSButton
+                      size="small"
+                      variant="tinted"
+                      title={t('recommend_refresh')}
+                      disabled={loading}
+                      onPress={handleRefresh}
+                    />
                   </View>
                 </View>
                 {
@@ -306,11 +312,6 @@ const styles = createStyle({
     textAlign: 'center',
     marginBottom: 20,
   },
-  loginBtn: {
-    paddingHorizontal: 18,
-    paddingVertical: 7,
-    borderRadius: 8,
-  },
   listHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -329,12 +330,6 @@ const styles = createStyle({
   },
   dateText: {
     marginTop: 2,
-  },
-  smallBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 8,
-    borderWidth: 1,
   },
   errorText: {
     paddingHorizontal: 16,

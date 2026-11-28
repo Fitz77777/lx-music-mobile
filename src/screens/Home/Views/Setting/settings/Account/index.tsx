@@ -4,8 +4,8 @@ import { View } from 'react-native'
 import Section from '../../components/Section'
 import SubTitle from '../../components/SubTitle'
 import Text from '@/components/common/Text'
-import Button from '@/components/common/Button'
 import Image from '@/components/common/Image'
+import IOSButton from '@/components/ios/Button'
 import LoginModal from '@/components/Account/LoginModal'
 import { useAccounts } from '@/store/account'
 import { useTheme } from '@/store/theme/hook'
@@ -64,30 +64,32 @@ export default memo(() => {
                     </Text>
                   </View>
                   <View style={styles.actions}>
-                    {
-                      account
-                        ? (
-                            <>
-                              <Button disabled={checking == source} onPress={() => { void handleRefresh(source) }}>
-                                <View style={[styles.btn, { borderColor: theme['c-border-background'] }]}>
-                                  <Text size={13}>{t('account_refresh_status')}</Text>
-                                </View>
-                              </Button>
-                              <Button onPress={() => { void handleLogout(source) }}>
-                                <View style={[styles.btn, { borderColor: theme['c-border-background'] }]}>
-                                  <Text size={13}>{t('account_logout')}</Text>
-                                </View>
-                              </Button>
-                            </>
-                          )
-                        : (
-                            <Button onPress={() => { setLoginSource(source) }}>
-                              <View style={[styles.btn, { borderColor: theme['c-primary'] }]}>
-                                <Text size={13} color={theme['c-primary']}>{t('account_login')}</Text>
-                              </View>
-                            </Button>
-                          )
-                    }
+                    {account
+                      ? (
+                        <>
+                          <IOSButton
+                            size="small"
+                            variant="tinted"
+                            title={t('account_refresh_status')}
+                            disabled={checking == source}
+                            onPress={() => { void handleRefresh(source) }}
+                          />
+                          <IOSButton
+                            size="small"
+                            variant="tinted"
+                            title={t('account_logout')}
+                            onPress={() => { void handleLogout(source) }}
+                          />
+                        </>
+                        )
+                      : (
+                        <IOSButton
+                          size="small"
+                          variant="filled"
+                          title={t('account_login')}
+                          onPress={() => { setLoginSource(source) }}
+                        />
+                        )}
                   </View>
                 </View>
               )
@@ -109,6 +111,8 @@ const styles = createStyle({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    rowGap: 8,
     paddingVertical: 12,
     paddingHorizontal: 25,
     borderBottomWidth: 1,
@@ -125,6 +129,7 @@ const styles = createStyle({
   },
   info: {
     flex: 1,
+    minWidth: 140,
   },
   status: {
     marginTop: 3,
@@ -133,11 +138,6 @@ const styles = createStyle({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-  },
-  btn: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: 1,
+    marginLeft: 'auto',
   },
 })

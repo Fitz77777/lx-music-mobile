@@ -5,18 +5,10 @@ import Input, { type InputType } from '@/components/common/Input'
 import { createStyle, tipDialog } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
-import { httpFetch } from '@/utils/request'
-import { importUserApi } from '@/core/userApi'
-import { log } from '@/utils/log'
 import { state } from '@/store/userApi'
+import { importUserApiFromUrls, parseApiUrls } from './action'
 
-const MAX_SCRIPT_SIZE = 9_000_000
 const MAX_SOURCE_NUM = 20
-
-interface FailedInfo {
-  url: string
-  message: string
-}
 
 interface UrlInputType {
   setText: (text: string) => void
@@ -68,9 +60,12 @@ export default forwardRef<ScriptImportOnlineType, {}>((props, ref) => {
   const alertRef = useRef<ConfirmAlertType>(null)
   const urlInputRef = useRef<UrlInputType>(null)
   const [visible, setVisible] = useState(false)
+  // 组件可能已卸载，异步导入结束后用它判断是否还需要更新界面
+  const visibleRef = useRef(false)
   const [btn, setBtn] = useState({ disabled: false, text: t('user_api_btn_import_online_input_confirm') })
 
   const handleShow = () => {
+    visibleRef.current = true
     alertRef.current?.setVisible(true)
     setBtn({ disabled: false, text: t('user_api_btn_import_online_input_confirm') })
     requestAnimationFrame(() => {
@@ -89,35 +84,30 @@ export default forwardRef<ScriptImportOnlineType, {}>((props, ref) => {
     },
   }))
 
-  const parseUrls = (text: string) => {
-    return [...new Set(text.split(/\s+/).map(str => str.trim()).filter(url => /^https?:\/\//i.test(url)))]
+  const handleHide = () => {
+    // 只记录关闭状态，弹窗仍挂载，下次 show() 直接复用
+    visibleRef.current = false
   }
 
   const handleBatch = async(urls: string[]) => {
-    const total = urls.length
-    let successCount = 0
-    const failed: FailedInfo[] = []
-    let current = 0
-    for (const url of urls) {
-      current++
-      setBtn({ disabled: true, text: t('user_api_btn_import_online_input_loading', { current, total }) })
-      try {
-        const script = await httpFetch(url).promise.then(resp => resp.body) as string
-        if (script.length > MAX_SCRIPT_SIZE) throw new Error('Too large script')
-        await importUserApi(script)
-        successCount++
-      } catch (err: any) {
-        log.error(`import script failed: ${url}\n${err?.stack ?? err}`)
-        failed.push({ url, message: err?.message ?? String(err) })
-      }
+    try {
+      return await importUserApiFromUrls(
+        urls,
+        (current, total) => {
+          setBtn({ disabled: true, text: t('user_api_btn_import_online_input_loading', { current, total }) })
+        },
+        // 弹窗被关闭后停止导入剩余链接
+        () => !visibleRef.current,
+      )
+    } finally {
+      // 无论成功、失败还是中途关闭弹窗，都要把按钮状态恢复
+      setBtn({ disabled: false, text: t('user_api_btn_import_online_input_confirm') })
     }
-    setBtn({ disabled: false, text: t('user_api_btn_import_online_input_confirm') })
-    return { successCount, failed }
   }
 
   const handleImport = async() => {
     let text = urlInputRef.current?.getText() ?? ''
-    const urls = parseUrls(text)
+    const urls = parseApiUrls(text)
     if (!urls.length) {
       void tipDialog({ message: t('user_api_btn_import_online_empty_tip'), btnText: t('ok') })
       return
@@ -128,6 +118,8 @@ export default forwardRef<ScriptImportOnlineType, {}>((props, ref) => {
       return
     }
     const { successCount, failed } = await handleBatch(urls)
+    // 导入过程中用户关掉了弹窗，不再弹结果打扰
+    if (!visibleRef.current) return
 
     // 失败的链接保留在输入框内，点击「导入」即可重试
     if (failed.length) {
@@ -147,13 +139,12 @@ export default forwardRef<ScriptImportOnlineType, {}>((props, ref) => {
     visible
       ? <ConfirmAlert
           ref={alertRef}
+          onHide={handleHide}
           onConfirm={handleImport}
           disabledConfirm={btn.disabled}
-          disabledCancel={btn.disabled}
           // 输入框里有待导入的链接，点背景不关闭，避免误触丢失内容；
-          // 导入过程中返回键也不允许中断
+          // 取消 / 返回键随时可用（导入会在后台继续并静默结束）
           bgHide={false}
-          keyHide={!btn.disabled}
           confirmText={btn.text}
           title={t('user_api_btn_import_online')}
           wide

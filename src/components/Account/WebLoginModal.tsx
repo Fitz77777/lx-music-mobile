@@ -25,7 +25,20 @@ const readCookie = async() => {
     getCookie('https://music.163.com/'),
     getCookie('https://y.music.163.com/'),
   ])
-  return list.filter(Boolean).join('; ')
+  // 两个域可能返回同一批 Cookie，按 name 去重后再拼成请求头
+  const merged = new Map<string, string>()
+  for (const item of list) {
+    if (!item) continue
+    for (const pair of item.split(';')) {
+      const idx = pair.indexOf('=')
+      if (idx <= 0) continue
+      const name = pair.slice(0, idx).trim()
+      const value = pair.slice(idx + 1).trim()
+      if (!name || !value || merged.has(name)) continue
+      merged.set(name, value)
+    }
+  }
+  return Array.from(merged, ([name, value]) => `${name}=${value}`).join('; ')
 }
 
 export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {

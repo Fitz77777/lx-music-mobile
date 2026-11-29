@@ -79,6 +79,7 @@ export default memo(() => {
                           <IOSButton
                             size="small"
                             variant="tinted"
+                            tone="destructive"
                             title={t('account_logout')}
                             onPress={() => { void handleLogout(source) }}
                           />

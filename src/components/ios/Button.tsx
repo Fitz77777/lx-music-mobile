@@ -12,6 +12,8 @@ export interface IOSButtonProps {
   icon?: string
   onPress?: () => void
   variant?: IOSButtonVariant
+  /** 语义色：destructive 用于「退出登录 / 删除」，tinted/plain 下显示红字 */
+  tone?: 'default' | 'destructive'
   size?: 'regular' | 'small'
   disabled?: boolean
   style?: StyleProp<ViewStyle>
@@ -26,14 +28,17 @@ export default memo(({
   icon,
   onPress,
   variant = 'filled',
+  tone = 'default',
   size = 'regular',
   disabled = false,
   style,
 }: IOSButtonProps) => {
   const { colors, accent, radius, withAlpha } = useIOSTheme()
   const height = size == 'small' ? 34 : 44
+  const isDangerTone = tone == 'destructive' && variant != 'filled' && variant != 'destructive'
 
   const backgroundColor = (() => {
+    if (isDangerTone) return variant == 'tinted' ? withAlpha(colors.systemRed, 0.12) : 'transparent'
     switch (variant) {
       case 'filled': return accent
       case 'tinted': return withAlpha(accent, 0.15)
@@ -42,6 +47,7 @@ export default memo(({
     }
   })()
   const textColor = (() => {
+    if (isDangerTone) return colors.systemRed
     switch (variant) {
       case 'filled':
       case 'destructive': return colors.onAccent

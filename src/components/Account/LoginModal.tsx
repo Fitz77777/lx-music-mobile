@@ -212,6 +212,20 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
     }
   }
 
+  // 网页登录是独立的全屏页面：只渲染它本身，避免「底部弹层 + 全屏 Modal」两层叠在一起
+  if (visible && source && method == 'web' && api?.loginMethods.includes('web')) {
+    const otherMethod = api.loginMethods.find(item => item != 'web')
+    return (
+      <WebLoginModal
+        visible
+        source={source}
+        onClose={onClose}
+        onLoggedIn={(account) => { finishLoginRef.current(account) }}
+        onBack={otherMethod ? () => { handleMethodChange(otherMethod) } : undefined}
+      />
+    )
+  }
+
   return (
     <IOSBottomSheet
       visible={visible}
@@ -255,6 +269,18 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
                             style={[styles.methodTab, method == 'web' ? { borderBottomColor: theme['c-primary'] } : null]}
                           >
                             <Text size={14} color={method == 'web' ? theme['c-primary'] : theme['c-font']}>{t('account_login_web')}</Text>
+                          </Button>
+                        )
+                      : null
+                  }
+                  {
+                    api.loginMethods.includes('password')
+                      ? (
+                          <Button
+                            onPress={() => { handleMethodChange('password') }}
+                            style={[styles.methodTab, method == 'password' ? { borderBottomColor: theme['c-primary'] } : null]}
+                          >
+                            <Text size={14} color={method == 'password' ? theme['c-primary'] : theme['c-font']}>{t('account_login_password')}</Text>
                           </Button>
                         )
                       : null
@@ -351,20 +377,6 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
             : null
         }
       </View>
-      {
-        source && api?.loginMethods.includes('web')
-          ? (
-              <WebLoginModal
-                visible={visible && method == 'web'}
-                source={source}
-                // 网页登录是 Android 的默认方式，关掉它就直接退出登录面板，
-                // 避免落在被风控拦截的扫码页上
-                onClose={onClose}
-                onLoggedIn={(account) => { finishLoginRef.current(account) }}
-              />
-            )
-          : null
-      }
     </IOSBottomSheet>
   )
 })

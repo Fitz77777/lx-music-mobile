@@ -685,11 +685,15 @@
   "account_cookie_placeholder": "MUSIC_U=...; __csrf=...",
   "account_cookie_input_tip": "Paste the NetEase cookie first",
   "account_login_web": "Web login",
+
+  "account_login_password": "Password",
   "account_web_tip": "Complete QR/captcha/risk verification in the web page; the app will return automatically.",
   "account_web_checking": "Checking sign-in status...",
   "account_web_failed": "Failed to verify sign-in, please retry",
   "account_web_close": "Close",
   "account_web_load_failed": "Failed to load page: {msg}",
   "car_collected": "Collected",
-  "account_web_unsupported": "Web login is not supported for this source"
+  "account_web_unsupported": "Web login is not supported for this source",
+
+  "account_web_back_other": "Other sign-in options"
 }

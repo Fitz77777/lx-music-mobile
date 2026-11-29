@@ -685,11 +685,15 @@
   "account_cookie_placeholder": "MUSIC_U=...; __csrf=...",
   "account_cookie_input_tip": "請先貼上網易雲 Cookie",
   "account_login_web": "網頁登入",
+
+  "account_login_password": "密碼登入",
   "account_web_tip": "在網頁中完成掃碼/驗證碼/風控驗證後，會自動返回並儲存帳號。",
   "account_web_checking": "正在校驗登入狀態...",
   "account_web_failed": "登入狀態校驗失敗，請重試",
   "account_web_close": "關閉",
   "account_web_load_failed": "網頁載入失敗：{msg}",
   "car_collected": "已收藏",
-  "account_web_unsupported": "該音源暫不支援網頁登錄"
+  "account_web_unsupported": "該音源暫不支援網頁登錄",
+
+  "account_web_back_other": "其他登入方式"
 }

@@ -15,6 +15,8 @@ interface Props {
   source: LX.OnlineSource
   onClose: () => void
   onLoggedIn: (account: LX.Account.Info) => void
+  /** 返回「其他登录方式」，不传表示只能关闭 */
+  onBack?: () => void
 }
 
 const CHECK_INTERVAL = 1500
@@ -60,7 +62,7 @@ const readCookie = async(cookieUrls: string[]) => {
   return Array.from(merged, ([name, value]) => `${name}=${value}`).join('; ')
 }
 
-export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
+export default memo(({ visible, source, onClose, onLoggedIn, onBack }: Props) => {
   const t = useI18n()
   const theme = useTheme()
   const api = getAccountApi(source)
@@ -161,9 +163,18 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
       }]}>
         <View style={[styles.header, { borderBottomColor: theme['c-border-background'] }]}>
           <Text size={16} style={styles.headerTitle}>{t('account_login_web')}</Text>
-          <Pressable onPress={onClose} style={styles.closeBtn}>
-            <Text size={15} color={theme['c-primary']}>{t('account_web_close')}</Text>
-          </Pressable>
+          <View style={styles.headerRight}>
+            {onBack
+              ? (
+                  <Pressable onPress={onBack} style={styles.closeBtn}>
+                    <Text size={14} color={theme['c-font-label']}>{t('account_web_back_other')}</Text>
+                  </Pressable>
+                )
+              : null}
+            <Pressable onPress={onClose} style={styles.closeBtn}>
+              <Text size={15} color={theme['c-primary']}>{t('account_web_close')}</Text>
+            </Pressable>
+          </View>
         </View>
         <Text size={12} color={theme['c-font-label']} style={styles.tip}>{t('account_web_tip')}</Text>
         {error ? <Text size={13} color="#e5484d" style={styles.error}>{error}</Text> : null}
@@ -218,6 +229,10 @@ const styles = createStyle({
   },
   headerTitle: {
     fontWeight: '600',
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   closeBtn: {
     padding: 6,

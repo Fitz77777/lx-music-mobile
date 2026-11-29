@@ -72,6 +72,9 @@ export default memo(() => {
     const requestId = ++requestIdRef.current
     setLoading(true)
     setError('')
+    // 首次加载 / 切换音源显示「加载中」，点刷新按钮则显示顶部刷新指示器；
+    // 否则列表会先空着，看起来像没有内容
+    listRef.current?.setStatus(force ? 'refreshing' : 'loading')
     try {
       const result = await getDailyRecommend(source, force)
       if (requestId != requestIdRef.current) return
@@ -125,6 +128,13 @@ export default memo(() => {
 
   const handleRefresh = () => {
     void load(true)
+  }
+
+  const handleLoadMore = () => {
+    // 每日推荐一次性给全量歌曲：滚到底只需结束状态；
+    // 但底部「加载失败，点击重试」也走 onLoadMore，这种情况要真的重新请求
+    if (error) handleRefresh()
+    else listRef.current?.setStatus('end')
   }
 
   const handleCollect = async() => {
@@ -253,7 +263,7 @@ export default memo(() => {
                 <OnlineList
                   ref={listRef}
                   onRefresh={handleRefresh}
-                  onLoadMore={() => { listRef.current?.setStatus('end') }}
+                  onLoadMore={handleLoadMore}
                   onPlayList={handlePlayList}
                   onSearchMusic={handleSearchMusic}
                   onToggleSource={handleToggleSource}

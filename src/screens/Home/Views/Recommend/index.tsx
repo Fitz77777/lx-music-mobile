@@ -12,7 +12,7 @@ import { getSourceColor } from '@/components/ios/sourceColor'
 import { useAccounts } from '@/store/account'
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
-import { getDailyRecommend } from '@/core/account'
+import { getDailyDateKey, getDailyRecommend, isAuthRequiredError, logoutAccount } from '@/core/account'
 import { supportedAccountSources, getAccountApi } from '@/utils/musicSdk/account'
 import { setTempList } from '@/core/list'
 import { playList } from '@/core/player/player'
@@ -20,7 +20,7 @@ import { setNavActiveId } from '@/core/common'
 import { setSearchText } from '@/core/search/search'
 import MusicToggleModal, { type MusicToggleModalType } from '@/screens/Home/Views/Mylist/MusicList/MusicToggleModal'
 import { LIST_IDS } from '@/config/constant'
-import { createStyle, toMD5 } from '@/utils/tools'
+import { createStyle, toMD5, toast } from '@/utils/tools'
 import { useIsCollected } from '@/utils/hooks'
 import { cancelCollectedList, createCollectedList, findCollectedList } from '@/utils/collect'
 
@@ -44,7 +44,9 @@ export default memo(() => {
   const toggleSourceRef = useRef<MusicToggleModalType>(null)
   const toggleInfoRef = useRef<LX.Music.MusicInfoOnline | null>(null)
   // 收藏按「音源 + 日期」快照，同一天的推荐再次点击即取消收藏
-  const sourceListId = `recommend__${source}__${new Date().toLocaleDateString()}`
+  // 用本地日期键，和缓存刷新口径保持一致（跨零点重新渲染时自动换新快照）
+  const dateKey = getDailyDateKey()
+  const sourceListId = `recommend__${source}__${dateKey}`
   const collected = useIsCollected([sourceListId])
 
   const sourceItems = useMemo(() => supportedAccountSources.map(item => {
@@ -79,7 +81,13 @@ export default memo(() => {
     } catch (err) {
       if (requestId != requestIdRef.current) return
       setList([])
-      setError(err instanceof Error && err.message ? err.message : t('recommend_load_failed'))
+      if (isAuthRequiredError(err)) {
+        // 登录态失效：清掉本地账号，界面自动回到登录引导，避免每次刷新都报错
+        setError(t('account_login_required_tip'))
+        void logoutAccount(source)
+      } else {
+        setError(err instanceof Error && err.message ? err.message : t('recommend_load_failed'))
+      }
       listRef.current?.setList([])
       listRef.current?.setStatus('error')
     } finally {
@@ -100,20 +108,19 @@ export default memo(() => {
     listRef.current?.setStatus('idle')
   }
 
-  const handlePlayList: OnlineListProps['onPlayList'] = (index) => {
+  const playFrom = (index: number) => {
     if (!list.length) return
-    const listId = `recommend__${source}`
-    void setTempList(listId, [...list]).then(() => {
-      void playList(LIST_IDS.TEMP, index)
-    })
+    void setTempList(`recommend__${source}`, [...list])
+      .then(async() => playList(LIST_IDS.TEMP, index))
+      .catch((err: unknown) => {
+        toast(err instanceof Error ? err.message : String(err))
+      })
   }
 
+  const handlePlayList: OnlineListProps['onPlayList'] = playFrom
+
   const handlePlayAll = () => {
-    if (!list.length) return
-    const listId = `recommend__${source}`
-    void setTempList(listId, [...list]).then(() => {
-      void playList(LIST_IDS.TEMP, 0)
-    })
+    playFrom(0)
   }
 
   const handleRefresh = () => {
@@ -129,7 +136,7 @@ export default memo(() => {
       return
     }
     await createCollectedList({
-      name: t('recommend_daily_list_name', { name: accountApi?.name ?? source, date: new Date().toLocaleDateString() }),
+      name: t('recommend_daily_list_name', { name: accountApi?.name ?? source, date: dateKey }),
       id: `${source}_${toMD5(sourceListId)}`,
       source,
       sourceListId,
@@ -210,7 +217,7 @@ export default memo(() => {
                       }
                       <View style={styles.accountMeta}>
                         <Text size={16} numberOfLines={1}>{account.nickname ? account.nickname : accountApi?.name}</Text>
-                        <Text size={12} color={theme['c-font-label']} style={styles.dateText}>{new Date().toLocaleDateString()}</Text>
+                        <Text size={12} color={theme['c-font-label']} style={styles.dateText}>{dateKey}</Text>
                       </View>
                     </View>
                   </View>

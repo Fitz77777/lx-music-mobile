@@ -647,6 +647,7 @@
   "account_status_logged_in": "已登入",
   "account_status_not_logged_in": "未登入",
   "account_status_expired": "登入已過期",
+  "account_check_failed": "校驗失敗，請檢查網路後重試",
   "account_login_title": "登入{name}",
   "account_login_success": "登入成功",
   "account_login_failed": "登入失敗",

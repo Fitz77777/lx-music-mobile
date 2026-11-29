@@ -24,6 +24,9 @@ export const normalizeCookie = raw => {
   return cookie
 }
 
+/** 网易云表示「需要登录 / 登录已失效」的业务码 */
+const isAuthRequiredCode = code => code == 301 || code == -462
+
 const buildCookieFromHeaders = headers => {
   const raw = getSetCookie(headers)
   const musicU = pickCookie(raw, 'MUSIC_U')
@@ -45,7 +48,9 @@ const requestAccountInfo = async cookie => {
       Origin: 'https://music.163.com/',
     },
   }).promise
-  if (statusCode != 200 || body.code != 200) throw new Error('网易云账号信息获取失败')
+  if (statusCode != 200) throw new Error('网易云账号信息获取失败')
+  if (isAuthRequiredCode(body.code)) throw new Error('AUTH_REQUIRED')
+  if (body.code != 200) throw new Error(body.message ?? '网易云账号信息获取失败')
   if (!body.account) return null
   return {
     uid: String(body.account.id ?? body.profile?.userId ?? ''),
@@ -134,6 +139,7 @@ const accountApi = {
       info = await requestAccountInfo(cookie)
     } catch (err) {
       await clearCookies('https://music.163.com/')
+      if (err instanceof Error && err.message == 'AUTH_REQUIRED') throw new Error('Cookie 无效或已过期，请重新获取')
       throw err
     }
     if (!info) {
@@ -156,8 +162,10 @@ const accountApi = {
       const info = await requestAccountInfo(account.cookie)
       if (!info) return null
       return { ...account, ...info, updatedAt: Date.now() }
-    } catch {
-      return null
+    } catch (err) {
+      // 服务端明确说没登录才算失效；网络异常继续抛给调用方提示
+      if (err instanceof Error && err.message == 'AUTH_REQUIRED') return null
+      throw err
     }
   },
 
@@ -189,7 +197,9 @@ const accountApi = {
       },
       form: {},
     }).promise
-    if (statusCode != 200 || body.code != 200) throw new Error('网易云每日推荐获取失败')
+    if (statusCode != 200) throw new Error('网易云每日推荐获取失败')
+    if (isAuthRequiredCode(body.code)) throw new Error('AUTH_REQUIRED')
+    if (body.code != 200) throw new Error(body.message ?? '网易云每日推荐获取失败')
     const raw = body.data?.dailySongs ?? body.recommend ?? []
     if (!raw.length) throw new Error('网易云每日推荐为空')
     const { list } = await musicDetailApi.getList(raw.map(item => item.id))

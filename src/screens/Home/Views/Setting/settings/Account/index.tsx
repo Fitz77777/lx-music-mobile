@@ -26,6 +26,8 @@ export default memo(() => {
     try {
       const account = await refreshAccount(source)
       toast(account ? t('account_status_logged_in') : t('account_status_expired'))
+    } catch {
+      toast(t('account_check_failed'))
     } finally {
       setChecking(null)
     }

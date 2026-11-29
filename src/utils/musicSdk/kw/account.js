@@ -50,7 +50,9 @@ const requestRcmPlaylists = async(account) => {
       Cookie: account.cookie,
     },
   }).promise
-  if (statusCode != 200 || body.code != 200) return []
+  // 网络/服务异常要抛出，让「刷新状态」能区分「网络失败」和「登录失效」
+  if (statusCode != 200) throw new Error('酷我推荐歌单获取失败')
+  if (body.code != 200) return []
   return body.data?.list ?? []
 }
 
@@ -112,13 +114,9 @@ const accountApi = {
     const kwToken = pickCookie(account.cookie, 'kw_token')
     const userId = pickCookie(account.cookie, 'userid') || account.uid
     if (!kwToken || !userId) return null
-    try {
-      const playlists = await requestRcmPlaylists(account)
-      if (!playlists.length) return null
-      return { ...account, uid: String(userId), updatedAt: Date.now() }
-    } catch {
-      return null
-    }
+    const playlists = await requestRcmPlaylists(account)
+    if (!playlists.length) return null
+    return { ...account, uid: String(userId), updatedAt: Date.now() }
   },
 
   async logout() {

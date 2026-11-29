@@ -690,5 +690,6 @@
   "account_web_failed": "登录状态校验失败，请重试",
   "account_web_close": "关闭",
   "account_web_load_failed": "网页加载失败：{msg}",
-  "car_collected": "已收藏"
+  "car_collected": "已收藏",
+  "account_web_unsupported": "该音源暂不支持网页登录"
 }

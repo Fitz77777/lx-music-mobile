@@ -17,15 +17,33 @@ interface Props {
   onLoggedIn: (account: LX.Account.Info) => void
 }
 
-// 参考官方 App 的网页登录页，移动端布局，扫码/验证码/风控验证都能在页面内完成
-const LOGIN_URL = 'https://y.music.163.com/m/login'
 const CHECK_INTERVAL = 1500
 
-const readCookie = async() => {
-  const list = await Promise.all([
-    getCookie('https://music.163.com/'),
-    getCookie('https://y.music.163.com/'),
-  ])
+/** 各音源的网页登录配置：登录页地址、要读取 Cookie 的域、判定已登录的规则 */
+const LOGIN_CONFIGS: Partial<Record<LX.OnlineSource, {
+  url: string
+  cookieUrls: string[]
+  isLoggedIn: (cookie: string) => boolean
+}>> = {
+  wy: {
+    // 参考官方 App 的网页登录页，移动端布局，扫码/验证码/风控验证都能在页面内完成
+    url: 'https://y.music.163.com/m/login',
+    cookieUrls: ['https://music.163.com/', 'https://y.music.163.com/'],
+    isLoggedIn: cookie => /(?:^|;\s*)MUSIC_U=([^;]+)/.test(cookie),
+  },
+  kw: {
+    // 酷我没有独立登录页，登录是首页的弹窗；成功后写入 userid / sid / uname3 等
+    url: 'https://www.kuwo.cn/',
+    cookieUrls: ['https://www.kuwo.cn/'],
+    isLoggedIn: cookie => {
+      const match = /(?:^|;\s*)userid=([^;]+)/.exec(cookie)
+      return !!match && match[1] != '0'
+    },
+  },
+}
+
+const readCookie = async(cookieUrls: string[]) => {
+  const list = await Promise.all(cookieUrls.map(async url => getCookie(url)))
   // 两个域可能返回同一批 Cookie，按 name 去重后再拼成请求头
   const merged = new Map<string, string>()
   for (const item of list) {
@@ -61,10 +79,12 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
     }
   }, [])
 
+  const config = LOGIN_CONFIGS[source]
+
   const checkLogin = useCallback(async() => {
-    if (checkingRef.current || doneRef.current) return
-    const jar = await readCookie()
-    if (!/(?:^|;\s*)MUSIC_U=[^;]/.test(jar)) return
+    if (!config || checkingRef.current || doneRef.current) return
+    const jar = await readCookie(config.cookieUrls)
+    if (!config.isLoggedIn(jar)) return
     const checkId = ++checkIdRef.current
     checkingRef.current = true
     setChecking(true)
@@ -96,9 +116,13 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
         setChecking(false)
       }
     }
-  }, [api, onClose, onLoggedIn, source, stopTimer, t])
+  }, [api, config, onClose, onLoggedIn, source, stopTimer, t])
 
   useEffect(() => {
+    if (!config) {
+      setError(t('account_web_unsupported'))
+      return
+    }
     if (!visible) {
       stopTimer()
       setError('')
@@ -121,7 +145,7 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
       // eslint-disable-next-line react-hooks/exhaustive-deps
       checkIdRef.current++
     }
-  }, [checkLogin, stopTimer, visible])
+  }, [checkLogin, config, stopTimer, t, visible])
 
   const handleError = useCallback((description: string) => {
     setLoading(false)
@@ -145,7 +169,8 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
         {error ? <Text size={13} color="#e5484d" style={styles.error}>{error}</Text> : null}
         <View style={styles.webWrap}>
           <WebView
-            source={{ uri: LOGIN_URL }}
+            key={source}
+            source={{ uri: config?.url ?? '' }}
             sharedCookiesEnabled
             thirdPartyCookiesEnabled
             javaScriptEnabled

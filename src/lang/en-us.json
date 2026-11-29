@@ -690,5 +690,6 @@
   "account_web_failed": "Failed to verify sign-in, please retry",
   "account_web_close": "Close",
   "account_web_load_failed": "Failed to load page: {msg}",
-  "car_collected": "Collected"
+  "car_collected": "Collected",
+  "account_web_unsupported": "Web login is not supported for this source"
 }

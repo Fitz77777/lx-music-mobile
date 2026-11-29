@@ -690,5 +690,6 @@
   "account_web_failed": "登入狀態校驗失敗，請重試",
   "account_web_close": "關閉",
   "account_web_load_failed": "網頁載入失敗：{msg}",
-  "car_collected": "已收藏"
+  "car_collected": "已收藏",
+  "account_web_unsupported": "該音源暫不支援網頁登錄"
 }

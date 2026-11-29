@@ -59,7 +59,8 @@ const requestRcmPlaylists = async(account) => {
 const accountApi = {
   source: 'kw',
   name: '酷我音乐',
-  loginMethods: ['password'],
+  // 网页登录放在前面：Android 会默认用它（和网易云一致），iOS 仍可选密码登录
+  loginMethods: ['web', 'password'],
 
   async getCaptcha() {
     const { body, statusCode } = await httpFetch('https://www.kuwo.cn/api/common/captcha/getcode', {
@@ -111,13 +112,19 @@ const accountApi = {
 
   async check(account) {
     if (!account?.cookie) return null
-    const kwToken = pickCookie(account.cookie, 'kw_token')
+    // 网页登录只写 userid / sid / uname3 / pic3，没有 kw_token（那是接口密码登录才有的）
     const userId = pickCookie(account.cookie, 'userid') || account.uid
-    if (!kwToken || !userId) return null
+    if (!userId || userId == '0') return null
     // 网络问题会抛异常；只要服务端有响应就认为登录仍有效，
     // 避免「推荐歌单为空 / 接口临时异常」把本地账号误清掉
     await requestRcmPlaylists(account)
-    return { ...account, uid: String(userId), updatedAt: Date.now() }
+    return {
+      ...account,
+      uid: String(userId),
+      nickname: decode(pickCookie(account.cookie, 'uname3') || pickCookie(account.cookie, 'uname')) || account.nickname,
+      avatar: decode(pickCookie(account.cookie, 'pic3') || pickCookie(account.cookie, 'pic')) || account.avatar,
+      updatedAt: Date.now(),
+    }
   },
 
   async logout() {

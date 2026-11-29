@@ -31,6 +31,13 @@ const LOGIN_CONFIGS: Partial<Record<LX.OnlineSource, {
   isLoggedIn: (cookie: string) => boolean
   /** 需要指定 UA 时使用（酷我必须用桌面 UA 才有登录入口） */
   userAgent?: string
+  /**
+   * 载入后自动点击的选择器（酷我的登录是首页顶部的弹窗，桌面站布局在手机宽度下
+   * 会被横向裁切，直接点开弹窗省得用户横向拖动找「登录」）
+   */
+  autoOpenSelector?: string
+  /** 弹窗打开后把它挪到可视区域内并居中（酷我桌面站弹窗会跑到可视区域外） */
+  centerModal?: boolean
 }>> = {
   wy: {
     // 参考官方 App 的网页登录页，移动端布局，扫码/验证码/风控验证都能在页面内完成
@@ -47,8 +54,53 @@ const LOGIN_CONFIGS: Partial<Record<LX.OnlineSource, {
       return !!match && match[1] != '0'
     },
     userAgent: DESKTOP_UA,
+    autoOpenSelector: '.reg_text',
+    // 桌面站的登录弹窗按 1000px 的布局宽度定位，手机 WebView 只能看到左侧一小块，
+    // 弹窗会跑到屏幕外面，这里按可视区域重新摆放
+    centerModal: true,
   },
 }
+
+// 页面是 Vue 渲染的，DOM 可能晚于 load 事件出现，这里轮询等到出现为止
+const buildAutoOpenScript = (selector: string, centerModal?: boolean) => `(function () {
+  var tries = 0
+  var centered = false
+  function center () {
+    if (centered) return
+    var modal = document.querySelector('.reg_login')
+    if (!modal) return
+    var vw = document.documentElement.clientWidth
+    var vh = document.documentElement.clientHeight
+    if (!vw || !vh) return
+    var set = function (el, prop, value) { el.style.setProperty(prop, value, 'important') }
+    set(modal, 'position', 'fixed')
+    set(modal, 'left', '0')
+    set(modal, 'top', '0')
+    set(modal, 'width', vw + 'px')
+    set(modal, 'height', vh + 'px')
+    set(modal, 'display', 'flex')
+    set(modal, 'align-items', 'center')
+    set(modal, 'justify-content', 'center')
+    var inner = modal.querySelector('.inner')
+    if (inner) {
+      set(inner, 'position', 'static')
+      set(inner, 'left', 'auto')
+      set(inner, 'top', 'auto')
+      set(inner, 'transform', 'none')
+      set(inner, 'margin', '0')
+    }
+    centered = true
+  }
+  if (${centerModal ? 'true' : 'false'}) window.addEventListener('resize', function () { centered = false; center() })
+  var timer = setInterval(function () {
+    tries++
+    if (${centerModal ? 'true' : 'false'}) center()
+    if (centered) { clearInterval(timer); return }
+    var trigger = document.querySelector('${selector}')
+    if (trigger) trigger.click()
+    else if (tries > 40) clearInterval(timer)
+  }, 400)
+})(); true;`
 
 const readCookie = async(cookieUrls: string[]) => {
   const list = await Promise.all(cookieUrls.map(async url => getCookie(url)))
@@ -189,6 +241,7 @@ export default memo(({ visible, source, onClose, onLoggedIn, onBack }: Props) =>
             key={source}
             source={{ uri: config?.url ?? '' }}
             userAgent={config?.userAgent}
+            injectedJavaScript={config?.autoOpenSelector ? buildAutoOpenScript(config.autoOpenSelector, config.centerModal) : undefined}
             sharedCookiesEnabled
             thirdPartyCookiesEnabled
             javaScriptEnabled

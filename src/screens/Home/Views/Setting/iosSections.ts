@@ -25,7 +25,7 @@ export const IOS_SETTING_GROUPS: IOSSettingGroup[] = [
     titleKey: 'setting_group_general',
     items: [
       { id: 'basic', titleKey: 'setting_basic', icon: 'setting' },
-      { id: 'account', titleKey: 'setting_account', icon: 'thumbs-up' },
+      { id: 'account', titleKey: 'setting_account', icon: 'account' },
     ],
   },
   {
@@ -45,7 +45,7 @@ export const IOS_SETTING_GROUPS: IOSSettingGroup[] = [
   {
     titleKey: 'setting_group_data',
     items: [
-      { id: 'sync', titleKey: 'setting_sync', icon: 'share' },
+      { id: 'sync', titleKey: 'setting_sync', icon: 'sync-cloud' },
       { id: 'backup', titleKey: 'setting_backup', icon: 'sd-card' },
     ],
   },
@@ -62,7 +62,7 @@ export const IOS_SETTING_GROUPS: IOSSettingGroup[] = [
 /** Android 独有设置项（网络代理、桌面歌词没有 iOS 实现） */
 export const ANDROID_EXTRA_SECTIONS: Record<string, IOSSettingSection> = {
   lyric_desktop: { id: 'lyric_desktop', titleKey: 'setting_lyric_desktop', icon: 'lyric-on' },
-  network: { id: 'network', titleKey: 'setting_network', icon: 'slider' },
+  network: { id: 'network', titleKey: 'setting_network', icon: 'globe' },
 }
 
 /** 当前平台可见的设置分组 */

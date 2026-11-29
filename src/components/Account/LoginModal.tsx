@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
-import { Image, View } from 'react-native'
+import { Image, Platform, View } from 'react-native'
 
 import IOSBottomSheet from '@/components/ios/BottomSheet'
 import Input from '@/components/common/Input'
@@ -158,11 +158,14 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
     setQr(null)
     setQrStatus('waiting')
     setCookieText('')
-    const defaultMethod: LX.Account.LoginMethod = api?.loginMethods.includes('qr')
-      ? 'qr'
-      : api?.loginMethods.includes('password')
-        ? 'password'
-        : 'cookie'
+    // 扫码登录目前会被网易云风控拦截，Android 上优先用网页登录（WebView 内可以完成扫码/验证）
+    const defaultMethod: LX.Account.LoginMethod = Platform.OS == 'android' && api?.loginMethods.includes('web')
+      ? 'web'
+      : api?.loginMethods.includes('qr')
+        ? 'qr'
+        : api?.loginMethods.includes('password')
+          ? 'password'
+          : 'cookie'
     setMethod(defaultMethod)
     if (defaultMethod == 'qr') void startQrLogin()
     if (defaultMethod == 'password') void loadCaptcha()
@@ -354,7 +357,9 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
               <WebLoginModal
                 visible={visible && method == 'web'}
                 source={source}
-                onClose={() => { handleMethodChange('qr') }}
+                // 网页登录是 Android 的默认方式，关掉它就直接退出登录面板，
+                // 避免落在被风控拦截的扫码页上
+                onClose={onClose}
                 onLoggedIn={(account) => { finishLoginRef.current(account) }}
               />
             )

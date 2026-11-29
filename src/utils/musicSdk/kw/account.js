@@ -286,7 +286,7 @@ const accountApi = {
     // 否则退出后再点「登录」，WebView 里的旧 Cookie 会立刻被判定成已登录
     await clearCookiesByName('https://www.kuwo.cn/', [
       'userid', 'sid', 'websid', 'uname3', 'pic3', 'username', 'logintype', 'kw_token',
-    ])
+    ], '.kuwo.cn')
   },
 
   async getDailyRecommend(account) {

@@ -391,13 +391,17 @@ public class UtilsModule extends ReactContextBaseJavaModule {
   }
 
   @ReactMethod
-  public void clearCookiesByName(String url, com.facebook.react.bridge.ReadableArray names, Promise promise) {
+  public void clearCookiesByName(String url, com.facebook.react.bridge.ReadableArray names, String domain, Promise promise) {
     try {
       CookieManager cookieManager = CookieManager.getInstance();
       for (int i = 0; i < names.size(); i++) {
         String name = names.getString(i);
         if (name == null || name.isEmpty()) continue;
+        // 同名 Cookie 可能既是 host-only（www.kuwo.cn）又是 domain cookie（.kuwo.cn），两种都要清
         cookieManager.setCookie(url, name + "=; Max-Age=0; Path=/", null);
+        if (domain != null && !domain.isEmpty()) {
+          cookieManager.setCookie(url, name + "=; Max-Age=0; Path=/; Domain=" + domain, null);
+        }
       }
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) cookieManager.flush();
       promise.resolve(true);

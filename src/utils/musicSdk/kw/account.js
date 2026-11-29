@@ -257,12 +257,15 @@ const accountApi = {
     if (statusCode != 200 || body.code != 200) throw new Error(loginErrorMessage(body.code, body.msg))
     const cookies = body.data?.cookies ?? {}
     const cookie = buildCookie(cookies)
-    if (!cookie || !pickCookie(cookie, 'kw_token')) throw new Error('酷我登录成功但未获取到 Cookie')
+    // 密码登录返回的是 logintype / userid / sid / websid / uname3 / pic3 / username，
+    // 没有 kw_token（那是旧版接口才有），按 userid 判定是否登录成功
+    const userId = pickCookie(cookie, 'userid')
+    if (!cookie || !userId) throw new Error('酷我登录成功但未获取到 Cookie')
     const now = Date.now()
     return {
       source: 'kw',
       cookie,
-      uid: String(cookies.userid ?? cookies.uid ?? ''),
+      uid: String(userId),
       nickname: decode(cookies.uname3 ?? cookies.uname ?? cookies.nickname ?? ''),
       avatar: decode(cookies.pic3 ?? cookies.pic ?? ''),
       authType: 'password',
@@ -273,7 +276,7 @@ const accountApi = {
 
   async check(account) {
     if (!account?.cookie) return null
-    // 网页登录只写 userid / sid / uname3 / pic3，没有 kw_token（那是接口密码登录才有的）
+    // 网页登录与密码登录都只写 userid / sid / uname3 / pic3，没有 kw_token
     const userId = pickCookie(account.cookie, 'userid') || account.uid
     if (!userId || userId == '0') return null
     // 网络问题会抛异常；只要服务端有响应就认为登录仍有效，

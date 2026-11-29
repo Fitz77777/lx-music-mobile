@@ -105,9 +105,9 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
     }
   }, [api, stopPolling, t])
 
-  const loadCaptcha = useCallback(async() => {
+  const loadCaptcha = useCallback(async(keepError = false) => {
     if (!api?.getCaptcha) return
-    setError('')
+    if (!keepError) setError('')
     try {
       const info = await api.getCaptcha()
       setCaptcha(info)
@@ -197,7 +197,8 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
       finishLoginRef.current(account)
     } catch (err) {
       setError(getErrorMessage(err, t('account_login_failed')))
-      if (api.getCaptcha) void loadCaptcha()
+      // 刷新验证码时要保留错误提示，否则用户只看到验证码变了、不知道失败原因
+      if (api.getCaptcha) void loadCaptcha(true)
     } finally {
       setLoading(false)
     }

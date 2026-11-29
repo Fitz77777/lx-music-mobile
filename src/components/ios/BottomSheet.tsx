@@ -130,11 +130,11 @@ export default memo(({
               borderTopRightRadius: radius.sheet,
               paddingTop: spacing.sm,
               paddingHorizontal: centered ? spacing.xxl : spacing.xl,
-              paddingBottom: centered ? 24 : 34,
+              paddingBottom: centered ? 18 : 34,
               ...(centered
                 ? {
                     borderRadius: iosPad.sheetRadius,
-                    maxHeight: '88%',
+                    maxHeight: '92%',
                     ...raisedShadow,
                   }
                 : null),
@@ -173,7 +173,8 @@ export default memo(({
                   >{description}</IOSText>
                 )
               : null}
-            <View style={{ marginTop: title ? spacing.lg : spacing.sm }}>{children}</View>
+            {/* flexShrink 让超高的内容（如登录表单）在卡片 maxHeight 内可滚动，而不是被裁掉 */}
+            <View style={{ marginTop: title ? spacing.lg : spacing.sm, flexShrink: 1 }}>{children}</View>
           </Animated.View>
         </KeyboardAvoidingView>
       </View>

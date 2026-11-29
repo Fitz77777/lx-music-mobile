@@ -236,7 +236,6 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
         style={styles.contentScroll}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
       >
         {
           api && api.loginMethods.length > 1
@@ -357,11 +356,11 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
                             <Text size={14} style={styles.label}>{t('account_captcha')}</Text>
                             <View style={styles.captchaRow}>
                               <View style={[styles.captchaInput, { backgroundColor: theme['c-primary-input-background'] }]}>
-                                <Input value={captchaText} onChangeText={setCaptchaText} placeholder={t('account_captcha_tip')} clearBtn />
+                                <Input value={captchaText} onChangeText={setCaptchaText} placeholder={t('account_captcha_code')} clearBtn />
                               </View>
                               <Button onPress={() => { void loadCaptcha() }}>
                                 {captcha
-                                  ? <Image source={{ uri: captcha.image }} style={styles.captchaImage} />
+                                  ? <Image source={{ uri: captcha.image }} style={styles.captchaImage} resizeMode="contain" fadeDuration={0} />
                                   : <View style={[styles.captchaImage, styles.captchaEmpty, { borderColor: theme['c-border-background'] }]}>
                                       <Text size={12}>{t('account_captcha_refresh')}</Text>
                                     </View>}
@@ -441,8 +440,9 @@ const styles = createStyle({
     paddingTop: 4,
   },
   label: {
-    marginTop: 12,
-    marginBottom: 6,
+    // 车机 / 平板竖屏的可视高度很小（约 430dp），这里压缩行距让整张表单能塞进一张卡片
+    marginTop: 8,
+    marginBottom: 4,
   },
   inputWrap: {
     borderRadius: 8,
@@ -457,14 +457,16 @@ const styles = createStyle({
   },
   captchaInput: {
     flex: 1,
+    minWidth: 0,
     borderRadius: 8,
     paddingHorizontal: 10,
     height: 42,
     justifyContent: 'center',
   },
   captchaImage: {
+    // 酷我验证码原图是 125x40，宽度不够时 cover 会把首尾字符裁掉，导致怎么输都不对
     width: 110,
-    height: 42,
+    height: 40,
     borderRadius: 6,
   },
   captchaEmpty: {
@@ -473,7 +475,7 @@ const styles = createStyle({
     borderWidth: 1,
   },
   submitBtn: {
-    marginTop: 18,
+    marginTop: 12,
     height: 42,
     borderRadius: 9,
     alignItems: 'center',

@@ -214,7 +214,7 @@ const accountApi = {
 
   async getCaptcha() {
     const signHeaders = await buildApiHeaders()
-    const { body, statusCode } = await httpFetch(`https://www.kuwo.cn/api/common/captcha/getcode?reqId=${Date.now()}&httpsStatus=1`, {
+    const { headers, body, statusCode } = await httpFetch(`https://www.kuwo.cn/api/common/captcha/getcode?reqId=${Date.now()}&httpsStatus=1`, {
       headers: {
         'User-Agent': USER_AGENT,
         Referer: REFERER,
@@ -223,6 +223,13 @@ const accountApi = {
     }).promise
     if (statusCode != 200 || body.code != 200 || !body.data?.token || !body.data?.img) {
       throw new Error('酷我验证码获取失败')
+    }
+    // 取验证码时服务端会换发新的 Hm_Iuvt Cookie，验证码 token 与它绑定；
+    // 登录请求必须用这个新 Cookie 签名，否则永远是「图形验证码错误」
+    const rotated = pickCookie(getSetCookie(headers), HM_COOKIE_NAME)
+    if (rotated) {
+      hmCookieCache.value = rotated
+      hmCookieCache.time = Date.now()
     }
     return {
       token: body.data.token,

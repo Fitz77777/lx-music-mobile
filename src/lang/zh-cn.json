@@ -664,6 +664,8 @@
   "account_password_tip": "请输入密码",
   "account_captcha": "图形验证码",
   "account_captcha_tip": "请输入验证码",
+
+  "account_captcha_code": "验证码",
   "account_captcha_input_tip": "请输入图形验证码",
   "account_captcha_refresh": "点击刷新",
   "account_login_required_title": "请先登录{name}",

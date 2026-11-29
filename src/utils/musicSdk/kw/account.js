@@ -114,8 +114,9 @@ const accountApi = {
     const kwToken = pickCookie(account.cookie, 'kw_token')
     const userId = pickCookie(account.cookie, 'userid') || account.uid
     if (!kwToken || !userId) return null
-    const playlists = await requestRcmPlaylists(account)
-    if (!playlists.length) return null
+    // 网络问题会抛异常；只要服务端有响应就认为登录仍有效，
+    // 避免「推荐歌单为空 / 接口临时异常」把本地账号误清掉
+    await requestRcmPlaylists(account)
     return { ...account, uid: String(userId), updatedAt: Date.now() }
   },
 

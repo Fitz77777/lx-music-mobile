@@ -43,9 +43,10 @@ export default memo(() => {
   const sourceAnchorRef = useRef<ViewType>(null)
   const toggleSourceRef = useRef<MusicToggleModalType>(null)
   const toggleInfoRef = useRef<LX.Music.MusicInfoOnline | null>(null)
-  // 收藏按「音源 + 日期」快照，同一天的推荐再次点击即取消收藏
-  // 用本地日期键，和缓存刷新口径保持一致（跨零点重新渲染时自动换新快照）
-  const dateKey = getDailyDateKey()
+  // 收藏按「音源 + 日期」快照：每天的推荐各自独立收藏，第二天刷新后自动回到「未收藏」。
+  // 日期跟着「本次加载」走（load 时取本地日期），而不是每次渲染取当前时间，
+  // 避免跨零点后界面还停在昨天的歌单、收藏状态却提前重置。
+  const [dateKey, setDateKey] = useState(getDailyDateKey)
   const sourceListId = `recommend__${source}__${dateKey}`
   const collected = useIsCollected([sourceListId])
 
@@ -70,6 +71,8 @@ export default memo(() => {
       return
     }
     const requestId = ++requestIdRef.current
+    // 以本次加载的日期作为快照键：跨天刷新后收藏状态自然重置
+    setDateKey(getDailyDateKey())
     setLoading(true)
     setError('')
     // 首次加载 / 切换音源显示「加载中」，点刷新按钮则显示顶部刷新指示器；

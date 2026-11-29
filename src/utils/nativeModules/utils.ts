@@ -21,6 +21,11 @@ export const getCookie = async(url: string): Promise<string> => {
 export const clearCookies = async(url: string) => {
   if (typeof UtilsModule?.clearCookies == 'function') await UtilsModule.clearCookies(url)
 }
+
+/** 按 Cookie 名清理（各音源网页登录写入的字段不同，不能只清网易云那几个） */
+export const clearCookiesByName = async(url: string, names: string[]) => {
+  if (typeof UtilsModule?.clearCookiesByName == 'function') await UtilsModule.clearCookiesByName(url, names)
+}
 const createEmitter = () => UtilsModule && typeof UtilsModule.addListener == 'function' && typeof UtilsModule.removeListeners == 'function'
   ? new NativeEventEmitter(UtilsModule as UtilsEventModule)
   : null

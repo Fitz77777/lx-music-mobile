@@ -391,6 +391,23 @@ public class UtilsModule extends ReactContextBaseJavaModule {
   }
 
   @ReactMethod
+  public void clearCookiesByName(String url, com.facebook.react.bridge.ReadableArray names, Promise promise) {
+    try {
+      CookieManager cookieManager = CookieManager.getInstance();
+      for (int i = 0; i < names.size(); i++) {
+        String name = names.getString(i);
+        if (name == null || name.isEmpty()) continue;
+        cookieManager.setCookie(url, name + "=; Max-Age=0; Path=/", null);
+      }
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) cookieManager.flush();
+      promise.resolve(true);
+    } catch (Exception e) {
+      Log.e("Utils", "clearCookiesByName failed", e);
+      promise.reject("ERROR", e);
+    }
+  }
+
+  @ReactMethod
   public void clearCookies(String url, Promise promise) {
     try {
       CookieManager cookieManager = CookieManager.getInstance();

@@ -1,6 +1,7 @@
 import { httpFetch } from '../../request'
 import { formatPlayTime, decodeName } from '../../index'
 import { formatSinger } from './util'
+import { clearCookiesByName } from '@/utils/nativeModules/utils'
 
 const USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.90 Safari/537.36'
 const REFERER = 'https://www.kuwo.cn/'
@@ -281,7 +282,11 @@ const accountApi = {
   },
 
   async logout() {
-    // 酷我没有稳定的网页登出接口，本地清除即可
+    // 酷我没有稳定的网页登出接口，本地清除即可；网页登录的 Cookie 要一起清，
+    // 否则退出后再点「登录」，WebView 里的旧 Cookie 会立刻被判定成已登录
+    await clearCookiesByName('https://www.kuwo.cn/', [
+      'userid', 'sid', 'websid', 'uname3', 'pic3', 'username', 'logintype', 'kw_token',
+    ])
   },
 
   async getDailyRecommend(account) {

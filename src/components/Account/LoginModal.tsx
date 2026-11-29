@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
-import { Image, Platform, View } from 'react-native'
+import { Image, Platform, ScrollView, View } from 'react-native'
 
 import IOSBottomSheet from '@/components/ios/BottomSheet'
 import Input from '@/components/common/Input'
@@ -232,7 +232,12 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
       onClose={onClose}
       title={source ? t('account_login_title', { name: api?.name ?? '' }) : ''}
     >
-      <View style={styles.content}>
+      <ScrollView
+        style={styles.contentScroll}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         {
           api && api.loginMethods.length > 1
             ? (
@@ -376,12 +381,16 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
               )
             : null
         }
-      </View>
+      </ScrollView>
     </IOSBottomSheet>
   )
 })
 
 const styles = createStyle({
+  contentScroll: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
   content: {
     paddingBottom: 10,
   },

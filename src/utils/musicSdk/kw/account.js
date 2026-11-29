@@ -1,9 +1,13 @@
 import { httpFetch } from '../../request'
-import songList from './songList'
+import { formatPlayTime, decodeName } from '../../index'
+import { formatSinger } from './util'
 
 const USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.90 Safari/537.36'
 const REFERER = 'https://www.kuwo.cn/'
-const OFFICIAL_DAILY_PLAYLIST_ID = '1082685104'
+// 酷我 web 端的 rcm/index/playlist 只是「热门歌单」，不区分登录；
+// 真正按个人收听喜好生成的每日推荐在 App 的 openapi 里，靠 loginUid 识别账号。
+const DAILY_RECOMMEND_URL = 'https://wapi.kuwo.cn/openapi/v1/recommend/daily/main'
+const DAILY_RECOMMEND_APP_VERSION = '11.3.8.0'
 
 const pickCookie = (rawCookie, name) => {
   const match = new RegExp(`${name}=([^;,\\s]+)`).exec(rawCookie ?? '')
@@ -101,6 +105,85 @@ const buildApiHeaders = async() => {
   return {
     Cookie: `${HM_COOKIE_NAME}=${value}`,
     Secret: buildSecret(value),
+  }
+}
+
+const DAILY_QUALITY_TYPES = {
+  128: '128k',
+  320: '320k',
+  2000: 'flac',
+  4000: 'flac24bit',
+}
+
+const buildDailyRecommendUrl = (uid, sid) => {
+  // 参数照抄 App 的每日推荐接口；实测只有 loginUid 影响推荐结果，
+  // 其余只是 App 的渠道 / 设备信息，缺失也能正常返回
+  const params = {
+    source: `kwplayer_ar_${DAILY_RECOMMEND_APP_VERSION}`,
+    loginUid: uid,
+    loginSid: sid,
+    sid,
+    prod: 'kwplayer_ar',
+    platform: 'ar',
+    uid: '0',
+    corp: 'kuwo',
+    approval: '',
+    q36: '',
+    vipver: DAILY_RECOMMEND_APP_VERSION,
+    newver: '3',
+    allpay: '0',
+    notrace: '0',
+    oaid: '',
+    type: 'rcm_discover',
+    tab: '1',
+    apiv: '4',
+  }
+  return `${DAILY_RECOMMEND_URL}?${Object.keys(params).map(key => `${key}=${encodeURIComponent(params[key])}`).join('&')}`
+}
+
+const filterDailyMusic = (item) => {
+  const typeMap = {}
+  for (const rawInfo of String(item.n_minfo ?? item.minfo ?? '').split(';')) {
+    const info = /level:(\w+),bitrate:(\d+),format:(\w+),size:([\w.]+)/.exec(rawInfo)
+    if (!info) continue
+    const type = DAILY_QUALITY_TYPES[info[2]]
+    if (!type) continue
+    typeMap[type] = { type, size: info[4].toLocaleUpperCase() }
+  }
+  const types = ['128k', '320k', 'flac', 'flac24bit'].filter(type => typeMap[type]).map(type => typeMap[type])
+  const _types = {}
+  for (const type of types) _types[type.type] = { size: type.size }
+
+  return {
+    singer: formatSinger(decodeName(item.artist ?? '')),
+    name: decodeName(item.name ?? ''),
+    albumName: decodeName(item.album ?? ''),
+    albumId: item.albumid ?? '',
+    songmid: item.rid,
+    source: 'kw',
+    interval: formatPlayTime(parseInt(item.duration ?? 0)),
+    img: (item.img ?? '').replace(/^http:\/\//, 'https://'),
+    lrc: null,
+    otherSource: null,
+    types,
+    _types,
+    typeUrl: {},
+  }
+}
+
+/** 拉取登录账号的每日推荐原始歌曲列表（30 首，按收听喜好生成） */
+const requestDailyRecommend = async(account) => {
+  const userId = pickCookie(account.cookie, 'userid') || account.uid
+  if (!userId || userId == '0') throw new Error('AUTH_REQUIRED')
+  const sid = pickCookie(account.cookie, 'sid') || ''
+  const { body, statusCode } = await httpFetch(buildDailyRecommendUrl(userId, sid), {
+    headers: { 'User-Agent': USER_AGENT },
+  }).promise
+  if (statusCode != 200) throw new Error('酷我每日推荐获取失败')
+  const block = body.child?.[0]
+  return {
+    title: block?.title || '每日推荐',
+    list: (block?.child ?? []).map(item => item.data).filter(Boolean),
   }
 }
 
@@ -203,21 +286,8 @@ const accountApi = {
 
   async getDailyRecommend(account) {
     if (!account?.cookie) throw new Error('AUTH_REQUIRED')
-
-    // 优先使用账号的推荐歌单，取第一个包含“每日”的歌单；失败则回退官方每日歌单
-    let targetId = OFFICIAL_DAILY_PLAYLIST_ID
-    let title = '每日推荐'
-    try {
-      const playlists = await requestRcmPlaylists(account)
-      const daily = playlists.find(item => /每日/.test(item.name ?? '')) ?? playlists[0]
-      if (daily?.id) {
-        targetId = String(daily.id)
-        title = daily.name ? `每日推荐 · ${daily.name}` : '每日推荐'
-      }
-    } catch {}
-
-    const result = await songList.getListDetail(targetId, 1)
-    const list = (result.list ?? []).slice(0, 30)
+    const { list: rawList, title } = await requestDailyRecommend(account)
+    const list = rawList.map(filterDailyMusic).filter(item => item.songmid)
     if (!list.length) throw new Error('酷我每日推荐为空')
     return {
       list,

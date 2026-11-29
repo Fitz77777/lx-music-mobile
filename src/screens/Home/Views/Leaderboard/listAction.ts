@@ -4,7 +4,7 @@ import { getListDetail, getListDetailAll } from '@/core/leaderboard'
 import { LIST_IDS } from '@/config/constant'
 import listState from '@/store/list/state'
 import { toMD5 } from '@/utils/tools'
-import { cancelCollectedList, createCollectedList } from '@/utils/collect'
+import { cancelCollectedList, createCollectedList, findCollectedList } from '@/utils/collect'
 
 
 const getListId = (id: string) => `board__${id}`
@@ -33,7 +33,8 @@ export const handlePlay = async(id: string, list?: LX.Music.MusicInfoOnline[], i
 
 export const handleCollect = async(id: string, name: string, source: LX.OnlineSource) => {
   const listId = getListId(id)
-  const targetList = listState.userList.find(l => l.sourceListId == listId)
+  // 兼容历史数据的两种 sourceListId 写法
+  const targetList = findCollectedList([listId, id])
   if (targetList) {
     // 已收藏：再点一次是取消收藏，而不是更新歌单内容
     await cancelCollectedList(targetList)

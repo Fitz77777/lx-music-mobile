@@ -26,8 +26,11 @@ const buildCookie = cookies => {
     .join('; ')
 }
 
-const loginErrorMessage = code => {
+const loginErrorMessage = (code, msg) => {
+  // 服务端会给出更具体的原因（如「账号或密码错误，剩余 4 次机会」），优先使用
+  if (typeof msg == 'string' && msg && code != -102) return msg
   switch (code) {
+    case -1: return '账号或密码错误'
     case -10001: return '用户名或密码错误'
     case -102: return '图形验证码错误'
     case 1100: return '请输入正确的手机号'
@@ -35,6 +38,69 @@ const loginErrorMessage = code => {
     case 1108: return '短信验证码不正确'
     case 1157: return '操作过于频繁，请稍后再试'
     default: return '酷我登录失败'
+  }
+}
+
+// 酷我 web 端接口的签名：部分接口（验证码 / 密码登录）必须带上由 Hm_Iuvt Cookie 计算的 Secret 头，
+// 否则验证码永远校验失败（表现为「点登录只是刷新验证码」）
+const HM_COOKIE_NAME = 'Hm_Iuvt_cdb524f42f23cer9b268564v7y735ewrq2324'
+
+const getSetCookie = headers => {
+  if (!headers) return ''
+  const key = Object.keys(headers).find(k => k.toLowerCase() == 'set-cookie')
+  return key ? headers[key] : ''
+}
+
+const buildSecret = value => {
+  if (!value || !value.length) return ''
+  const name = HM_COOKIE_NAME
+  let n = ''
+  for (let i = 0; i < name.length; i++) n += name.charCodeAt(i).toString()
+  const offset = Math.floor(n.length / 5)
+  const r = parseInt(n.charAt(offset) + n.charAt(2 * offset) + n.charAt(3 * offset) + n.charAt(4 * offset) + n.charAt(5 * offset))
+  const c = Math.ceil(name.length / 2)
+  const max = Math.pow(2, 31) - 1
+  if (r < 2) return ''
+  const salt = Math.round(1e9 * Math.random()) % 1e8
+  n += salt
+  while (n.length > 10) n = (parseInt(n.substring(0, 10)) + parseInt(n.substring(10, n.length))).toString()
+  n = (r * n + c) % max
+  let out = ''
+  for (let i = 0; i < value.length; i++) {
+    const code = parseInt(value.charCodeAt(i) ^ Math.floor(n / max * 255))
+    out += code < 16 ? '0' + code.toString(16) : code.toString(16)
+    n = (r * n + c) % max
+  }
+  let saltHex = salt.toString(16)
+  while (saltHex.length < 8) saltHex = '0' + saltHex
+  return out + saltHex
+}
+
+const hmCookieCache = { value: '', time: 0 }
+
+/** 取（并缓存）酷我首页下发的 Hm_Iuvt Cookie，用于接口签名 */
+const getHmCookie = async(force = false) => {
+  if (!force && hmCookieCache.value && Date.now() - hmCookieCache.time < 10 * 60 * 1000) return hmCookieCache.value
+  try {
+    const { headers } = await httpFetch(REFERER, {
+      headers: { 'User-Agent': USER_AGENT },
+    }).promise
+    const value = pickCookie(getSetCookie(headers), HM_COOKIE_NAME)
+    if (value) {
+      hmCookieCache.value = value
+      hmCookieCache.time = Date.now()
+    }
+  } catch {}
+  return hmCookieCache.value
+}
+
+/** 生成带签名 / 请求 id 的接口请求头 */
+const buildApiHeaders = async() => {
+  const value = await getHmCookie()
+  if (!value) return {}
+  return {
+    Cookie: `${HM_COOKIE_NAME}=${value}`,
+    Secret: buildSecret(value),
   }
 }
 
@@ -63,10 +129,12 @@ const accountApi = {
   loginMethods: ['web', 'password'],
 
   async getCaptcha() {
-    const { body, statusCode } = await httpFetch('https://www.kuwo.cn/api/common/captcha/getcode', {
+    const signHeaders = await buildApiHeaders()
+    const { body, statusCode } = await httpFetch(`https://www.kuwo.cn/api/common/captcha/getcode?reqId=${Date.now()}&httpsStatus=1`, {
       headers: {
         'User-Agent': USER_AGENT,
         Referer: REFERER,
+        ...signHeaders,
       },
     }).promise
     if (statusCode != 200 || body.code != 200 || !body.data?.token || !body.data?.img) {
@@ -79,11 +147,13 @@ const accountApi = {
   },
 
   async passwordLogin({ username, password, captcha, captchaToken }) {
-    const { body, statusCode } = await httpFetch('https://wapi.kuwo.cn/api/www/login/loginByKw', {
+    const signHeaders = await buildApiHeaders()
+    const { body, statusCode } = await httpFetch(`https://wapi.kuwo.cn/api/www/login/loginByKw?reqId=${Date.now()}&httpsStatus=1`, {
       method: 'post',
       headers: {
         'User-Agent': USER_AGENT,
         Referer: REFERER,
+        ...signHeaders,
       },
       body: {
         uname: username,
@@ -93,7 +163,7 @@ const accountApi = {
         userIp: '',
       },
     }).promise
-    if (statusCode != 200 || body.code != 200) throw new Error(loginErrorMessage(body.code))
+    if (statusCode != 200 || body.code != 200) throw new Error(loginErrorMessage(body.code, body.msg))
     const cookies = body.data?.cookies ?? {}
     const cookie = buildCookie(cookies)
     if (!cookie || !pickCookie(cookie, 'kw_token')) throw new Error('酷我登录成功但未获取到 Cookie')

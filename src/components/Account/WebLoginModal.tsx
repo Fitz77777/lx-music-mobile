@@ -22,10 +22,15 @@ interface Props {
 const CHECK_INTERVAL = 1500
 
 /** 各音源的网页登录配置：登录页地址、要读取 Cookie 的域、判定已登录的规则 */
+// 酷我移动版站点没有登录入口，必须用桌面 UA 打开桌面站点（登录是首页的弹窗）
+const DESKTOP_UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+
 const LOGIN_CONFIGS: Partial<Record<LX.OnlineSource, {
   url: string
   cookieUrls: string[]
   isLoggedIn: (cookie: string) => boolean
+  /** 需要指定 UA 时使用（酷我必须用桌面 UA 才有登录入口） */
+  userAgent?: string
 }>> = {
   wy: {
     // 参考官方 App 的网页登录页，移动端布局，扫码/验证码/风控验证都能在页面内完成
@@ -41,6 +46,7 @@ const LOGIN_CONFIGS: Partial<Record<LX.OnlineSource, {
       const match = /(?:^|;\s*)userid=([^;]+)/.exec(cookie)
       return !!match && match[1] != '0'
     },
+    userAgent: DESKTOP_UA,
   },
 }
 
@@ -182,6 +188,7 @@ export default memo(({ visible, source, onClose, onLoggedIn, onBack }: Props) =>
           <WebView
             key={source}
             source={{ uri: config?.url ?? '' }}
+            userAgent={config?.userAgent}
             sharedCookiesEnabled
             thirdPartyCookiesEnabled
             javaScriptEnabled

@@ -2,35 +2,46 @@ import { useState, useRef, useCallback, useMemo, forwardRef, useImperativeHandle
 import { Animated, View, TouchableOpacity } from 'react-native'
 
 import Text from '@/components/common/Text'
-import Button from '@/components/common/Button'
 import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
-import { BorderWidths } from '@/theme'
 import { scaleSizeH } from '@/utils/pixelRatio'
 
 export type SelectMode = 'single' | 'range'
 
-export const MULTI_SELECT_BAR_HEIGHT = scaleSizeH(40)
+export const MULTI_SELECT_BAR_HEIGHT = scaleSizeH(52)
 
 export interface MultipleModeBarProps {
-  onSwitchMode: (mode: SelectMode) => void
+  /** 当前已选数量（0 时操作项置灰） */
+  selectedCount: number
+  onPlaySelected: () => void
+  onPlayLaterSelected: () => void
+  onAddSelected: () => void
   onSelectAll: (isAll: boolean) => void
   onExitSelectMode: () => void
 }
 export interface MultipleModeBarType {
   show: () => void
   setIsSelectAll: (isAll: boolean) => void
-  setSwitchMode: (mode: SelectMode) => void
   exitSelectMode: () => void
 }
 
-export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({ onSelectAll, onSwitchMode, onExitSelectMode }, ref) => {
-  // const isGetDetailFailedRef = useRef(false)
+/**
+ * 在线列表（搜索 / 歌单 / 排行榜 / 推荐）多选时的底部操作条。
+ * 只放对歌曲的操作（播放 / 稍后播放 / 添加到）+ 全选 / 取消，
+ * 「单选 / 区间」这类选择模式开关对普通用户没有意义，已移除。
+ */
+export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
+  selectedCount,
+  onPlaySelected,
+  onPlayLaterSelected,
+  onAddSelected,
+  onSelectAll,
+  onExitSelectMode,
+}, ref) => {
   const [visible, setVisible] = useState(false)
   const [animatePlayed, setAnimatPlayed] = useState(true)
   const animFade = useRef(new Animated.Value(0)).current
   const animTranslateY = useRef(new Animated.Value(0)).current
-  const [selectMode, setSelectMode] = useState<SelectMode>('single')
   const [isSelectAll, setIsSelectAll] = useState(false)
   const theme = useTheme()
 
@@ -41,16 +52,12 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({ onSelect
     setIsSelectAll(isAll) {
       setIsSelectAll(isAll)
     },
-    setSwitchMode(mode: SelectMode) {
-      setSelectMode(mode)
-    },
     exitSelectMode() {
       handleHide()
     },
   }))
 
   const handleShow = useCallback(() => {
-    // console.log('show List')
     setVisible(true)
     setAnimatPlayed(false)
     requestAnimationFrame(() => {
@@ -58,7 +65,7 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({ onSelect
 
       Animated.parallel([
         Animated.timing(animFade, {
-          toValue: 0.92,
+          toValue: 1,
           duration: 200,
           useNativeDriver: true,
         }),
@@ -93,13 +100,12 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({ onSelect
     })
   }, [animFade, animTranslateY])
 
-
   const animaStyle = useMemo(() => ({
     ...styles.container,
     height: MULTI_SELECT_BAR_HEIGHT,
-    // backgroundColor: theme['c-content-background'],
-    borderBottomColor: theme['c-border-background'],
-    opacity: animFade, // Bind opacity to animated value
+    backgroundColor: theme['c-content-background'],
+    borderTopColor: theme['c-border-background'],
+    opacity: animFade,
     transform: [
       { translateY: animTranslateY },
     ],
@@ -112,49 +118,62 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({ onSelect
   }, [isSelectAll, onSelectAll])
 
   const component = useMemo(() => {
+    const disabled = !selectedCount
     return (
       <Animated.View style={animaStyle}>
-        <View style={styles.switchBtn}>
-          <Button onPress={() => { onSwitchMode('single') }} style={{ ...styles.btn, backgroundColor: selectMode == 'single' ? theme['c-button-background'] : 'rgba(0,0,0,0)' }}>
-            <Text color={theme['c-button-font']}>{global.i18n.t('list_select_single')}</Text>
-          </Button>
-          <Button onPress={() => { onSwitchMode('range') }} style={{ ...styles.btn, backgroundColor: selectMode == 'range' ? theme['c-button-background'] : 'rgba(0,0,0,0)' }}>
-            <Text color={theme['c-button-font']}>{global.i18n.t('list_select_range')}</Text>
-          </Button>
-        </View>
+        <Text size={12} color={theme['c-font-label']} style={styles.count}>
+          {selectedCount
+            ? global.i18n.t('list_select_count', { num: selectedCount })
+            : global.i18n.t('list_select_none')}
+        </Text>
+        <View style={styles.spacer} />
+        <TouchableOpacity disabled={disabled} onPress={onPlaySelected} style={[styles.btn, disabled ? styles.btnDisabled : null]}>
+          <Text size={13} color={theme['c-primary']}>{global.i18n.t('play')}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity disabled={disabled} onPress={onPlayLaterSelected} style={[styles.btn, disabled ? styles.btnDisabled : null]}>
+          <Text size={13} color={theme['c-primary']}>{global.i18n.t('play_later')}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity disabled={disabled} onPress={onAddSelected} style={[styles.btn, disabled ? styles.btnDisabled : null]}>
+          <Text size={13} color={theme['c-primary']}>{global.i18n.t('add_to')}</Text>
+        </TouchableOpacity>
         <TouchableOpacity onPress={handleSelectAll} style={styles.btn}>
-          <Text color={theme['c-button-font']}>{global.i18n.t(isSelectAll ? 'list_select_unall' : 'list_select_all')}</Text>
+          <Text size={13} color={theme['c-font-label']}>{global.i18n.t(isSelectAll ? 'list_select_unall' : 'list_select_all')}</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={onExitSelectMode} style={styles.btn}>
-          <Text color={theme['c-button-font']}>{global.i18n.t('list_select_cancel')}</Text>
+          <Text size={13} color={theme['c-font-label']}>{global.i18n.t('list_select_cancel')}</Text>
         </TouchableOpacity>
       </Animated.View>
     )
-  }, [animaStyle, selectMode, theme, handleSelectAll, isSelectAll, onExitSelectMode, onSwitchMode])
+  }, [animaStyle, theme, selectedCount, onPlaySelected, onPlayLaterSelected, onAddSelected, handleSelectAll, isSelectAll, onExitSelectMode])
 
   return !visible && animatePlayed ? null : component
 })
 
 const styles = createStyle({
   container: {
-    flex: 1,
     position: 'absolute',
     left: 0,
     bottom: 0,
     width: '100%',
-    // height: 40,
     flexDirection: 'row',
-    borderBottomWidth: BorderWidths.normal,
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    gap: 6,
+    borderTopWidth: 1,
   },
-  switchBtn: {
-    flexDirection: 'row',
+  count: {
+    marginRight: 4,
+  },
+  spacer: {
     flex: 1,
   },
   btn: {
-    // flex: 1,
-    paddingLeft: 18,
-    paddingRight: 18,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  btnDisabled: {
+    opacity: 0.4,
   },
 })

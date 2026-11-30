@@ -1,13 +1,16 @@
-import { useRef, forwardRef, useImperativeHandle } from 'react'
+import { useRef, useState, forwardRef, useImperativeHandle } from 'react'
 import { View } from 'react-native'
 // import LoadingMask, { LoadingMaskType } from '@/components/common/LoadingMask'
 import List, { type ListProps, type ListType, type Status, type RowInfoType } from './List'
 import ListMenu, { type ListMenuType, type Position, type SelectInfo } from './ListMenu'
 import ListMusicMultiAdd, { type MusicMultiAddModalType as ListAddMultiType } from '@/components/MusicMultiAddModal'
 import ListMusicAdd, { type MusicAddModalType as ListMusicAddType } from '@/components/MusicAddModal'
-import MultipleModeBar, { type MultipleModeBarType, type SelectMode } from './MultipleModeBar'
+import MultipleModeBar, { type MultipleModeBarType } from './MultipleModeBar'
 import { clearMusicUrl, handleDislikeMusic, handlePlay, handlePlayLater, handleShare, handleShowMusicSourceDetail } from './listAction'
-import { createStyle } from '@/utils/tools'
+import { createStyle, toast } from '@/utils/tools'
+import { setTempList } from '@/core/list'
+import { playList } from '@/core/player/player'
+import { LIST_IDS } from '@/config/constant'
 
 export interface OnlineListProps {
   onRefresh: ListProps['onRefresh']
@@ -46,6 +49,7 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
   const listMusicAddRef = useRef<ListMusicAddType>(null)
   const listMusicMultiAddRef = useRef<ListAddMultiType>(null)
   const listMenuRef = useRef<ListMenuType>(null)
+  const [selectedCount, setSelectedCount] = useState(0)
   // const loadingMaskRef = useRef<LoadingMaskType>(null)
 
   useImperativeHandle(ref, () => ({
@@ -62,13 +66,30 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
     multipleModeBarRef.current?.show()
     listRef.current?.setIsMultiSelectMode(true)
   }
-  const hancelSwitchSelectMode = (mode: SelectMode) => {
-    multipleModeBarRef.current?.setSwitchMode(mode)
-    listRef.current?.setSelectMode(mode)
-  }
   const hancelExitSelect = () => {
     multipleModeBarRef.current?.exitSelectMode()
     listRef.current?.setIsMultiSelectMode(false)
+  }
+
+  const getSelectedList = () => listRef.current?.getSelectedList() ?? []
+
+  const handlePlaySelected = () => {
+    const selected = getSelectedList()
+    if (!selected.length) return
+    void setTempList(`selected__${Date.now()}`, [...selected])
+      .then(async() => { await playList(LIST_IDS.TEMP, 0) })
+      .catch((err: unknown) => { toast(err instanceof Error ? err.message : String(err)) })
+    hancelExitSelect()
+  }
+  const handlePlayLaterSelected = () => {
+    const selected = getSelectedList()
+    if (!selected.length) return
+    handlePlayLater(selected[0], selected, hancelExitSelect)
+  }
+  const handleAddSelected = () => {
+    const selected = getSelectedList()
+    if (!selected.length) return
+    listMusicMultiAddRef.current?.show({ selectedList: selected, listId: '', isMove: false })
   }
 
   const showMenu = (musicInfo: LX.Music.MusicInfoOnline, index: number, position: Position) => {
@@ -95,6 +116,7 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
           onShowMenu={showMenu}
           onMuiltSelectMode={hancelMultiSelect}
           onSelectAll={isAll => multipleModeBarRef.current?.setIsSelectAll(isAll)}
+          onSelectChange={setSelectedCount}
           onRefresh={onRefresh}
           onLoadMore={onLoadMore}
           onPlayList={onPlayList}
@@ -106,7 +128,10 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
         />
         <MultipleModeBar
           ref={multipleModeBarRef}
-          onSwitchMode={hancelSwitchSelectMode}
+          selectedCount={selectedCount}
+          onPlaySelected={handlePlaySelected}
+          onPlayLaterSelected={handlePlayLaterSelected}
+          onAddSelected={handleAddSelected}
           onSelectAll={isAll => listRef.current?.selectAll(isAll)}
           onExitSelectMode={hancelExitSelect}
         />

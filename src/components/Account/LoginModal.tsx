@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
-import { Image, Platform, ScrollView, View } from 'react-native'
+import { Image, ScrollView, View } from 'react-native'
 
 import IOSBottomSheet from '@/components/ios/BottomSheet'
 import Input from '@/components/common/Input'
@@ -41,6 +41,9 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
   const [cookieText, setCookieText] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  // 网页登录是独立的全屏 WebView，只有用户主动点「进入网页登录」时才打开，
+  // 保证登录入口始终先是聚合浮层（不再默认直奔网页登录）
+  const [webActive, setWebActive] = useState(false)
 
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const requestIdRef = useRef(0)
@@ -119,6 +122,7 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
 
   const handleMethodChange = (next: LX.Account.LoginMethod) => {
     if (next == method) return
+    setWebActive(false)
     setMethod(next)
     setError('')
     if (next == 'qr') void startQrLogin()
@@ -150,6 +154,7 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
       requestIdRef.current++
       return
     }
+    setWebActive(false)
     setUsername('')
     setPassword('')
     setCaptchaText('')
@@ -158,14 +163,16 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
     setQr(null)
     setQrStatus('waiting')
     setCookieText('')
-    // 扫码登录目前会被网易云风控拦截，Android 上优先用网页登录（WebView 内可以完成扫码/验证）
-    const defaultMethod: LX.Account.LoginMethod = Platform.OS == 'android' && api?.loginMethods.includes('web')
-      ? 'web'
+    // 各音源自己声明默认登录方式：网易云 = 网页登录（扫码被风控），酷我 = 密码登录
+    const defaultMethod: LX.Account.LoginMethod = api?.defaultLoginMethod && api.loginMethods.includes(api.defaultLoginMethod)
+      ? api.defaultLoginMethod
       : api?.loginMethods.includes('qr')
         ? 'qr'
         : api?.loginMethods.includes('password')
           ? 'password'
-          : 'cookie'
+          : api?.loginMethods.includes('web')
+            ? 'web'
+            : 'cookie'
     setMethod(defaultMethod)
     if (defaultMethod == 'qr') void startQrLogin()
     if (defaultMethod == 'password') void loadCaptcha()
@@ -214,7 +221,7 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
   }
 
   // 网页登录是独立的全屏页面：只渲染它本身，避免「底部弹层 + 全屏 Modal」两层叠在一起
-  if (visible && source && method == 'web' && api?.loginMethods.includes('web')) {
+  if (visible && source && webActive && method == 'web' && api?.loginMethods.includes('web')) {
     const otherMethod = api.loginMethods.find(item => item != 'web')
     return (
       <WebLoginModal
@@ -339,6 +346,21 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
         }
 
         {
+          method == 'web' && api?.loginMethods.includes('web')
+            ? (
+                <View style={styles.form}>
+                  <Text size={13} color={theme['c-font-label']} style={styles.webTip}>{t('account_web_tip')}</Text>
+                  <Button onPress={() => { setWebActive(true) }}>
+                    <View style={[styles.submitBtn, { backgroundColor: theme['c-primary'] }]}>
+                      <Text size={15} color="#fff">{t('account_web_open')}</Text>
+                    </View>
+                  </Button>
+                </View>
+              )
+            : null
+        }
+
+        {
           method == 'password' && api?.loginMethods.includes('password')
             ? (
                 <View style={styles.form}>
@@ -410,6 +432,11 @@ const styles = createStyle({
   cookieTip: {
     marginTop: 10,
     lineHeight: 18,
+  },
+  webTip: {
+    marginTop: 12,
+    marginBottom: 4,
+    lineHeight: 20,
   },
   cookieInputWrap: {
     marginTop: 10,

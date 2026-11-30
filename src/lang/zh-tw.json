@@ -689,6 +689,7 @@
   "account_login_web": "網頁登入",
 
   "account_login_password": "密碼登入",
+  "account_web_open": "進入網頁登入",
   "account_web_tip": "在網頁中完成掃碼/驗證碼/風控驗證後，會自動返回並儲存帳號。",
   "account_web_checking": "正在校驗登入狀態...",
   "account_web_failed": "登入狀態校驗失敗，請重試",

@@ -689,6 +689,7 @@
   "account_login_web": "Web login",
 
   "account_login_password": "Password",
+  "account_web_open": "Open web login",
   "account_web_tip": "Complete QR/captcha/risk verification in the web page; the app will return automatically.",
   "account_web_checking": "Checking sign-in status...",
   "account_web_failed": "Failed to verify sign-in, please retry",

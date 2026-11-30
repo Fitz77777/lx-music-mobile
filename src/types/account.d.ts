@@ -52,6 +52,8 @@ declare namespace LX {
       source: LX.OnlineSource
       name: string
       loginMethods: LoginMethod[]
+      /** 打开登录面板时默认选中的方式（不填则按 qr→password→web→cookie 的固定优先级） */
+      defaultLoginMethod?: LoginMethod
       startQrLogin?: () => Promise<QrStartInfo>
       pollQrLogin?: (key: string) => Promise<QrPollInfo>
       getCaptcha?: () => Promise<CaptchaInfo>

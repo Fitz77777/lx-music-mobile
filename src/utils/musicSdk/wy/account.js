@@ -63,6 +63,8 @@ const accountApi = {
   source: 'wy',
   name: '网易云音乐',
   loginMethods: ['qr', 'cookie', 'web'],
+  // 登录入口先出聚合浮层，各音源声明默认选中的方式：网易云停在网页登录 tab（扫码被风控拦截）
+  defaultLoginMethod: 'web',
 
   async startQrLogin() {
     const { body, statusCode } = await httpFetch('https://music.163.com/weapi/login/qrcode/unikey', {

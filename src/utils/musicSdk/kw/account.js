@@ -211,6 +211,8 @@ const accountApi = {
   name: '酷我音乐',
   // 网页登录放在前面：Android 会默认用它（和网易云一致），iOS 仍可选密码登录
   loginMethods: ['web', 'password'],
+  // 酷我网页登录要在 WebView 里开桌面站，默认走分步的原生密码登录更顺手
+  defaultLoginMethod: 'password',
 
   async getCaptcha() {
     const signHeaders = await buildApiHeaders()

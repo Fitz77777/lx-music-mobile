@@ -689,6 +689,7 @@
   "account_login_web": "网页登录",
 
   "account_login_password": "密码登录",
+  "account_web_open": "进入网页登录",
   "account_web_tip": "在网页中完成扫码/验证码/风控验证后，会自动返回并保存账号。",
   "account_web_checking": "正在校验登录状态...",
   "account_web_failed": "登录状态校验失败，请重试",

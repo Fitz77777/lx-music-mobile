@@ -2,12 +2,15 @@ import { httpFetch } from '../../request'
 import musicDetailApi from './musicDetail'
 import { weapi, eapi } from './utils/crypto'
 import { getWeapiClient, getEapiClient, rememberSetCookies } from './utils/device'
+import { qrWebRequest } from './utils/qrBridge'
 import { setCookie, clearCookies, getCookie } from '@/utils/nativeModules/utils'
 
 const USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.90 Safari/537.36'
 // 官方客户端 UA：扫码登录必须走客户端通道（eapi + type 3），否则手机确认后会被风控拒绝
 const CLIENT_USER_AGENT = 'NeteaseMusic 9.0.90/5038 (iPhone; iOS 16.2; zh_CN)'
 const QR_LOGIN_TYPE = 3
+// 官方网页版用的通道（明文 /api 接口 + type 1），由隐藏 WebView 发起
+const QR_WEB_TYPE = 1
 const QR_UNIKEY_PATH = '/api/login/qrcode/unikey'
 const QR_CHECK_PATH = '/api/login/qrcode/client/login'
 
@@ -75,12 +78,36 @@ const weapiPost = async(path, payload) => {
 
 const pickUnikey = body => body?.unikey ?? body?.data?.unikey ?? ''
 
-/** 优先 eapi（客户端通道），失败再降级 weapi；两者都用 type 3 */
-const requestQrKey = async() => {
+const parseJson = text => {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+
+// unikey 由哪个通道创建，轮询就要走同一个通道（会话/指纹要对得上）
+let qrChannel = 'native'
+
+/** 官方网页版扫码接口：/api/login/qrcode/unikey，type=1，明文表单 */
+const requestQrKeyFromWebView = async() => {
+  const { status, url, loc, text } = await qrWebRequest('/api/login/qrcode/unikey', `type=${QR_WEB_TYPE}`)
+  const body = parseJson(text)
+  const unikey = pickUnikey(body)
+  if (status == 200 && body?.code == 200 && unikey) return unikey
+  console.log('[wy] webview qr key response:', status, url, loc)
+  throw new Error(`${body?.message ?? '获取二维码失败'}（${body?.code ?? status}）`)
+}
+
+/** 原生通道：eapi（客户端）优先，失败降级 weapi，两者都是 type 3 */
+const requestQrKeyFromNative = async() => {
   try {
     const { body } = await eapiPost(QR_UNIKEY_PATH, { type: QR_LOGIN_TYPE })
     const unikey = pickUnikey(body)
-    if (body?.code == 200 && unikey) return unikey
+    if (body?.code == 200 && unikey) {
+      qrChannel = 'native'
+      return unikey
+    }
     console.log('[wy] eapi qr key failed:', body?.code, body?.message)
   } catch (err) {
     console.log('[wy] eapi qr key error:', err instanceof Error ? err.message : err)
@@ -88,10 +115,34 @@ const requestQrKey = async() => {
   const { body } = await weapiPost(QR_UNIKEY_PATH, { type: QR_LOGIN_TYPE })
   const unikey = pickUnikey(body)
   if (body?.code != 200 || !unikey) throw new Error('获取网易云二维码失败')
+  qrChannel = 'native'
   return unikey
 }
 
+const requestQrKey = async() => {
+  // 优先走 WebView（浏览器指纹），失败再用原生通道兜底
+  try {
+    const unikey = await requestQrKeyFromWebView()
+    qrChannel = 'webview'
+    console.log('[wy] qr key via webview')
+    return unikey
+  } catch (err) {
+    console.log('[wy] webview qr key error:', err instanceof Error ? err.message : err)
+  }
+  return requestQrKeyFromNative()
+}
+
 const requestQrStatus = async key => {
+  if (qrChannel == 'webview') {
+    try {
+      const { status, text } = await qrWebRequest('/api/login/qrcode/client/login', `key=${encodeURIComponent(key)}&type=${QR_WEB_TYPE}`)
+      const body = parseJson(text)
+      if (status == 200 && body?.code != null) return { body, headers: {} }
+      console.log('[wy] webview qr check failed:', status, body?.code, body?.message)
+    } catch (err) {
+      console.log('[wy] webview qr check error:', err instanceof Error ? err.message : err)
+    }
+  }
   try {
     const result = await eapiPost(QR_CHECK_PATH, { key, type: QR_LOGIN_TYPE })
     if (result.body?.code != null) return result
@@ -129,8 +180,8 @@ const accountApi = {
   source: 'wy',
   name: '网易云音乐',
   loginMethods: ['qr', 'cookie', 'web'],
-  // 扫码已切到客户端通道（eapi + type 3）；网页登录仍作为更稳的备选
-  defaultLoginMethod: 'web',
+  // 扫码默认走隐藏 WebView（Chromium 指纹 + 官方网页同款接口），原生通道仅在 WebView 不可用时兜底
+  defaultLoginMethod: 'qr',
 
   async startQrLogin() {
     const unikey = await requestQrKey()

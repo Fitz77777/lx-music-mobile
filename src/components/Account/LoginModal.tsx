@@ -7,6 +7,7 @@ import Text from '@/components/common/Text'
 import Button from '@/components/common/Button'
 import QrCode from './QrCode'
 import WebLoginModal from './WebLoginModal'
+import WyQrBridge from './WyQrBridge'
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
 import { toast, createStyle } from '@/utils/tools'
@@ -404,6 +405,7 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
             : null
         }
       </ScrollView>
+      {source == 'wy' ? <WyQrBridge /> : null}
     </IOSBottomSheet>
   )
 })

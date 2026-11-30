@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Modal, Platform, Pressable, View } from 'react-native'
+import { ActivityIndicator, Modal, Platform, Pressable, SafeAreaView, View } from 'react-native'
 import { WebView } from 'react-native-webview'
 
 import Text from '@/components/common/Text'
@@ -7,7 +7,6 @@ import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
 import { getCookie } from '@/utils/nativeModules/utils'
 import { getAccountApi } from '@/utils/musicSdk/account'
-import { getIOSStatusBarHeight } from '@/theme/ios/insets'
 import { createStyle } from '@/utils/tools'
 
 interface Props {
@@ -120,6 +119,9 @@ const readCookie = async(cookieUrls: string[]) => {
   return Array.from(merged, ([name, value]) => `${name}=${value}`).join('; ')
 }
 
+// iOS 的全屏 Modal 会盖住状态栏，用 RN 的 SafeAreaView 拿原生安全区（Android 上它等同普通 View）
+const Container = Platform.OS == 'ios' ? SafeAreaView : View
+
 export default memo(({ visible, source, onClose, onLoggedIn, onBack }: Props) => {
   const t = useI18n()
   const theme = useTheme()
@@ -219,11 +221,7 @@ export default memo(({ visible, source, onClose, onLoggedIn, onBack }: Props) =>
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={[styles.container, {
-        backgroundColor: theme['c-main-background'],
-        // iOS 全屏 Modal 会盖住状态栏，标题和关闭按钮需要避开
-        paddingTop: Platform.OS == 'ios' ? getIOSStatusBarHeight() : 0,
-      }]}>
+      <Container style={[styles.container, { backgroundColor: theme['c-main-background'] }]}>
         <View style={[styles.header, { borderBottomColor: theme['c-border-background'] }]}>
           <Text size={16} style={styles.headerTitle}>{t('account_login_web')}</Text>
           <View style={styles.headerRight}>
@@ -275,7 +273,7 @@ export default memo(({ visible, source, onClose, onLoggedIn, onBack }: Props) =>
               )
             : null}
         </View>
-      </View>
+      </Container>
     </Modal>
   )
 })

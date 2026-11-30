@@ -6,6 +6,33 @@ Project versioning adheres to [Semantic Versioning](http://semver.org/).
 Commit convention is based on [Conventional Commits](http://conventionalcommits.org).
 Change log format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## [1.9.2-fork.6](https://github.com/Fitz77777/lx-music-mobile/compare/v1.9.2-fork.5...v1.9.2-fork.6) - 2026-11-30
+
+### 新增
+
+- 新增账号管理：支持网易云音乐、酷我音乐登录，可在「设置 → 账号管理」查看登录状态、刷新状态、退出登录
+- 新增「推荐」页：按登录账号获取每日推荐，支持播放全部、收藏、刷新
+- 网易云支持扫码登录 / Cookie 登录 / 网页登录，酷我支持密码登录（图形验证码）与网页登录
+- 每日推荐可收藏为本地歌单快照，按「音源 + 日期」独立保存，每天自动回到未收藏状态
+
+### 优化
+
+- 登录入口统一先出聚合浮层，网页登录改为浮层内二次确认后再进入全屏页面
+- 登录方式标签按音源配置排序，酷我把密码登录放在网页登录前面
+- 推荐页头部按钮统一为 播放全部 / 收藏 / 刷新，已收藏时再点一次为取消收藏
+- 推荐页歌曲菜单支持搜索与换源
+- 请求日志只在开发环境输出，发布包不再刷日志
+
+### 修复
+
+- 修复酷我取验证码后 Cookie 轮换导致签名不匹配，永远提示「图形验证码错误」的问题
+- 修复酷我登录成功（返回的 Cookie 没有 kw_token）被误判为失败的问题
+- 修复酷我退出登录后仍被旧 Cookie 直接判定为已登录的问题
+- 修复酷我每日推荐取到的是大众歌单、而不是按账号收听喜好推荐的问题
+- 修复跨天后每日推荐的收藏状态仍停留在前一天的问题
+- 修复密码登录表单在窄高屏被裁切、验证码图片首尾字符被裁掉的问题
+- 修复网页登录轮询随页面重渲染重置、登录失败后错误提示被立即清掉的问题
+
 ## [1.9.2-fork.5](https://github.com/Fitz77777/lx-music-mobile/compare/v1.9.2-fork.4...v1.9.2-fork.5) - 2026-11-16
 
 ### 新增

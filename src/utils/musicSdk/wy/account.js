@@ -91,11 +91,10 @@ let qrChannel = 'native'
 
 /** 官方网页版扫码接口：/api/login/qrcode/unikey，type=1，明文表单 */
 const requestQrKeyFromWebView = async() => {
-  const { status, url, loc, text } = await qrWebRequest('/api/login/qrcode/unikey', `type=${QR_WEB_TYPE}`)
+  const { status, text } = await qrWebRequest('/api/login/qrcode/unikey', `type=${QR_WEB_TYPE}`)
   const body = parseJson(text)
   const unikey = pickUnikey(body)
   if (status == 200 && body?.code == 200 && unikey) return unikey
-  console.log('[wy] webview qr key response:', status, url, loc)
   throw new Error(`${body?.message ?? '获取二维码失败'}（${body?.code ?? status}）`)
 }
 
@@ -108,10 +107,7 @@ const requestQrKeyFromNative = async() => {
       qrChannel = 'native'
       return unikey
     }
-    console.log('[wy] eapi qr key failed:', body?.code, body?.message)
-  } catch (err) {
-    console.log('[wy] eapi qr key error:', err instanceof Error ? err.message : err)
-  }
+  } catch {}
   const { body } = await weapiPost(QR_UNIKEY_PATH, { type: QR_LOGIN_TYPE })
   const unikey = pickUnikey(body)
   if (body?.code != 200 || !unikey) throw new Error('获取网易云二维码失败')
@@ -124,11 +120,8 @@ const requestQrKey = async() => {
   try {
     const unikey = await requestQrKeyFromWebView()
     qrChannel = 'webview'
-    console.log('[wy] qr key via webview')
     return unikey
-  } catch (err) {
-    console.log('[wy] webview qr key error:', err instanceof Error ? err.message : err)
-  }
+  } catch {}
   return requestQrKeyFromNative()
 }
 
@@ -138,17 +131,12 @@ const requestQrStatus = async key => {
       const { status, text } = await qrWebRequest('/api/login/qrcode/client/login', `key=${encodeURIComponent(key)}&type=${QR_WEB_TYPE}`)
       const body = parseJson(text)
       if (status == 200 && body?.code != null) return { body, headers: {} }
-      console.log('[wy] webview qr check failed:', status, body?.code, body?.message)
-    } catch (err) {
-      console.log('[wy] webview qr check error:', err instanceof Error ? err.message : err)
-    }
+    } catch {}
   }
   try {
     const result = await eapiPost(QR_CHECK_PATH, { key, type: QR_LOGIN_TYPE })
     if (result.body?.code != null) return result
-  } catch (err) {
-    console.log('[wy] eapi qr check error:', err instanceof Error ? err.message : err)
-  }
+  } catch {}
   return weapiPost(QR_CHECK_PATH, { key, type: QR_LOGIN_TYPE })
 }
 
@@ -156,8 +144,6 @@ const requestAccountInfo = async cookie => {
   const normalized = normalizeCookie(cookie)
   // 先写入应用 CookieJar，避免 RN 的 OkHttp CookieJar 用旧的 NMTID 覆盖手动 Cookie 头
   await setCookie('https://music.163.com/', normalized)
-  const jarCookie = await getCookie('https://music.163.com/')
-  console.log('[wy] cookie jar MUSIC_U present:', /(?:^|;\s*)MUSIC_U=/.test(jarCookie ?? ''))
   const { body, statusCode } = await httpFetch('https://music.163.com/api/nuser/account/get', {
     headers: {
       'User-Agent': USER_AGENT,
@@ -227,7 +213,6 @@ const accountApi = {
         }
       }
       default:
-        console.log('[wy] qr status unknown:', body?.code, body?.message)
         throw new Error(body?.message ? `${body.message}（${body.code ?? ''}）` : '网易云扫码登录失败')
     }
   },

@@ -131,6 +131,9 @@ export default memo(({ visible, source, onClose, onLoggedIn, onBack }: Props) =>
   const doneRef = useRef(false)
   const checkIdRef = useRef(0)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  // 父组件传入的 onClose / onLoggedIn 每次渲染都是新函数，直接写进 effect 依赖会导致
+  // 每次父组件重渲染都重建定时器、把状态打回「加载中」。用 ref 保存最新实现即可。
+  const checkLoginRef = useRef<() => Promise<void>>(async() => {})
 
   const stopTimer = useCallback(() => {
     if (timerRef.current) {
@@ -178,6 +181,8 @@ export default memo(({ visible, source, onClose, onLoggedIn, onBack }: Props) =>
     }
   }, [api, config, onClose, onLoggedIn, source, stopTimer, t])
 
+  checkLoginRef.current = checkLogin
+
   useEffect(() => {
     if (!config) {
       setError(t('account_web_unsupported'))
@@ -199,13 +204,13 @@ export default memo(({ visible, source, onClose, onLoggedIn, onBack }: Props) =>
     checkingRef.current = false
     doneRef.current = false
     checkIdRef.current++
-    timerRef.current = setInterval(() => { void checkLogin() }, CHECK_INTERVAL)
+    timerRef.current = setInterval(() => { void checkLoginRef.current() }, CHECK_INTERVAL)
     return () => {
       stopTimer()
       // eslint-disable-next-line react-hooks/exhaustive-deps
       checkIdRef.current++
     }
-  }, [checkLogin, config, stopTimer, t, visible])
+  }, [config, stopTimer, t, visible])
 
   const handleError = useCallback((description: string) => {
     setLoading(false)

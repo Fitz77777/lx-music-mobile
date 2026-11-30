@@ -171,11 +171,9 @@ export default memo(() => {
   const handleToggleConfirm = (musicInfo: LX.Music.MusicInfoOnline) => {
     const old = toggleInfoRef.current
     if (old) {
-      setList(prev => {
-        const next = prev.map(item => item.id == old.id ? musicInfo : item)
-        listRef.current?.setList(next)
-        return next
-      })
+      const next = list.map(item => item.id == old.id ? musicInfo : item)
+      setList(next)
+      listRef.current?.setList(next)
     }
     return true
   }

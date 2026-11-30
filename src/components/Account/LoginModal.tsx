@@ -188,6 +188,9 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
     if (defaultMethod == 'password') void loadCaptcha()
     return () => {
       stopPolling()
+      // 让在途的扫码 / 验证码请求作废，避免组件卸载后继续 setState
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      requestIdRef.current++
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, source])

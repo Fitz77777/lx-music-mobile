@@ -43,9 +43,7 @@ const saveDevice = async() => {
   if (!device) return
   try {
     await saveData(STORAGE_KEY, device)
-  } catch (err) {
-    console.log('[wy] save device failed:', err instanceof Error ? err.message : err)
-  }
+  } catch {}
 }
 
 const loadDevice = async() => {
@@ -55,15 +53,10 @@ const loadDevice = async() => {
       .then(saved => {
         if (saved && saved.nuid) return { ...createDevice(), ...saved }
         const created = createDevice()
-        saveData(STORAGE_KEY, created).catch(err => {
-          console.log('[wy] save device failed:', err instanceof Error ? err.message : err)
-        })
+        saveData(STORAGE_KEY, created).catch(() => {})
         return created
       })
-      .catch(err => {
-        console.log('[wy] load device failed:', err instanceof Error ? err.message : err)
-        return createDevice()
-      })
+      .catch(() => createDevice())
       .then(dev => {
         device = dev
         loading = null

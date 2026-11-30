@@ -1,3 +1,4 @@
+/* global __DEV__ */
 // import needle from 'needle'
 // import progress from 'request-progress'
 import BackgroundTimer from 'react-native-background-timer'
@@ -168,7 +169,8 @@ const blobToBuffer = (blob) => {
 }
 
 const fetchData = (url, { timeout = 15000, ...options }) => {
-  console.log('---start---', url)
+  // 每个请求都打一行日志会把 logcat 刷满，也会在 release 包里做无谓的字符串拼接
+  if (__DEV__) console.log('---start---', url)
 
   const controller = new global.AbortController()
   let id = BackgroundTimer.setTimeout(() => {

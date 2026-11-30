@@ -64,6 +64,7 @@ export const storageDataPrefix = {
 
   searchHistoryList: '@search_history_list',
   account: '@account',
+  wyDevice: '@wy_device',
   listUpdateInfo: '@list_update_info',
   ignoreVersion: '@ignore_version',
   ignoreVersionFailTipTimeKey: '@ignore_version_fail_tip_time',

@@ -1,9 +1,15 @@
 import { httpFetch } from '../../request'
 import musicDetailApi from './musicDetail'
-import { weapi } from './utils/crypto'
+import { weapi, eapi } from './utils/crypto'
+import { getWeapiClient, getEapiClient, rememberSetCookies } from './utils/device'
 import { setCookie, clearCookies, getCookie } from '@/utils/nativeModules/utils'
 
 const USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/60.0.3112.90 Safari/537.36'
+// 官方客户端 UA：扫码登录必须走客户端通道（eapi + type 3），否则手机确认后会被风控拒绝
+const CLIENT_USER_AGENT = 'NeteaseMusic 9.0.90/5038 (iPhone; iOS 16.2; zh_CN)'
+const QR_LOGIN_TYPE = 3
+const QR_UNIKEY_PATH = '/api/login/qrcode/unikey'
+const QR_CHECK_PATH = '/api/login/qrcode/client/login'
 
 const getSetCookie = headers => {
   if (!headers) return ''
@@ -35,6 +41,66 @@ const buildCookieFromHeaders = headers => {
   return csrf ? `MUSIC_U=${musicU}; __csrf=${csrf}` : `MUSIC_U=${musicU}`
 }
 
+const eapiPost = async(path, payload) => {
+  const { header, cookie } = await getEapiClient()
+  const { body, headers, statusCode } = await httpFetch(`https://interface.music.163.com/eapi${path.slice(4)}`, {
+    method: 'post',
+    headers: {
+      'User-Agent': CLIENT_USER_AGENT,
+      Cookie: cookie,
+    },
+    form: eapi(path, { ...payload, e_r: false, header }),
+  }).promise
+  if (statusCode != 200) throw new Error('网易云扫码接口请求失败')
+  await rememberSetCookies(getSetCookie(headers))
+  return { body, headers }
+}
+
+const weapiPost = async(path, payload) => {
+  const { cookie, csrf } = await getWeapiClient()
+  const { body, headers, statusCode } = await httpFetch(`https://music.163.com/weapi${path.slice(4)}`, {
+    method: 'post',
+    headers: {
+      'User-Agent': USER_AGENT,
+      Referer: 'https://music.163.com/',
+      Origin: 'https://music.163.com/',
+      Cookie: cookie,
+    },
+    form: weapi({ ...payload, csrf_token: csrf }),
+  }).promise
+  if (statusCode != 200) throw new Error('网易云扫码接口请求失败')
+  await rememberSetCookies(getSetCookie(headers))
+  return { body, headers }
+}
+
+const pickUnikey = body => body?.unikey ?? body?.data?.unikey ?? ''
+
+/** 优先 eapi（客户端通道），失败再降级 weapi；两者都用 type 3 */
+const requestQrKey = async() => {
+  try {
+    const { body } = await eapiPost(QR_UNIKEY_PATH, { type: QR_LOGIN_TYPE })
+    const unikey = pickUnikey(body)
+    if (body?.code == 200 && unikey) return unikey
+    console.log('[wy] eapi qr key failed:', body?.code, body?.message)
+  } catch (err) {
+    console.log('[wy] eapi qr key error:', err instanceof Error ? err.message : err)
+  }
+  const { body } = await weapiPost(QR_UNIKEY_PATH, { type: QR_LOGIN_TYPE })
+  const unikey = pickUnikey(body)
+  if (body?.code != 200 || !unikey) throw new Error('获取网易云二维码失败')
+  return unikey
+}
+
+const requestQrStatus = async key => {
+  try {
+    const result = await eapiPost(QR_CHECK_PATH, { key, type: QR_LOGIN_TYPE })
+    if (result.body?.code != null) return result
+  } catch (err) {
+    console.log('[wy] eapi qr check error:', err instanceof Error ? err.message : err)
+  }
+  return weapiPost(QR_CHECK_PATH, { key, type: QR_LOGIN_TYPE })
+}
+
 const requestAccountInfo = async cookie => {
   const normalized = normalizeCookie(cookie)
   // 先写入应用 CookieJar，避免 RN 的 OkHttp CookieJar 用旧的 NMTID 覆盖手动 Cookie 头
@@ -63,21 +129,11 @@ const accountApi = {
   source: 'wy',
   name: '网易云音乐',
   loginMethods: ['qr', 'cookie', 'web'],
-  // 登录入口先出聚合浮层，各音源声明默认选中的方式：网易云停在网页登录 tab（扫码被风控拦截）
+  // 扫码已切到客户端通道（eapi + type 3）；网页登录仍作为更稳的备选
   defaultLoginMethod: 'web',
 
   async startQrLogin() {
-    const { body, statusCode } = await httpFetch('https://music.163.com/weapi/login/qrcode/unikey', {
-      method: 'post',
-      headers: {
-        'User-Agent': USER_AGENT,
-        Referer: 'https://music.163.com/',
-        Origin: 'https://music.163.com/',
-      },
-      form: weapi({ type: 1 }),
-    }).promise
-    const unikey = body?.unikey ?? body?.data?.unikey
-    if (statusCode != 200 || body.code != 200 || !unikey) throw new Error('获取网易云二维码失败')
+    const unikey = await requestQrKey()
     return {
       key: unikey,
       content: `https://music.163.com/login?codekey=${unikey}`,
@@ -85,17 +141,8 @@ const accountApi = {
   },
 
   async pollQrLogin(key) {
-    const { body, headers, statusCode } = await httpFetch('https://music.163.com/weapi/login/qrcode/client/login', {
-      method: 'post',
-      headers: {
-        'User-Agent': USER_AGENT,
-        Referer: 'https://music.163.com/',
-        Origin: 'https://music.163.com/',
-      },
-      form: weapi({ key, type: 1 }),
-    }).promise
-    if (statusCode != 200) throw new Error('网易云扫码状态获取失败')
-    switch (body.code) {
+    const { body, headers } = await requestQrStatus(key)
+    switch (body?.code) {
       case 800:
         return { status: 'expired', message: '二维码已过期' }
       case 801:
@@ -129,7 +176,8 @@ const accountApi = {
         }
       }
       default:
-        throw new Error(body.message ?? '网易云扫码登录失败')
+        console.log('[wy] qr status unknown:', body?.code, body?.message)
+        throw new Error(body?.message ? `${body.message}（${body.code ?? ''}）` : '网易云扫码登录失败')
     }
   },
 

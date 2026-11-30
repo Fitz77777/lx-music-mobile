@@ -23,6 +23,15 @@ interface Props {
 
 const POLL_INTERVAL = 2000
 
+// tab 顺序由各音源 loginMethods 决定（例如酷我把密码登录放前面）
+const METHOD_LABEL_KEYS = {
+  qr: 'account_login_qr',
+  cookie: 'account_login_cookie',
+  web: 'account_login_web',
+  password: 'account_login_password',
+} as const
+type SupportedMethod = keyof typeof METHOD_LABEL_KEYS
+
 const getErrorMessage = (err: unknown, fallback: string) => {
   return err instanceof Error && err.message ? err.message : fallback
 }
@@ -251,52 +260,17 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
             ? (
                 <View style={[styles.methodTabs, { borderBottomColor: theme['c-border-background'] }]}>
                   {
-                    api.loginMethods.includes('qr')
-                      ? (
-                          <Button
-                            onPress={() => { handleMethodChange('qr') }}
-                            style={[styles.methodTab, method == 'qr' ? { borderBottomColor: theme['c-primary'] } : null]}
-                          >
-                            <Text size={14} color={method == 'qr' ? theme['c-primary'] : theme['c-font']}>{t('account_login_qr')}</Text>
-                          </Button>
-                        )
-                      : null
-                  }
-                  {
-                    api.loginMethods.includes('cookie')
-                      ? (
-                          <Button
-                            onPress={() => { handleMethodChange('cookie') }}
-                            style={[styles.methodTab, method == 'cookie' ? { borderBottomColor: theme['c-primary'] } : null]}
-                          >
-                            <Text size={14} color={method == 'cookie' ? theme['c-primary'] : theme['c-font']}>{t('account_login_cookie')}</Text>
-                          </Button>
-                        )
-                      : null
-                  }
-                  {
-                    api.loginMethods.includes('web')
-                      ? (
-                          <Button
-                            onPress={() => { handleMethodChange('web') }}
-                            style={[styles.methodTab, method == 'web' ? { borderBottomColor: theme['c-primary'] } : null]}
-                          >
-                            <Text size={14} color={method == 'web' ? theme['c-primary'] : theme['c-font']}>{t('account_login_web')}</Text>
-                          </Button>
-                        )
-                      : null
-                  }
-                  {
-                    api.loginMethods.includes('password')
-                      ? (
-                          <Button
-                            onPress={() => { handleMethodChange('password') }}
-                            style={[styles.methodTab, method == 'password' ? { borderBottomColor: theme['c-primary'] } : null]}
-                          >
-                            <Text size={14} color={method == 'password' ? theme['c-primary'] : theme['c-font']}>{t('account_login_password')}</Text>
-                          </Button>
-                        )
-                      : null
+                    api.loginMethods
+                      .filter((item): item is SupportedMethod => item in METHOD_LABEL_KEYS)
+                      .map(item => (
+                        <Button
+                          key={item}
+                          onPress={() => { handleMethodChange(item) }}
+                          style={[styles.methodTab, method == item ? { borderBottomColor: theme['c-primary'] } : null]}
+                        >
+                          <Text size={14} color={method == item ? theme['c-primary'] : theme['c-font']}>{t(METHOD_LABEL_KEYS[item])}</Text>
+                        </Button>
+                      ))
                   }
                 </View>
               )

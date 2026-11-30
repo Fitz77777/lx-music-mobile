@@ -209,9 +209,9 @@ const requestRcmPlaylists = async(account) => {
 const accountApi = {
   source: 'kw',
   name: '酷我音乐',
-  // 网页登录放在前面：Android 会默认用它（和网易云一致），iOS 仍可选密码登录
-  loginMethods: ['web', 'password'],
-  // 酷我网页登录要在 WebView 里开桌面站，默认走分步的原生密码登录更顺手
+  // 密码登录放在前面（原生表单 + 图形验证码），网页登录作为备选
+  loginMethods: ['password', 'web'],
+  // 默认停在密码登录 tab
   defaultLoginMethod: 'password',
 
   async getCaptcha() {

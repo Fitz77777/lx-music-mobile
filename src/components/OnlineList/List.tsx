@@ -102,14 +102,7 @@ const List = forwardRef<ListType, ListProps>(({
       selectModeRef.current = mode
     },
     selectAll(isAll) {
-      let list: LX.Music.MusicInfoOnline[]
-      if (isAll) {
-        list = [...currentList]
-      } else {
-        list = []
-      }
-      selectedListRef.current = list
-      setSelectedList(list)
+      handleUpdateSelectedList(isAll ? [...currentList] : [])
     },
     getSelectedList() {
       return selectedListRef.current

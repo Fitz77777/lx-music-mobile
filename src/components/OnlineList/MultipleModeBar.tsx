@@ -137,10 +137,10 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
           <Text size={13} color={theme['c-primary']}>{global.i18n.t('add_to')}</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={handleSelectAll} style={styles.btn}>
-          <Text size={13} color={theme['c-font-label']}>{global.i18n.t(isSelectAll ? 'list_select_unall' : 'list_select_all')}</Text>
+          <Text size={13} color={theme['c-font']}>{global.i18n.t(isSelectAll ? 'list_select_unall' : 'list_select_all')}</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={onExitSelectMode} style={styles.btn}>
-          <Text size={13} color={theme['c-font-label']}>{global.i18n.t('list_select_cancel')}</Text>
+          <Text size={13} color={theme['c-font']}>{global.i18n.t('list_select_cancel')}</Text>
         </TouchableOpacity>
       </Animated.View>
     )

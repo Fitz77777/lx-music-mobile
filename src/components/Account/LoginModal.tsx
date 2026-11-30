@@ -382,7 +382,8 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
             : null
         }
       </ScrollView>
-      {source == 'wy' ? <WyQrBridge /> : null}
+      {/* 只有停在扫码 tab 时才挂隐藏 WebView，避免只为看一眼登录面板就常驻一个网页进程 */}
+      {source == 'wy' && method == 'qr' ? <WyQrBridge /> : null}
     </IOSBottomSheet>
   )
 })

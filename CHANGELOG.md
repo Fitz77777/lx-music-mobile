@@ -6,6 +6,43 @@ Project versioning adheres to [Semantic Versioning](http://semver.org/).
 Commit convention is based on [Conventional Commits](http://conventionalcommits.org).
 Change log format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## [1.9.4-fork.1](https://github.com/Fitz77777/lx-music-mobile/compare/v1.9.2-fork.6...v1.9.4-fork.1) - 2026-12-01
+
+### 上游同步
+
+- 合并上游 v1.9.3 / v1.9.4
+
+### 优化
+
+- 在线列表多选操作条改为底部常驻：已选计数 + 播放 / 稍后播放 / 添加到… / 全选 / 取消
+- 「添加到歌单」按钮网格按容器实测宽度排版，不再靠窗口宽度估算列数
+- 首页列表底部留白改用浮层实测高度，不再固定留 168dp
+- `eapiRequest` 支持传入 cookie，并保留 fork 的 https 接口地址
+
+### 修复
+
+- 修复多选操作条被首页迷你播放器与标签栏遮挡的问题
+- 修复歌单详情等多选操作条飘到屏幕中间的问题
+- 修复在线列表「全选 / 反选」后已选计数不刷新、播放 / 稍后播放 / 添加到无效的问题
+- 修复首页头部在部分机型上顶进状态栏的问题
+
+## [1.9.4](https://github.com/lyswhut/lx-music-mobile/compare/v1.9.3...v1.9.4) - 2026-11-29
+
+### 修复
+
+- 修复音频卸载功能在启动程序后置为关闭的问题（#1225）
+
+## [1.9.3](https://github.com/lyswhut/lx-music-mobile/compare/v1.9.2...v1.9.3) - 2026-11-28
+
+### 修复
+
+- 修复某些歌词时间标签解析错误的问题
+
+### 变更
+
+- 由于音频卸载功能在某些设备上遇到问题，该版本开始将禁用音频卸载，若它在你的设备上没有遇到播放问题，可以再次手动启用
+- 修复 wy 歌单无法加载的问题
+
 ## [1.9.2-fork.6](https://github.com/Fitz77777/lx-music-mobile/compare/v1.9.2-fork.5...v1.9.2-fork.6) - 2026-11-30
 
 ### 新增

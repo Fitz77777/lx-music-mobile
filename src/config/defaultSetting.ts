@@ -5,7 +5,7 @@ import { Platform } from 'react-native'
 const isIOS = Platform.OS == 'ios'
 
 const defaultSetting: LX.AppSetting = {
-  version: '2.1',
+  version: '2.2',
   'common.isAutoTheme': false,
   'common.langId': null,
   'common.apiSource': '',

@@ -5,7 +5,7 @@ import Text from '@/components/common/Text'
 import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
 import { scaleSizeH } from '@/utils/pixelRatio'
-import { useIOSHomeBottomInset } from '@/theme/ios/useIOSBottomInset'
+import { useBottomOverlayInset } from '@/components/common/BottomOverlayInset'
 
 export type SelectMode = 'single' | 'range'
 
@@ -45,8 +45,10 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
   const animTranslateY = useRef(new Animated.Value(0)).current
   const [isSelectAll, setIsSelectAll] = useState(false)
   const theme = useTheme()
-  // 首页的迷你播放器与标签栏浮在内容之上，操作条要抬到它们上面才看得到
-  const bottomInset = useIOSHomeBottomInset()
+  // 首页的迷你播放器与标签栏是绝对定位浮在内容之上的，操作条要抬到它们上面才看得到；
+  // 歌单详情这类推入页面的播放条在文档流里（内容区已经让出了高度），这里必须是 0，
+  // 否则操作条会被抬到屏幕中间。所以只读外壳实测的浮层高度，不回退设计令牌。
+  const bottomInset = useBottomOverlayInset()
 
   useImperativeHandle(ref, () => ({
     show() {

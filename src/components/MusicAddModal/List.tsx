@@ -5,26 +5,24 @@ import Text from '@/components/common/Text'
 import { useMyList } from '@/store/list/hook'
 import ListItem, { styles as listStyles } from './ListItem'
 import CreateUserList from './CreateUserList'
-import { useWindowSize } from '@/utils/hooks'
 import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
 import { createStyle } from '@/utils/tools'
 import { scaleSizeW } from '@/utils/pixelRatio'
 
+const GAP = scaleSizeW(10)
+const PADDING_H = scaleSizeW(15)
+const MIN_WIDTH = scaleSizeW(120)
+
 const styles = createStyle({
   list: {
     paddingLeft: 15,
-    paddingRight: 2,
+    paddingRight: 15,
     paddingBottom: 5,
     flexDirection: 'row',
     flexWrap: 'wrap',
-    // backgroundColor: 'rgba(0,0,0,0.2)'
-    // justifyContent: 'center',
   },
 })
-const MIN_WIDTH = scaleSizeW(150)
-const PADDING = styles.list.paddingLeft + styles.list.paddingRight
-
 
 const EditListItem = ({ itemWidth }: {
   itemWidth: number
@@ -34,7 +32,7 @@ const EditListItem = ({ itemWidth }: {
   const t = useI18n()
 
   return (
-    <View style={{ ...listStyles.listItem, width: itemWidth }}>
+    <View style={{ width: itemWidth }}>
       <TouchableOpacity
         style={{ ...listStyles.button, borderColor: theme['c-primary-light-200-alpha-700'], borderStyle: 'dashed' }}
         onPress={() => { setEdit(true) }}
@@ -50,22 +48,31 @@ const EditListItem = ({ itemWidth }: {
   )
 }
 
+/**
+ * 歌单按钮网格。列宽按容器实测宽度算（Dialog 卡片有 maxWidth 与左右外边距，
+ * 用 windowSize 估算会偏大导致只排得下一列）。
+ */
 export default ({ musicInfo, onPress }: {
   musicInfo: LX.Music.MusicInfo
   onPress: (listInfo: LX.List.MyListInfo) => void
 }) => {
-  const windowSize = useWindowSize()
   const allList = useMyList()
+  const [containerWidth, setContainerWidth] = useState(0)
   const itemWidth = useMemo(() => {
-    let w = Math.floor(windowSize.width * 0.9 - PADDING)
-    let n = Math.floor(w / MIN_WIDTH)
+    if (containerWidth <= 0) return MIN_WIDTH
+    const w = containerWidth - PADDING_H * 2
+    let n = Math.floor((w + GAP) / (MIN_WIDTH + GAP))
+    if (n < 1) n = 1
     if (n > 10) n = 10
-    return Math.floor((w - 1) / n)
-  }, [windowSize])
+    return Math.floor((w - GAP * (n - 1)) / n)
+  }, [containerWidth])
 
   return (
-    <ScrollView style={{ flexGrow: 0 }}>
-      <View style={styles.list} onStartShouldSetResponder={() => true}>
+    <ScrollView
+      style={{ flexGrow: 0 }}
+      onLayout={e => { setContainerWidth(e.nativeEvent.layout.width) }}
+    >
+      <View style={[styles.list, { columnGap: GAP, rowGap: GAP }]} onStartShouldSetResponder={() => true}>
         { allList.map(info => <ListItem key={info.id} listInfo={info} musicInfo={musicInfo} onPress={onPress} width={itemWidth} />) }
         <EditListItem itemWidth={itemWidth} />
       </View>

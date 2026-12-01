@@ -24,7 +24,7 @@ export default ({ listInfo, onPress, musicInfo, width }: {
   }
 
   return (
-    <View style={{ ...styles.listItem, width }}>
+    <View style={{ width }}>
       <Button
         style={{ ...styles.button, backgroundColor: theme['c-button-background'], borderColor: theme['c-primary-light-400-alpha-300'], opacity: isExists ? 0.4 : 1 }}
         onPress={handlePress}
@@ -36,17 +36,10 @@ export default ({ listInfo, onPress, musicInfo, width }: {
 }
 
 export const styles = createStyle({
-  listItem: {
-    // width: '50%',
-    paddingRight: 13,
-    // backgroundColor: 'rgba(0,0,0,0.2)',
-  },
   button: {
     height: 36,
     paddingLeft: 10,
     paddingRight: 10,
-    marginRight: 10,
-    marginBottom: 10,
     borderRadius: 4,
     width: '100%',
     alignItems: 'center',

@@ -30,7 +30,8 @@ const lrcTools = {
     this.lrc = new Lyric({
       onPlay: this.onPlay.bind(this),
       onSetLyric: this.onSetLyric.bind(this),
-      offset: 100, // offset time(ms), default is 150 ms
+      // lrc-file-parser 2.5.0 把 offset 改名成 globalOffset（旧的 offset 会被忽略）
+      globalOffset: 100,
     })
     this.lxLrc = new LxLyricPlayer({
       onPlay: this.onPlay.bind(this),

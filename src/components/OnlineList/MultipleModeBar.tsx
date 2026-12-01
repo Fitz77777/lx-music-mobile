@@ -5,6 +5,7 @@ import Text from '@/components/common/Text'
 import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
 import { scaleSizeH } from '@/utils/pixelRatio'
+import { useIOSHomeBottomInset } from '@/theme/ios/useIOSBottomInset'
 
 export type SelectMode = 'single' | 'range'
 
@@ -18,8 +19,6 @@ export interface MultipleModeBarProps {
   onAddSelected: () => void
   onSelectAll: (isAll: boolean) => void
   onExitSelectMode: () => void
-  /** 需要避开的底部浮层高度（首页迷你播放器 + 标签栏） */
-  bottomInset?: number
 }
 export interface MultipleModeBarType {
   show: () => void
@@ -39,7 +38,6 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
   onAddSelected,
   onSelectAll,
   onExitSelectMode,
-  bottomInset = 0,
 }, ref) => {
   const [visible, setVisible] = useState(false)
   const [animatePlayed, setAnimatPlayed] = useState(true)
@@ -47,6 +45,8 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
   const animTranslateY = useRef(new Animated.Value(0)).current
   const [isSelectAll, setIsSelectAll] = useState(false)
   const theme = useTheme()
+  // 首页的迷你播放器与标签栏浮在内容之上，操作条要抬到它们上面才看得到
+  const bottomInset = useIOSHomeBottomInset()
 
   useImperativeHandle(ref, () => ({
     show() {

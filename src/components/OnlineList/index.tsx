@@ -6,7 +6,6 @@ import ListMenu, { type ListMenuType, type Position, type SelectInfo } from './L
 import ListMusicMultiAdd, { type MusicMultiAddModalType as ListAddMultiType } from '@/components/MusicMultiAddModal'
 import ListMusicAdd, { type MusicAddModalType as ListMusicAddType } from '@/components/MusicAddModal'
 import MultipleModeBar, { type MultipleModeBarType } from './MultipleModeBar'
-import { useBottomOverlayInset } from '@/components/common/BottomOverlayInset'
 import { clearMusicUrl, handleDislikeMusic, handlePlay, handlePlayLater, handleShare, handleShowMusicSourceDetail } from './listAction'
 import { createStyle, toast } from '@/utils/tools'
 import { setTempList } from '@/core/list'
@@ -51,8 +50,6 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
   const listMusicMultiAddRef = useRef<ListAddMultiType>(null)
   const listMenuRef = useRef<ListMenuType>(null)
   const [selectedCount, setSelectedCount] = useState(0)
-  // 手机/平板首页的播放器与标签栏是浮在内容上的，多选操作条要抬高避开
-  const bottomOverlayInset = useBottomOverlayInset()
   // const loadingMaskRef = useRef<LoadingMaskType>(null)
 
   useImperativeHandle(ref, () => ({
@@ -128,7 +125,6 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
           showCover={showCover}
           checkHomePagerIdle={checkHomePagerIdle}
           rowType={rowType}
-          multiSelectInset={bottomOverlayInset}
         />
         <MultipleModeBar
           ref={multipleModeBarRef}
@@ -138,7 +134,6 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
           onAddSelected={handleAddSelected}
           onSelectAll={isAll => listRef.current?.selectAll(isAll)}
           onExitSelectMode={hancelExitSelect}
-          bottomInset={bottomOverlayInset}
         />
       </View>
       <ListMusicAdd ref={listMusicAddRef} onAdded={() => { hancelExitSelect() }} />

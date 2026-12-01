@@ -35,6 +35,8 @@ export interface ListProps {
   checkHomePagerIdle: boolean
   rowType?: RowInfoType
   showCover?: boolean
+  /** 深色/浮层底栏占用的高度，多选条出现时底部要多留这些空间 */
+  multiSelectInset?: number
 }
 export interface ListType {
   setList: (list: LX.Music.MusicInfoOnline[], isAppend: boolean, showSource: boolean) => void
@@ -61,6 +63,7 @@ const List = forwardRef<ListType, ListProps>(({
   checkHomePagerIdle,
   rowType,
   showCover,
+  multiSelectInset = 0,
 }, ref) => {
   // const t = useI18n()
   const theme = useTheme()
@@ -229,11 +232,11 @@ const List = forwardRef<ListType, ListProps>(({
         break
     }
     return (
-      <View style={{ width: '100%', paddingBottom: visibleMultiSelect ? MULTI_SELECT_BAR_HEIGHT : 0 }} >
+      <View style={{ width: '100%', paddingBottom: visibleMultiSelect ? MULTI_SELECT_BAR_HEIGHT + multiSelectInset : 0 }} >
         <Footer label={label} onLoadMore={onLoadMore} />
       </View>
     )
-  }, [onLoadMore, status, visibleMultiSelect])
+  }, [onLoadMore, status, visibleMultiSelect, multiSelectInset])
 
   return (
     <FlatList

@@ -18,6 +18,8 @@ export interface MultipleModeBarProps {
   onAddSelected: () => void
   onSelectAll: (isAll: boolean) => void
   onExitSelectMode: () => void
+  /** 需要避开的底部浮层高度（首页迷你播放器 + 标签栏） */
+  bottomInset?: number
 }
 export interface MultipleModeBarType {
   show: () => void
@@ -37,6 +39,7 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
   onAddSelected,
   onSelectAll,
   onExitSelectMode,
+  bottomInset = 0,
 }, ref) => {
   const [visible, setVisible] = useState(false)
   const [animatePlayed, setAnimatPlayed] = useState(true)
@@ -102,6 +105,7 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
 
   const animaStyle = useMemo(() => ({
     ...styles.container,
+    bottom: bottomInset,
     height: MULTI_SELECT_BAR_HEIGHT,
     backgroundColor: theme['c-content-background'],
     borderTopColor: theme['c-border-background'],
@@ -109,7 +113,7 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
     transform: [
       { translateY: animTranslateY },
     ],
-  }), [animFade, animTranslateY, theme])
+  }), [animFade, animTranslateY, theme, bottomInset])
 
   const handleSelectAll = useCallback(() => {
     const selectAll = !isSelectAll
@@ -121,7 +125,7 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
     const disabled = !selectedCount
     return (
       <Animated.View style={animaStyle}>
-        <Text size={12} color={theme['c-font-label']} style={styles.count}>
+        <Text size={12} color={theme['c-font-label']} numberOfLines={1} style={styles.count}>
           {selectedCount
             ? global.i18n.t('list_select_count', { num: selectedCount })
             : global.i18n.t('list_select_none')}
@@ -157,18 +161,20 @@ const styles = createStyle({
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    gap: 6,
+    paddingHorizontal: 10,
+    gap: 4,
     borderTopWidth: 1,
   },
   count: {
     marginRight: 4,
+    // 手机宽度下「已选 133 首」这种三位数计数不能再把右边按钮挤出去
+    flexShrink: 1,
   },
   spacer: {
     flex: 1,
   },
   btn: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 7,
     paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',

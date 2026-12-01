@@ -1,4 +1,5 @@
 import { Platform, SafeAreaView, View } from 'react-native'
+import { useState } from 'react'
 import { useI18n } from '@/lang'
 import { NAV_MENUS } from '@/config/constant'
 import { useNavActiveId, useStatusbarHeight } from '@/store/common/hook'
@@ -9,6 +10,7 @@ import IOSBackdrop from '@/components/ios/Backdrop'
 import IOSToast from '@/components/ios/Toast'
 import PadPlayerBar from '@/components/player/PadPlayerBar'
 import SizeView from '@/components/SizeView'
+import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 import Main from '../Vertical/Main'
 import Header from '../IOS/Header'
 
@@ -30,6 +32,8 @@ export default () => {
   // Android 的 SafeAreaView 不生效，状态栏高度需要手动留出（iOS 由 SafeAreaView 处理）
   const statusBarHeight = useStatusbarHeight()
   const statusBarPadding = Platform.OS == 'android' ? statusBarHeight : 0
+  // 迷你播放器高度（含它距底部的间距），页面内浮层需要往上抬这么多
+  const [miniPlayerHeight, setMiniPlayerHeight] = useState(0)
 
   const toItem = (id: string): PadSidebarItem => {
     const menu = NAV_MENUS.find(menu => menu.id == id)!
@@ -75,10 +79,13 @@ export default () => {
             width: '100%',
             backgroundColor: colors.canvas,
           }}>
-            <Main />
+            <BottomOverlayInsetProvider value={miniPlayerHeight}>
+              <Main />
+            </BottomOverlayInsetProvider>
           </View>
           <View
             pointerEvents="box-none"
+            onLayout={e => { setMiniPlayerHeight(e.nativeEvent.layout.height + iosPad.miniPlayerBottom) }}
             style={{
               position: 'absolute',
               left: iosPad.contentPadding,

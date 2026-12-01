@@ -1,4 +1,5 @@
 import { Platform, SafeAreaView, View } from 'react-native'
+import { useState } from 'react'
 import { useI18n } from '@/lang'
 import { NAV_MENUS } from '@/config/constant'
 import { useNavActiveId, useStatusbarHeight } from '@/store/common/hook'
@@ -10,6 +11,7 @@ import IOSBackdrop from '@/components/ios/Backdrop'
 import IOSToast from '@/components/ios/Toast'
 import SizeView from '@/components/SizeView'
 import PlayerBar from '@/components/player/PlayerBar'
+import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 import Main from '../Vertical/Main'
 import Header from './Header'
 import type { InitState } from '@/store/common/state'
@@ -33,6 +35,8 @@ export default () => {
   // 之前用 RNN 的 constantsSync().statusBarHeight，在部分机型/启动时机上会拿到 0，
   // 大标题就会重新顶进状态栏（iPad 由 Pad 外壳的 SafeAreaView 处理）。
   const statusBarHeight = useStatusbarHeight()
+  // 迷你播放器 + 标签栏的实际高度（含安全区），页面内浮层需要往上抬这么多
+  const [overlayHeight, setOverlayHeight] = useState(0)
 
   const items: TabBarItem[] = NAV_MENUS.map(menu => ({
     id: menu.id,
@@ -62,10 +66,13 @@ export default () => {
             )
       }
       <View style={{ flex: 1, backgroundColor: colors.canvas }}>
-        <Main />
+        <BottomOverlayInsetProvider value={overlayHeight}>
+          <Main />
+        </BottomOverlayInsetProvider>
       </View>
       <View
         pointerEvents="box-none"
+        onLayout={e => { setOverlayHeight(e.nativeEvent.layout.height) }}
         style={{
           position: 'absolute',
           left: 0,

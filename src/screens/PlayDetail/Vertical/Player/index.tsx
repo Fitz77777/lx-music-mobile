@@ -3,6 +3,7 @@ import { View } from 'react-native'
 
 import MoreBtn from './components/MoreBtn'
 import PlayInfo from './components/PlayInfo'
+import NowPlaying from './components/NowPlaying'
 import ControlBtn from './components/ControlBtn'
 import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 
@@ -13,6 +14,7 @@ export default memo(() => {
       style={{ flex: 0, width: '100%', flexDirection: 'column', paddingBottom: 22 }}
       nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_player}
     >
+      <NowPlaying />
       <PlayInfo />
       <ControlBtn />
       <MoreBtn />

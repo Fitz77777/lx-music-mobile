@@ -17,6 +17,6 @@ export const useDrawerAppearance = (kind: DrawerKind) => {
   const { colors } = useIOSTheme()
   return {
     ...CONFIG[kind],
-    backgroundColor: colors.groupedBackground,
+    backgroundColor: colors.secondaryBackground,
   }
 }

@@ -16,13 +16,13 @@ import Main from '../Vertical/Main'
 import Header from './Header'
 import type { InitState } from '@/store/common/state'
 
+/** 原型四个底部标签：推荐 / 歌单 / 排行榜 / 我的。设置从「我的」右上角进入。 */
+const TAB_IDS = ['nav_recommend', 'nav_songlist', 'nav_top', 'nav_love'] as const
+
 /**
- * iOS 主页外壳：大标题 + 内容分页 + 浮动播放卡片 + 底部标签栏。
- * 不使用抽屉；页面内容仍复用 Vertical/Main 的懒加载分页逻辑。
- * 顶栏单独放在一个 SafeAreaView 里，内容区一直延伸到屏幕底部，
- * 迷你播放器与标签栏绝对定位覆盖在内容之上，形成沉浸式底栏。
- * 项目没有原生模糊库，底部浮层用不透明背板替代毛玻璃，
- * 避免列表内容从迷你播放器边缘和标签栏下方透出来（底部漏风）。
+ * iOS 26 主页外壳：环境渐变背景 + 大标题 + 内容分页 + 悬浮迷你播放器 + 悬浮标签栏。
+ * 页面内容复用 Vertical/Main 的懒加载分页逻辑；迷你播放器与标签栏覆盖在内容之上，
+ * 内容可以滚到玻璃层下面，让液态玻璃有可折射的内容。
  */
 export default () => {
   const t = useI18n()
@@ -30,42 +30,40 @@ export default () => {
   const { colors } = useIOSTheme()
   // 搜索页不属于底部标签，打开时仍高亮「推荐」
   const tabActiveId = activeId == 'nav_search' ? 'nav_recommend' : activeId
-  // 首页 drawBehind 状态栏，需要手动避让。
-  // Android 用 store 里的状态栏高度；iPhone 交给 RN 的 SafeAreaView（原生 safeAreaInsets），
-  // 之前用 RNN 的 constantsSync().statusBarHeight，在部分机型/启动时机上会拿到 0，
-  // 大标题就会重新顶进状态栏（iPad 由 Pad 外壳的 SafeAreaView 处理）。
   const statusBarHeight = useStatusbarHeight()
   // 迷你播放器 + 标签栏的实际高度（含安全区），页面内浮层需要往上抬这么多
   const [overlayHeight, setOverlayHeight] = useState(0)
 
-  const items: TabBarItem[] = NAV_MENUS.map(menu => ({
-    id: menu.id,
-    label: t(menu.id),
-    icon: menu.icon,
-  }))
+  const items: TabBarItem[] = NAV_MENUS
+    .filter(menu => (TAB_IDS as readonly string[]).includes(menu.id))
+    .map(menu => ({
+      id: menu.id,
+      label: menu.id == 'nav_love' ? t('mine') : t(menu.id),
+      icon: menu.icon,
+    }))
 
   const handleChange = (id: string) => {
     setNavActiveId(id as InitState['navActiveId'])
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.canvas }}>
+    <View style={{ flex: 1, backgroundColor: colors.stageA }}>
       <IOSBackdrop />
       <SizeView />
       {
         Platform.OS == 'ios'
           ? (
-              <SafeAreaView style={{ backgroundColor: colors.canvas }}>
+              <SafeAreaView style={{ backgroundColor: 'transparent' }}>
                 <Header />
               </SafeAreaView>
             )
           : (
-              <View style={{ backgroundColor: colors.canvas, paddingTop: statusBarHeight }}>
+              <View style={{ paddingTop: statusBarHeight }}>
                 <Header />
               </View>
             )
       }
-      <View style={{ flex: 1, backgroundColor: colors.canvas }}>
+      <View style={{ flex: 1 }}>
         <BottomOverlayInsetProvider value={overlayHeight}>
           <Main />
         </BottomOverlayInsetProvider>
@@ -81,8 +79,10 @@ export default () => {
         }}
       >
         <PlayerBar isHome />
-        <SafeAreaView style={{ backgroundColor: colors.barBackgroundOpaque }}>
-          <IOSTabBar items={items} activeId={tabActiveId} onChange={handleChange} />
+        <SafeAreaView style={{ backgroundColor: 'transparent' }}>
+          <View style={{ paddingHorizontal: 21, paddingBottom: Platform.OS == 'ios' ? 6 : 14 }}>
+            <IOSTabBar items={items} activeId={tabActiveId} onChange={handleChange} />
+          </View>
         </SafeAreaView>
       </View>
       <IOSToast bottomOffset={168} />

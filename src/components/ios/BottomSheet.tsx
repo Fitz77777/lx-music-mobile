@@ -47,7 +47,7 @@ export default memo(({
   dismissOnBackdrop = true,
   onShow,
 }: BottomSheetProps) => {
-  const { colors, spacing, radius } = useIOSTheme()
+  const { colors, spacing } = useIOSTheme()
   const { width: windowWidth } = useWindowDimensions()
   const isPad = useIsPad()
   const [mounted, setMounted] = useState(visible)
@@ -125,9 +125,9 @@ export default memo(({
               transform: scale ? [{ translateY }, { scale }] : [{ translateY }],
               alignSelf: centered ? 'center' : 'stretch',
               width: centered ? sheetWidth : undefined,
-              backgroundColor: colors.secondaryGroupedBackground,
-              borderTopLeftRadius: radius.sheet,
-              borderTopRightRadius: radius.sheet,
+              backgroundColor: colors.sheetBackground,
+              borderTopLeftRadius: 36,
+              borderTopRightRadius: 36,
               paddingTop: spacing.sm,
               paddingHorizontal: centered ? spacing.xxl : spacing.xl,
               paddingBottom: centered ? 18 : 34,

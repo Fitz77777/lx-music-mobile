@@ -16,6 +16,8 @@ import { setComponentId } from '@/core/common'
 import PageContent from '@/components/PageContent'
 import { useIOSPanBack } from '@/navigation/iosGestures'
 import playerState from '@/store/player/state'
+import CoverArt from '@/components/ios/CoverArt'
+import { getSourceColor } from '@/components/ios/sourceColor'
 
 type ActiveId = 'hot' | 'new'
 
@@ -77,6 +79,36 @@ const EmbeddedHeader = memo(({ musicInfo, onClose }: {
   )
 })
 EmbeddedHeader.displayName = 'EmbeddedHeader'
+
+/** 评论页歌曲卡（原型 .cm-song） */
+const SongCard = memo(({ musicInfo }: { musicInfo: LX.Music.MusicInfo }) => {
+  const { colors } = useIOSTheme()
+  const source = musicInfo.source
+  const color = getSourceColor(source)
+  return (
+    <View style={{
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      marginHorizontal: 20,
+      marginTop: 8,
+      padding: 10,
+      borderRadius: 20,
+      backgroundColor: colors.secondaryFill,
+    }}>
+      <CoverArt url={musicInfo.meta?.picUrl ?? undefined} seed={musicInfo.name} size={44} radius={12} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <IOSText size={15} weight="600" numberOfLines={1}>{musicInfo.name}</IOSText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 }}>
+          <View style={{ paddingHorizontal: 4, borderRadius: 4, backgroundColor: color + '1F' }}>
+            <IOSText size={9.5} weight="700" color={color}>{(source || '').toUpperCase()}</IOSText>
+          </View>
+          <IOSText size={12} color={colors.secondaryLabel} numberOfLines={1}>{musicInfo.singer}</IOSText>
+        </View>
+      </View>
+    </View>
+  )
+})
 
 const TABS = [
   'hot',
@@ -193,7 +225,8 @@ export default memo(({ componentId, embedded = false, onClose }: {
         musicInfo == null
           ? null
           : <>
-            <Header musicInfo={musicInfo} />
+            <Header componentId={componentId} count={total.hot || total.new} />
+            <SongCard musicInfo={musicInfo} />
             {
               musicInfo.source == 'local'
                 ? (

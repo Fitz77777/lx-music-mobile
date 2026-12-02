@@ -34,12 +34,19 @@ export default memo(() => {
       gap: spacing.md,
     }}>
       <IOSButton
+        title={t('play_all')}
+        icon="play"
+        variant="filled"
+        onPress={handlePlayAll}
+        style={{ flex: 1 }}
+      />
+      <IOSButton
         title={collected ? t('car_collected') : t('collect_songlist')}
+        icon="love"
         variant="tinted"
         onPress={handleCollection}
         style={{ flex: 1 }}
       />
-      <IOSButton title={t('play_all')} variant="filled" onPress={handlePlayAll} style={{ flex: 1 }} />
     </View>
   )
 })

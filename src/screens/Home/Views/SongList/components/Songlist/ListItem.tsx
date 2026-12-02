@@ -4,11 +4,11 @@ import { View, TouchableOpacity } from 'react-native'
 import { type ListInfoItem } from '@/store/songlist/state'
 import IOSIcon from '@/components/ios/Icon'
 import IOSText from '@/components/ios/Text'
+import CoverArt from '@/components/ios/CoverArt'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
-import Image from '@/components/common/Image'
 
-/** iOS 歌单卡片：14pt 圆角封面 + 播放量角标 + 两行标题（原型 .grid2） */
+/** iOS 26 歌单卡片（原型 .card）：22pt 圆角封面 + 白色玻璃角标 + 两行标题 */
 export default memo(({ item, index, width, showSource, onPress }: {
   item: ListInfoItem
   index: number
@@ -16,7 +16,7 @@ export default memo(({ item, index, width, showSource, onPress }: {
   width: number
   onPress: (item: ListInfoItem, index: number) => void
 }) => {
-  const { colors, spacing, radius } = useIOSTheme()
+  const { spacing } = useIOSTheme()
 
   if (!item.source) return <View style={{ width, marginBottom: spacing.xl }} />
 
@@ -24,62 +24,45 @@ export default memo(({ item, index, width, showSource, onPress }: {
     onPress(item, index)
   }
 
+  const chip = (text: string, icon?: string, bottom = false) => (
+    <View style={{
+      position: 'absolute',
+      left: 10,
+      ...(bottom ? { bottom: 10 } : { top: 10 }),
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: 999,
+      backgroundColor: 'rgba(255,255,255,0.66)',
+      gap: 3,
+    }}>
+      {icon ? <IOSIcon name={icon} size={8} color="#1C1C1E" /> : null}
+      <IOSText size={10.5} weight="600" color="#1C1C1E" numberOfLines={1}>{text}</IOSText>
+    </View>
+  )
+
   return (
-    <View style={{ width, marginBottom: spacing.xl }}>
-      <TouchableOpacity activeOpacity={0.6} onPress={handlePress}>
-        <View style={{
-          width,
-          height: width,
-          borderRadius: radius.card,
-          overflow: 'hidden',
-          backgroundColor: colors.tertiaryFill,
-        }}>
-          <Image
-            url={item.img}
-            nativeID={`${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_from_${item.id}`}
-            style={{ width, height: width }}
-          />
-          {showSource
-            ? (
-                <View style={{
-                  position: 'absolute',
-                  top: 6,
-                  left: 6,
-                  paddingHorizontal: 6,
-                  paddingVertical: 1,
-                  borderRadius: radius.cover,
-                  backgroundColor: colors.imageOverlay,
-                }}>
-                  <IOSText variant="caption2" color={colors.onAccent}>{item.source}</IOSText>
-                </View>
-              )
-            : null}
-          {item.play_count
-            ? (
-                <View style={{
-                  position: 'absolute',
-                  right: 8,
-                  bottom: 8,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  paddingHorizontal: 7,
-                  paddingVertical: 2,
-                  borderRadius: 8,
-                  backgroundColor: colors.imageOverlay,
-                }}>
-                  <IOSIcon name="play" size={9} color={colors.onAccent} style={{ marginRight: 3 }} />
-                  <IOSText variant="caption2" weight="500" color={colors.onAccent} numberOfLines={1}>{item.play_count}</IOSText>
-                </View>
-              )
-            : null}
-        </View>
+    <View style={{ width, marginBottom: 18 }}>
+      <TouchableOpacity activeOpacity={0.72} onPress={handlePress}>
+        <CoverArt
+          url={item.img}
+          seed={item.id || item.name}
+          width={width}
+          height={width}
+          radius={22}
+          nativeID={`${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_from_${item.id}`}
+        >
+          {showSource ? chip(item.source) : null}
+          {item.play_count ? chip(item.play_count, 'play', true) : null}
+        </CoverArt>
       </TouchableOpacity>
-      <TouchableOpacity activeOpacity={0.6} onPress={handlePress}>
+      <TouchableOpacity activeOpacity={0.72} onPress={handlePress}>
         <IOSText
-          variant="subheadline"
-          weight="500"
+          size={14}
+          weight="600"
           numberOfLines={2}
-          style={{ marginTop: spacing.sm }}
+          style={{ marginTop: 9, lineHeight: 19 }}
         >{item.name}</IOSText>
       </TouchableOpacity>
     </View>

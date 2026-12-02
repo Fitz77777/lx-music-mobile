@@ -9,6 +9,7 @@ import {
   ARTIST_DETAIL_SCREEN,
   ALBUM_DETAIL_SCREEN,
   COMMENT_SCREEN,
+  LIST_DETAIL_SCREEN,
   // SETTING_SCREEN,
 } from './screenNames'
 
@@ -393,6 +394,18 @@ export function pushAlbumDetailScreen(componentId: string, albumInfo: AlbumInfoP
       component: {
         name: ALBUM_DETAIL_SCREEN,
         passProps: { albumInfo },
+        options: pushDetailOptions(),
+      },
+    })
+  })
+}
+
+export function pushListDetailScreen(componentId: string, listId: string, title: string) {
+  requestAnimationFrame(() => {
+    void Navigation.push(componentId, {
+      component: {
+        name: LIST_DETAIL_SCREEN,
+        passProps: { listId, title },
         options: pushDetailOptions(),
       },
     })

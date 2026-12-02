@@ -33,7 +33,7 @@ export default memo(({
   disabled = false,
   style,
 }: IOSButtonProps) => {
-  const { colors, accent, radius, withAlpha } = useIOSTheme()
+  const { colors, accent, withAlpha } = useIOSTheme()
   const height = size == 'small' ? 34 : 44
   const isDangerTone = tone == 'destructive' && variant != 'filled' && variant != 'destructive'
 
@@ -63,7 +63,7 @@ export default memo(({
       onPress={onPress}
       style={({ pressed }) => [{
         height,
-        borderRadius: radius.control,
+        borderRadius: 999,
         paddingHorizontal: size == 'small' ? 12 : 16,
         alignItems: 'center',
         justifyContent: 'center',

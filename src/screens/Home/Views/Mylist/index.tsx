@@ -5,9 +5,11 @@ import MyList from './MyList'
 import DrawerLayoutFixed, { type DrawerLayoutFixedType } from '@/components/common/DrawerLayoutFixed'
 import { COMPONENT_IDS } from '@/config/constant'
 import { useDrawerAppearance } from '../useDrawerAppearance'
+import { useIsPad } from '@/utils/hooks'
+import IOS26 from './IOS26'
 import type { InitState as CommonState } from '@/store/common/state'
 
-export default () => {
+const MylistDrawer = () => {
   const drawer = useRef<DrawerLayoutFixedType>(null)
   const { backgroundColor: drawerBackgroundColor, maxWidth, widthPercentage } = useDrawerAppearance('mylist')
   // const [width, setWidth] = useState(0)
@@ -65,4 +67,10 @@ export default () => {
       <MusicList />
     </DrawerLayoutFixed>
   )
+}
+
+/** 手机使用 iOS 26 的「我的」概览页（试听/收藏卡片 + 自建歌单）；平板暂时保留抽屉 */
+export default () => {
+  const isPad = useIsPad()
+  return isPad ? <MylistDrawer /> : <IOS26 />
 }

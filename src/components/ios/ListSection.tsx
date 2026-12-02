@@ -1,8 +1,8 @@
 import { Children, cloneElement, isValidElement, memo, type ReactElement, type ReactNode } from 'react'
 import { View, type StyleProp, type ViewStyle } from 'react-native'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import { iosHairline } from '@/theme/ios/tokens'
 import IOSText from './Text'
+import GlassSurface from './Glass'
 
 export interface ListSectionProps {
   /** 分组标题，自动大写（中文不受影响） */
@@ -30,20 +30,19 @@ export default memo(({ title, footer, children, style }: ListSectionProps) => {
               style={{
                 marginTop: spacing.xl,
                 marginBottom: spacing.sm,
-                marginHorizontal: spacing.lg + spacing.xs,
+                marginHorizontal: 26,
+                fontSize: 13,
                 textTransform: 'uppercase',
               }}
             >{title}</IOSText>
           )
         : null}
-      <View style={{
-        marginHorizontal: spacing.lg,
-        borderRadius: 12,
-        borderWidth: iosHairline,
-        borderColor: colors.rowSeparator,
-        overflow: 'hidden',
-        backgroundColor: colors.secondaryGroupedBackground,
-      }}>
+      <GlassSurface
+        radius={26}
+        intensity="regular"
+        shadow="chip"
+        style={{ marginHorizontal: 14 }}
+      >
         {
           items.map((child, index) => (
             isValidElement(child)
@@ -51,7 +50,7 @@ export default memo(({ title, footer, children, style }: ListSectionProps) => {
               : child
           ))
         }
-      </View>
+      </GlassSurface>
       {footer
         ? (
             <IOSText

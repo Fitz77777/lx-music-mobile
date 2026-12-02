@@ -23,7 +23,7 @@ export interface HeaderBarType {
 
 /** iOS 歌单广场工具条：标签筛选 + 排序胶囊 + 音源链接（打开歌单入口在导航栏） */
 export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSortChange, onTagChange, onSourceChange }, ref) => {
-  const { colors, spacing } = useIOSTheme()
+  const { spacing } = useIOSTheme()
   const sortTabRef = useRef<SortTabType>(null)
   const tagRef = useRef<TagType>(null)
   const openListRef = useRef<OpenListType>(null)
@@ -54,10 +54,12 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSortChange, onTagC
       height: 48,
       paddingLeft: spacing.xl,
       paddingRight: spacing.xl,
-      backgroundColor: colors.canvas,
+      backgroundColor: 'transparent',
     }}>
-      <Tag ref={tagRef} onTagChange={onTagChange} />
       <SortTab ref={sortTabRef} onSortChange={onSortChange} />
+      <View style={{ width: spacing.sm }} />
+      <Tag ref={tagRef} onTagChange={onTagChange} />
+      <View style={{ width: spacing.sm }} />
       <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} />
       <OpenList ref={openListRef} hideButton />
     </View>

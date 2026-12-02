@@ -1,5 +1,6 @@
 import { forwardRef, memo, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
-import { Animated, ScrollView, Text, View } from 'react-native'
+import { Animated, ImageBackground, ScrollView, Text, View } from 'react-native'
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
 import Image from '@/components/common/Image'
 import IOSBottomSheet from '@/components/ios/BottomSheet'
@@ -15,17 +16,17 @@ import { useAnimateOnecNumber } from '@/utils/hooks/useAnimateNumber'
 import { cleanDesc } from '@/utils'
 import ActionBar from './ActionBar'
 
-const PIC_SIZE = 96
+const PIC_SIZE = 120
 /** 播放量行恒定占位高（caption1 一行，上下留白居中） */
 const COUNT_ROW_H = 20
 /** 封面列总高恒定：封面 + 间距 + 播放量行，右侧文字列与其对齐，加载时不跳动 */
 const COVER_COLUMN_H = PIC_SIZE + 4 + COUNT_ROW_H
 /** 简介固定最多 4 行（footnote 行高 18） */
-const MAX_DESC_LINES = 4
+const MAX_DESC_LINES = 2
 const DESC_LINE_H = 18
 const DESC_MAX_H = MAX_DESC_LINES * DESC_LINE_H
 /** 右侧文字列恒定高：歌名 2 行 + 间距 + 简介 4 行 */
-const TEXT_COLUMN_H = 22 * 2 + 4 + DESC_MAX_H
+const TEXT_COLUMN_H = 26 * 2 + 6 + DESC_MAX_H
 
 /** CJK / 全角字符按 1em 估算，其余按 0.56em（略偏大，宁可少显示也不溢出） */
 const CJK_CHAR_RE = /[\u1100-\u11ff\u2e80-\ua4cf\ua960-\ua97f\uac00-\ud7ff\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]/
@@ -126,7 +127,7 @@ const Pic = ({ componentId, playCount, imgUrl }: {
       <View style={{
         width: PIC_SIZE,
         height: PIC_SIZE,
-        borderRadius: 8,
+        borderRadius: 26,
         overflow: 'hidden',
         backgroundColor: colors.tertiaryFill,
       }}>
@@ -183,13 +184,34 @@ export default forwardRef<HeaderType, HeaderProps>(({ componentId }, ref) => {
   return (
     /* 二级页里 RN SafeAreaView 拿不到安全区，用原生状态栏高度显式下移 */
     <View style={{ paddingTop: getIOSStatusBarHeight() }}>
-        <View style={{ flexDirection: 'row', paddingHorizontal: spacing.lg }}>
+        {/* 封面取色光晕：模糊封面 + 页面底色蒙版，顶部整块渐变到列表处消失 */}
+        <View pointerEvents="none" style={{ position: 'absolute', left: -50, right: -50, top: -80, height: 360, opacity: 0.38 }}>
+          <ImageBackground
+            source={detailInfo.imgUrl ? { uri: detailInfo.imgUrl } : undefined}
+            resizeMode="cover"
+            blurRadius={60}
+            style={{ flex: 1 }}
+          >
+            <View style={{ flex: 1, backgroundColor: colors.canvas, opacity: 0.5 }} />
+          </ImageBackground>
+        </View>
+        {/* 光晕底部渐隐到页面底色，避免在歌曲列表处出现一条硬边 */}
+        <Svg pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 150, height: 170 }} width="100%" height={170}>
+          <Defs>
+            <LinearGradient id="songlist-glow-fade" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={colors.canvas} stopOpacity={0} />
+              <Stop offset="1" stopColor={colors.canvas} stopOpacity={1} />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="100%" fill="url(#songlist-glow-fade)" />
+        </Svg>
+        <View style={{ flexDirection: 'row', paddingHorizontal: 20, alignItems: 'center' }}>
           <Pic componentId={componentId} playCount={detailInfo.playCount} imgUrl={detailInfo.imgUrl} />
           <View
             style={{ flex: 1, marginLeft: spacing.lg, height: TEXT_COLUMN_H, overflow: 'hidden' }}
             nativeID={NAV_SHEAR_NATIVE_IDS.songlistDetail_title}
           >
-            <IOSText variant="headline" numberOfLines={2}>{detailInfo.name}</IOSText>
+            <IOSText size={21} weight="700" numberOfLines={2} style={{ letterSpacing: -0.2 }}>{detailInfo.name}</IOSText>
             <View
               style={{ height: DESC_MAX_H, marginTop: spacing.xs, overflow: 'hidden' }}
               onLayout={e => {

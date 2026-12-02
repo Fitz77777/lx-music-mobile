@@ -66,9 +66,13 @@ const TogglePlayBtn = () => {
       style={({ pressed }) => ({
         width: PLAY_BTN_SIZE,
         height: PLAY_BTN_SIZE,
+        borderRadius: PLAY_BTN_SIZE / 2,
         justifyContent: 'center',
         alignItems: 'center',
-        opacity: pressed ? 0.6 : 1,
+        backgroundColor: colors.glass,
+        borderWidth: 1,
+        borderColor: colors.glassBorder,
+        opacity: pressed ? 0.72 : 1,
       })}
       onPress={() => {
         markTimeoutExitInteraction()

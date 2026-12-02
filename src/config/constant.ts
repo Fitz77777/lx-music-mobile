@@ -155,7 +155,7 @@ export const DEFAULT_SETTING = {
   },
 
   viewPrevState: {
-    id: 'nav_search' as NAV_ID_Type,
+    id: 'nav_recommend' as NAV_ID_Type,
     // query: {},
   },
 }

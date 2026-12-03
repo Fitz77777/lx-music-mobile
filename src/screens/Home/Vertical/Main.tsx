@@ -243,8 +243,17 @@ const Main = () => {
   // 标签页始终挂载（与原型一致）：旧页淡出、新页淡入并轻微放大，滚动位置得以保留
   useEffect(() => {
     const prevId = prevActiveIdRef.current
-    if (prevId == activeId) return
     prevActiveIdRef.current = activeId
+    if (prevId == activeId) return
+
+    // 快速连续切换时，上一轮被中断的页面可能停在半透明的原生动画状态；
+    // 把不参与本次过渡的页面显式停掉并归零，避免留下残影。
+    for (const id of PAGE_IDS) {
+      if (id == activeId || id == prevId) continue
+      pageAnims[id].stopAnimation()
+      pageAnims[id].setValue(0)
+    }
+
     Animated.parallel([
       Animated.timing(pageAnims[activeId], {
         toValue: 1,
@@ -258,7 +267,12 @@ const Main = () => {
         easing: tabEase,
         useNativeDriver: true,
       }),
-    ]).start()
+    ]).start(({ finished }) => {
+      // native driver 的动画被快速切换打断后可能停在中间值，这里把最终状态钉死
+      if (!finished) return
+      pageAnims[activeId].setValue(1)
+      pageAnims[prevId].setValue(0)
+    })
   }, [activeId, pageAnims])
 
   // 不再使用 PagerView 的横向滑动，列表点击无需等待分页停止

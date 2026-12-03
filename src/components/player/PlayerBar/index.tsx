@@ -1,5 +1,5 @@
-import { memo } from 'react'
-import { Pressable, View } from 'react-native'
+import { memo, useContext } from 'react'
+import { Animated, Pressable, View } from 'react-native'
 import { navigations } from '@/navigation'
 import { usePlayerMusicInfo, useIsPlay } from '@/store/player/hook'
 import { playNext, playPrev, togglePlay } from '@/core/player/player'
@@ -15,6 +15,7 @@ import CoverArt from '@/components/ios/CoverArt'
 import { formatMusicName } from '@/utils/tools'
 import { useSettingValue } from '@/store/setting/hook'
 import { useKeyboard } from '@/utils/hooks'
+import { OverlayProgressContext } from '@/navigation/overlayTransition'
 
 const PIC_SIZE = 34
 const CARD_HEIGHT = 54
@@ -31,6 +32,7 @@ export default memo(({ isHome = false }: { isHome?: boolean }) => {
   const autoHidePlayBar = useSettingValue('common.autoHidePlayBar')
   const downloadFileName = useSettingValue('download.fileName')
   const { keyboardShown } = useKeyboard()
+  const overlayProgress = useContext(OverlayProgressContext)
 
   const title = musicInfo.id
     ? musicInfo.singer
@@ -55,7 +57,18 @@ export default memo(({ isHome = false }: { isHome?: boolean }) => {
   if (autoHidePlayBar && keyboardShown) return null
 
   return (
-    <View pointerEvents="box-none" style={{ paddingHorizontal: 21, paddingBottom: 10 }}>
+    <Animated.View
+      pointerEvents="box-none"
+      style={[
+        { paddingHorizontal: 21, paddingBottom: 10 },
+        overlayProgress
+          ? {
+              opacity: overlayProgress.interpolate({ inputRange: [0.8, 1], outputRange: [0, 1], extrapolate: 'clamp' }),
+              transform: [{ translateY: overlayProgress.interpolate({ inputRange: [0.8, 1], outputRange: [12, 0], extrapolate: 'clamp' }) }],
+            }
+          : null,
+      ]}
+    >
       <GlassSurface
         radius={999}
         intensity="regular"
@@ -116,6 +129,6 @@ export default memo(({ isHome = false }: { isHome?: boolean }) => {
           <IOSIcon name="nextMusic" size={18} color={colors.label} />
         </Pressable>
       </GlassSurface>
-    </View>
+    </Animated.View>
   )
 })

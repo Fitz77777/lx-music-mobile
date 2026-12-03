@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { createContext, useCallback, useEffect, useMemo, useRef } from 'react'
 import {
   Animated,
   BackHandler,
@@ -12,6 +12,9 @@ import { Navigation } from 'react-native-navigation'
 
 /** 底层主页面的景深进度：0 = 正常，1 = 被推入页覆盖 */
 export const overlayUnderlay = new Animated.Value(0)
+
+/** 推入页进度：0 = 完全在右/下方，1 = 完全展开。供页内 mini player 等做联动 */
+export const OverlayProgressContext = createContext<Animated.Value | null>(null)
 
 const closers = new Map<string, () => void>()
 
@@ -144,7 +147,9 @@ export function withOverlayTransition<P extends { componentId: string }>(
     return (
       <View style={styles.root} {...(isVertical ? {} : pan.panHandlers)}>
         <Animated.View style={[styles.content, { transform }]}>
-          <Component {...props} />
+          <OverlayProgressContext.Provider value={progress}>
+            <Component {...props} />
+          </OverlayProgressContext.Provider>
         </Animated.View>
         {isVertical
           ? (

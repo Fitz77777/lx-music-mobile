@@ -106,12 +106,20 @@ export default () => {
               bottom: 0,
             }}
           >
-        <View style={{ zIndex: 2 }}><PlayerBar isHome /></View>
+        <Animated.View style={{
+          zIndex: 2,
+          transform: [
+            { translateY: overlayUnderlay.interpolate({ inputRange: [0, 1], outputRange: [0, 70] }) },
+            { scale: overlayUnderlay.interpolate({ inputRange: [0, 1], outputRange: [1, 0.98] }) },
+          ],
+        }}>
+          <PlayerBar isHome />
+        </Animated.View>
         <Animated.View style={{
           zIndex: 1,
-          opacity: overlayUnderlay.interpolate({ inputRange: [0, 1], outputRange: [1, 0.15] }),
+          opacity: overlayUnderlay.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
           transform: [
-            { translateY: overlayUnderlay.interpolate({ inputRange: [0, 1], outputRange: [0, 24] }) },
+            { translateY: overlayUnderlay.interpolate({ inputRange: [0, 1], outputRange: [0, 90] }) },
             { scale: overlayUnderlay.interpolate({ inputRange: [0, 1], outputRange: [1, 0.94] }) },
           ],
         }}>

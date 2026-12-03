@@ -11,6 +11,7 @@ import IOSBackdrop from '@/components/ios/Backdrop'
 import IOSToast from '@/components/ios/Toast'
 import SizeView from '@/components/SizeView'
 import StatusBar from '@/components/common/StatusBar'
+import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import PlayerBar from '@/components/player/PlayerBar'
 import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 import Main from '../Vertical/Main'
@@ -32,8 +33,11 @@ export default () => {
   // 搜索页不属于底部标签，打开时仍高亮「推荐」
   const tabActiveId = activeId == 'nav_search' ? 'nav_recommend' : activeId
   const statusBarHeight = useStatusbarHeight()
+  const insets = useSafeAreaInsets()
   // 迷你播放器 + 标签栏的实际高度（含安全区），页面内浮层需要往上抬这么多
   const [overlayHeight, setOverlayHeight] = useState(0)
+  // 设置页是推入式全屏页，隐藏底部标签栏与迷你播放器
+  const showBottomOverlay = activeId != 'nav_setting'
 
   const items: TabBarItem[] = NAV_MENUS
     .filter(menu => (TAB_IDS as readonly string[]).includes(menu.id))
@@ -66,27 +70,31 @@ export default () => {
             )
       }
       <View style={{ flex: 1 }}>
-        <BottomOverlayInsetProvider value={overlayHeight}>
+        <BottomOverlayInsetProvider value={showBottomOverlay ? overlayHeight : insets.bottom}>
           <Main />
         </BottomOverlayInsetProvider>
       </View>
-      <View
-        pointerEvents="box-none"
-        onLayout={e => { setOverlayHeight(e.nativeEvent.layout.height) }}
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-        }}
-      >
+      {showBottomOverlay
+        ? (
+          <View
+            pointerEvents="box-none"
+            onLayout={e => { setOverlayHeight(e.nativeEvent.layout.height) }}
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 0,
+            }}
+          >
         <PlayerBar isHome />
         <SafeAreaView style={{ backgroundColor: 'transparent' }}>
           <View style={{ paddingHorizontal: 21, paddingBottom: Platform.OS == 'ios' ? 6 : 14 }}>
             <IOSTabBar items={items} activeId={tabActiveId} onChange={handleChange} />
           </View>
         </SafeAreaView>
-      </View>
+          </View>
+          )
+        : null}
       <IOSToast bottomOffset={168} />
     </View>
   )

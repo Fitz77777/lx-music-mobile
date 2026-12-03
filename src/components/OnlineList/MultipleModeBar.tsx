@@ -48,7 +48,7 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
   // 首页的迷你播放器与标签栏是绝对定位浮在内容之上的，操作条要抬到它们上面才看得到；
   // 歌单详情这类推入页面的播放条在文档流里（内容区已经让出了高度），这里必须是 0，
   // 否则操作条会被抬到屏幕中间。所以只读外壳实测的浮层高度，不回退设计令牌。
-  const bottomInset = useBottomOverlayInset()
+  const bottomInset = Math.max(0, useBottomOverlayInset())
 
   useImperativeHandle(ref, () => ({
     show() {

@@ -15,6 +15,8 @@ import { iosHomeBottomInset, iosPadBottomInset } from './tokens'
 export const useIOSHomeBottomInset = () => {
   const isPad = useIsPad()
   const measured = useBottomOverlayInset()
+  // 首页在设置页会隐藏底部浮层，用 -1 表示「没有浮层」
+  if (measured === -1) return 0
   if (measured > 0) return measured
   return isPad ? iosPadBottomInset : iosHomeBottomInset
 }

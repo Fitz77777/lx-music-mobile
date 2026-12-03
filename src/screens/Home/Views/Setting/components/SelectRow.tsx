@@ -54,12 +54,13 @@ export default memo(({ label, value, options, onSelect, disabled = false }: Sele
         disabled={disabled}
         accessibilityRole="button"
         style={({ pressed }) => ({
-          minHeight: 48,
+          minHeight: 52,
           paddingHorizontal: spacing.lg,
           paddingVertical: spacing.md - 1,
           flexDirection: 'row',
           alignItems: 'center',
-          opacity: disabled ? 0.45 : pressed ? 0.55 : 1,
+          opacity: disabled ? 0.45 : pressed ? 0.6 : 1,
+          transform: [{ scale: pressed ? 0.99 : 1 }],
         })}
       >
         <IOSText variant="callout" numberOfLines={1} style={{ flex: 1, marginRight: spacing.sm }}>{label}</IOSText>

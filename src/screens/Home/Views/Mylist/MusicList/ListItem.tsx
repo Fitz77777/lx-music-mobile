@@ -6,7 +6,6 @@ import Image from '@/components/common/Image'
 import useMusicPic from '@/utils/hooks/useMusicPic'
 import IOSBadge from '@/components/ios/Badge'
 import IOSText from '@/components/ios/Text'
-import { useAssertApiSupport } from '@/store/common/hook'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import type { RowInfo } from '@/utils/tools'
 
@@ -22,7 +21,7 @@ const SEPARATOR_INSET = ROW_PADDING + PIC_SIZE + TEXT_GAP
  * iOS「我的列表」歌曲行：封面 + 标题 + 音源/歌手 + 时长 + 更多。
  * 与 Android 版共用 props 与 memo 比较逻辑。
  */
-export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPress, selectedList, rowInfo, isShowAlbumName, isShowInterval, isFirst = false, isLast = false, carded = false, onToggleSource }: {
+export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPress, selectedList, rowInfo, isShowAlbumName, isShowInterval, isFirst = false, isLast = false, carded = false, showCover = true, onToggleSource }: {
   item: LX.Music.MusicInfo
   index: number
   activeIndex: number
@@ -37,14 +36,19 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
   isLast?: boolean
   /** 行合并进一个圆角大卡片（我的歌单详情） */
   carded?: boolean
+  /** 是否显示封面；歌单详情里改为显示序号 */
+  showCover?: boolean
   /** 点击音源标签换源 */
   onToggleSource?: (item: LX.Music.MusicInfo) => void
 }) => {
   const { colors, accent, hairline, withAlpha, radius } = useIOSTheme()
-  const isSupported = useAssertApiSupport(item.source)
   const picUrl = useMusicPic(item.source, item.id, item.meta.picUrl)
 
   const isSelected = selectedList.includes(item)
+  const quality = item.meta && 'qualitys' in item.meta ? item.meta._qualitys : null
+  const format = quality
+    ? quality.flac24bit ? '24bit' : (quality.flac ?? quality.ape) ? 'FLAC' : quality['320k'] ? '320K' : ''
+    : ''
 
   const moreButtonRef = useRef<TouchableOpacity>(null)
   const handleShowMenu = () => {
@@ -69,7 +73,7 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
       backgroundColor: isSelected
         ? withAlpha(accent, 0.12)
         : carded ? colors.cardBackground : 'transparent',
-      opacity: isSupported ? 1 : 0.5,
+      opacity: 1,
       borderTopLeftRadius: carded && isFirst ? 18 : 0,
       borderTopRightRadius: carded && isFirst ? 18 : 0,
       borderBottomLeftRadius: carded && isLast ? 18 : 0,
@@ -81,15 +85,27 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
         onPress={() => { onPress(item, index) }}
         onLongPress={() => { onLongPress(item, index) }}
       >
-        <Image
-          url={picUrl}
-          style={{
-            width: PIC_SIZE,
-            height: PIC_SIZE,
-            borderRadius: 8,
-            backgroundColor: colors.tertiaryFill,
-          }}
-        />
+        {showCover
+          ? (
+              <Image
+                url={picUrl}
+                style={{
+                  width: PIC_SIZE,
+                  height: PIC_SIZE,
+                  borderRadius: 10,
+                  backgroundColor: colors.tertiaryFill,
+                }}
+              />
+            )
+          : (
+              <IOSText
+                size={12}
+                color={active ? accent : colors.tertiaryLabel}
+                numberOfLines={1}
+                allowFontScaling={false}
+                style={{ width: 22, textAlign: 'center', lineHeight: 16 }}
+              >{index + 1}</IOSText>
+            )}
         <View style={{ flex: 1, marginLeft: TEXT_GAP, justifyContent: 'center' }}>
           <IOSText
             size={14}
@@ -108,6 +124,18 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
             >
               <IOSBadge variant="source">{item.source.toUpperCase()}</IOSBadge>
             </TouchableOpacity>
+            {format
+              ? (
+                  <IOSText
+                    size={9.5}
+                    weight="700"
+                    color={colors.tertiaryLabel}
+                    numberOfLines={1}
+                    allowFontScaling={false}
+                    style={{ borderWidth: 1, borderColor: colors.tertiaryLabel, borderRadius: 4, paddingHorizontal: 4, lineHeight: 14 }}
+                  >{format}</IOSText>
+                )
+              : null}
             <IOSText
               size={11}
               color={colors.secondaryLabel}
@@ -160,6 +188,7 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
     prevProps.isFirst === nextProps.isFirst &&
     prevProps.isLast === nextProps.isLast &&
     prevProps.carded === nextProps.carded &&
+    prevProps.showCover === nextProps.showCover &&
     prevProps.activeIndex != nextProps.index &&
     nextProps.activeIndex != nextProps.index &&
     nextProps.selectedList.includes(nextProps.item) == prevProps.selectedList.includes(prevProps.item)

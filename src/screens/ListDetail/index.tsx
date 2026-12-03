@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
-import { Navigation } from 'react-native-navigation'
 import { Pressable, View } from 'react-native'
+import Svg, { Path } from 'react-native-svg'
 
 import PageContent from '@/components/PageContent'
 import IOSIcon from '@/components/ios/Icon'
@@ -16,6 +16,7 @@ import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 import { useI18n } from '@/lang'
+import { saveListPrevSelectId } from '@/utils/data'
 
 export interface ListDetailProps {
   componentId: string
@@ -36,15 +37,12 @@ export default ({ componentId, listId, title }: ListDetailProps) => {
   const insets = useSafeAreaInsets()
 
   useEffect(() => {
+    saveListPrevSelectId(listId)
     setActiveList(listId)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listId])
 
   const cover = useMemo(() => ({ seed: title }), [title])
-
-  const handleBack = () => {
-    void Navigation.pop(componentId)
-  }
 
   const handlePlayAll = () => {
     if (!list.length) return
@@ -60,29 +58,15 @@ export default ({ componentId, listId, title }: ListDetailProps) => {
           paddingBottom: 12,
           marginBottom: 10,
         }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Pressable
-              onPress={handleBack}
-              hitSlop={8}
-              accessibilityRole="button"
-              style={({ pressed }) => ({
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: pressed ? colors.press : colors.glassThin,
-                borderWidth: 1,
-                borderColor: colors.glassBorder,
-              })}
-            >
-              <IOSIcon name="chevron-left" size={20} color={colors.label} />
-            </Pressable>
-            <IOSText size={17} weight="600" numberOfLines={1} style={{ flex: 1 }}>{title}</IOSText>
-          </View>
-
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6, gap: 14 }}>
-            <CoverArt seed={cover.seed} size={72} radius={18} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <CoverArt seed={cover.seed} size={72} radius={18}>
+              <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+                <Svg width={28} height={28} viewBox="0 0 24 24" fill="none">
+                  <Path d="M9 18V5l12-2v13" stroke={accent} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+                  <Path d="M9 18a3 3 0 1 1-3-3M21 16a3 3 0 1 1-3-3" stroke={accent} strokeWidth={1.8} strokeLinecap="round" />
+                </Svg>
+              </View>
+            </CoverArt>
             <View style={{ flex: 1, minWidth: 0 }}>
               <IOSText size={18} weight="700" numberOfLines={2} style={{ lineHeight: 23 }}>{title}</IOSText>
               <IOSText size={11} color={colors.secondaryLabel} numberOfLines={1} allowFontScaling={false} style={{ marginTop: 4, lineHeight: 14 }}>
@@ -111,7 +95,7 @@ export default ({ componentId, listId, title }: ListDetailProps) => {
           </View>
         </View>
         <BottomOverlayInsetProvider value={insets.bottom + 68}>
-          <MusicList showActiveList={false} />
+          <MusicList showActiveList={false} showCover={false} listId={listId} startAtTop />
         </BottomOverlayInsetProvider>
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: insets.bottom }}>
           <PlayerBar />

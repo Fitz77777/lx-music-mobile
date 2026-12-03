@@ -57,7 +57,7 @@ export default () => {
                   title={t(section.titleKey)}
                   leading={<IconTile section={section} />}
                   accessory="chevron"
-                  minHeight={48}
+                  minHeight={52}
                   onPress={() => { handlePress(section) }}
                 />
               ))

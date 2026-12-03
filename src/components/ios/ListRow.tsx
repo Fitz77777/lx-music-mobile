@@ -85,7 +85,7 @@ export default memo(({
   )
 
   const rowStyle: StyleProp<ViewStyle> = [{
-    minHeight: minHeight ?? 48,
+    minHeight: minHeight ?? 52,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md - 1,
     flexDirection: 'row',

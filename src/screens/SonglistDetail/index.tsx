@@ -10,7 +10,7 @@ import { type ListInfoItem } from '@/store/songlist/state'
 import { useIOSPanBack } from '@/navigation/iosGestures'
 import PlayerBar from '@/components/player/PlayerBar'
 import { ListInfoContext } from './state'
-import CoverGlow from './CoverGlow'
+import CoverGlow from '@/components/ios/CoverGlow'
 import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 

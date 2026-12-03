@@ -17,6 +17,9 @@ import { COMPONENT_IDS, LIST_IDS } from '@/config/constant'
 import { setTempList } from '@/core/list'
 import { playList } from '@/core/player/player'
 import { toNewMusicInfo } from '@/utils'
+import CoverGlow from '@/components/ios/CoverGlow'
+import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
+import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 
 // 单页数量要跟各源接口的上限保持一致（QQ音乐搜索接口单页最多 60 首歌 / 40 张专辑）
 const SONG_LIMIT = 50
@@ -57,6 +60,7 @@ interface AlbumsState {
 
 export default memo(({ componentId, artistInfo }: { componentId: string, artistInfo: ArtistInfo }) => {
   const panBack = useIOSPanBack(componentId)
+  const insets = useSafeAreaInsets()
   const [artistDetail, setArtistDetail] = useState<any>(null)
   const [songs, setSongs] = useState<SongsState>({ list: [], hasMore: true, page: 1, loading: false, sort: 'hot', error: false })
   const [albums, setAlbums] = useState<AlbumsState>({ list: [], hasMore: true, page: 1, loading: false, error: false })
@@ -169,23 +173,29 @@ export default memo(({ componentId, artistInfo }: { componentId: string, artistI
 
   const displayArtist = artistDetail || artistInfo
 
+  const artistPic = displayArtist?.picUrl || displayArtist?.img1v1Url || displayArtist?.img
   return (
-    <PageContent>
+    <PageContent safeArea={false}>
       <View style={styles.container} {...panBack.panHandlers}>
+        <CoverGlow uri={artistPic} height={insets.top + 260} />
         <Header artist={displayArtist} componentId={componentId} />
-        <SongList
-          componentId={componentId}
-          songs={songs}
-          albums={albums}
-          activeTab={activeTab}
-          onTabChange={handleTabChange}
-          onLoadMoreSongs={() => { loadSongs(songs.sort, songs.page) }}
-          onLoadMoreAlbums={() => { loadAlbums(albums.page) }}
-          onSortChange={handleSortChange}
-          onRefresh={handleRefresh}
-          onPlayList={handlePlayList}
-        />
-        <PlayerBar />
+        <BottomOverlayInsetProvider value={insets.bottom + 68}>
+          <SongList
+            componentId={componentId}
+            songs={songs}
+            albums={albums}
+            activeTab={activeTab}
+            onTabChange={handleTabChange}
+            onLoadMoreSongs={() => { loadSongs(songs.sort, songs.page) }}
+            onLoadMoreAlbums={() => { loadAlbums(albums.page) }}
+            onSortChange={handleSortChange}
+            onRefresh={handleRefresh}
+            onPlayList={handlePlayList}
+          />
+        </BottomOverlayInsetProvider>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: insets.bottom }}>
+          <PlayerBar />
+        </View>
       </View>
     </PageContent>
   )

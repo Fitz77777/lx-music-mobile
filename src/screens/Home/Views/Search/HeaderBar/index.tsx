@@ -142,7 +142,6 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({
         />
       </View>
       <SearchTypeSelector />
-      <SearchTypeSelector visible={text.trim().length > 0} />
     </View>
   )
 })

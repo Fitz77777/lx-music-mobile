@@ -107,6 +107,7 @@ export default memo(({
             onPlayList={onPlayList}
             onRefresh={onRefresh}
             onLoadMore={onLoadMoreSongs}
+            carded
           />
         </View>
         <View key="2" style={{ flex: 1 }}>

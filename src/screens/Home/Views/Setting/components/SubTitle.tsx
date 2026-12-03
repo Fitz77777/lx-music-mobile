@@ -17,8 +17,9 @@ export default memo(({ title, children }: {
         variant="footnote"
         color={colors.secondaryLabel}
         style={{
-          marginHorizontal: spacing.lg,
+          marginHorizontal: 26,
           marginBottom: spacing.sm - 2,
+          fontSize: 13,
           textTransform: 'uppercase',
         }}
       >{title}</IOSText>

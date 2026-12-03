@@ -17,6 +17,9 @@ import { COMPONENT_IDS, LIST_IDS } from '@/config/constant'
 import { setTempList } from '@/core/list'
 import { playList } from '@/core/player/player'
 import { toNewMusicInfo } from '@/utils'
+import CoverGlow from '@/components/ios/CoverGlow'
+import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
+import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 
 export interface AlbumInfo {
   id: string
@@ -41,6 +44,7 @@ const getApi = (source?: string) => {
 
 export default memo(({ componentId, albumInfo }: { componentId: string, albumInfo: AlbumInfo }) => {
   const panBack = useIOSPanBack(componentId)
+  const insets = useSafeAreaInsets()
   const [albumDetail, setAlbumDetail] = useState<{ info: any, list: LX.Music.MusicInfoOnline[] }>({ info: null, list: [] })
   const listRef = useRef<OnlineListType>(null)
   const api = getApi(albumInfo.source)
@@ -77,16 +81,25 @@ export default memo(({ componentId, albumInfo }: { componentId: string, albumInf
   }, [albumDetail.list, albumInfo.id])
 
   return (
-    <PageContent>
+    <PageContent safeArea={false}>
       <View style={styles.container} {...panBack.panHandlers}>
-        <Header albumInfo={albumDetail.info || albumInfo} componentId={componentId} />
-        <OnlineList
-          ref={listRef}
-          onPlayList={handlePlayList}
-          onRefresh={() => { loadAlbum(true) }}
-          onLoadMore={() => {}}
+        <CoverGlow
+          uri={(albumDetail.info || albumInfo).picUrl ?? (albumDetail.info || albumInfo).img}
+          height={insets.top + 280}
         />
-        <PlayerBar />
+        <BottomOverlayInsetProvider value={insets.bottom + 68}>
+          <OnlineList
+            ref={listRef}
+            onPlayList={handlePlayList}
+            onRefresh={() => { loadAlbum(true) }}
+            onLoadMore={() => {}}
+            carded
+            ListHeaderComponent={<Header albumInfo={albumDetail.info || albumInfo} componentId={componentId} />}
+          />
+        </BottomOverlayInsetProvider>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: insets.bottom }}>
+          <PlayerBar />
+        </View>
       </View>
     </PageContent>
   )

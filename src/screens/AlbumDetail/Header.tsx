@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native'
 import Image from '@/components/common/Image'
 import IOSText from '@/components/ios/Text'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import { getIOSStatusBarHeight } from '@/theme/ios/insets'
+import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import { dateFormat } from '@/utils/common'
 import { navigations } from '@/navigation'
 
@@ -26,6 +26,7 @@ interface Props {
 /** iOS 专辑详情头部：封面 + 专辑信息（返回靠右滑手势） */
 export default memo(({ albumInfo, componentId }: Props) => {
   const { colors, accent, spacing } = useIOSTheme()
+  const insets = useSafeAreaInsets()
   const albumPic = albumInfo.picUrl ?? albumInfo.img
   const artists: Array<{ id: string, name: string }> = albumInfo.artists?.length
     ? albumInfo.artists
@@ -42,32 +43,31 @@ export default memo(({ albumInfo, componentId }: Props) => {
   }
 
   return (
-    // 二级页里 RN SafeAreaView 拿不到安全区，用原生状态栏高度显式下移
-    <View style={{ paddingTop: getIOSStatusBarHeight() + spacing.sm, paddingBottom: spacing.sm }}>
-        <View style={{ flexDirection: 'row', paddingHorizontal: spacing.lg }}>
+    <View style={{ paddingTop: insets.top + 6, paddingBottom: 12, marginBottom: 10 }}>
+        <View style={{ flexDirection: 'row', paddingHorizontal: 20, alignItems: 'center' }}>
           <Image
             url={albumPic}
             style={{
               width: 96,
               height: 96,
-              borderRadius: 8,
+              borderRadius: 22,
               backgroundColor: colors.tertiaryFill,
             }}
           />
           <View style={{ flex: 1, marginLeft: spacing.lg, justifyContent: 'center' }}>
-          <IOSText variant="headline" numberOfLines={2}>{albumInfo.name}</IOSText>
+          <IOSText size={18} weight="700" numberOfLines={2} style={{ lineHeight: 23 }}>{albumInfo.name}</IOSText>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.xs }}>
             {
               artists.map((artist, index) => (
                 <Pressable key={artist.id || `${artist.name}_${index}`} onPress={() => { handleArtistPress(artist) }} hitSlop={4}>
-                  <IOSText variant="subheadline" color={accent}>
+                  <IOSText size={13} color={accent} numberOfLines={1}>
                     {artist.name}{index < artists.length - 1 ? ' / ' : ''}
                   </IOSText>
                 </Pressable>
               ))
             }
           </View>
-          <IOSText variant="footnote" color={colors.secondaryLabel} style={{ marginTop: spacing.xs }}>
+          <IOSText size={11} color={colors.secondaryLabel} numberOfLines={1} allowFontScaling={false} style={{ marginTop: 4 }}>
             {albumInfo.publishTime ? dateFormat(albumInfo.publishTime, 'Y.M.D') : ''}
             {albumInfo.size ? ` • ${global.i18n.t('album_song_count', { num: albumInfo.size })}` : ''}
           </IOSText>

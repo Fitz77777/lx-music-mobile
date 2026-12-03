@@ -25,6 +25,11 @@ export interface ListProps {
   onSelectAll: (isAll: boolean) => void
   /** iOS：点击行内音源标签打开换源面板（Android 忽略） */
   onToggleSource?: (musicInfo: LX.Music.MusicInfo) => void
+  showCover?: boolean
+  /** 指定要加载的列表（本地歌单详情），不传则按上次选择的列表 */
+  listId?: string
+  /** 进入页面时从列表顶部开始，不恢复上次滚动位置 */
+  startAtTop?: boolean
 }
 export interface ListType {
   setIsMultiSelectMode: (isMultiSelectMode: boolean) => void
@@ -48,7 +53,7 @@ const usePlayIndex = () => {
 }
 
 
-const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, onSelectAll, onToggleSource }, ref) => {
+const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, onSelectAll, onToggleSource, showCover = true, listId, startAtTop = false }, ref) => {
   // const t = useI18n()
   const flatListRef = useRef<FlatList>(null)
   const iosTheme = useIOSTheme()
@@ -131,7 +136,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
                 } catch {}
               }
             }
-            flatListRef.current?.scrollToOffset({ offset: position, animated: false })
+            flatListRef.current?.scrollToOffset({ offset: startAtTop ? 0 : position, animated: false })
           })
         })
       })
@@ -169,8 +174,10 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
       if (playerState.playMusicInfo.listId) {
         waitJumpListPositionRef.current = true
         updateList(playerState.playMusicInfo.listId)
-      } else void getListPrevSelectId().then(updateList)
-    } else void getListPrevSelectId().then(updateList)
+      } else if (listId) updateList(listId)
+      else void getListPrevSelectId().then(updateList)
+    } else if (listId) updateList(listId)
+    else void getListPrevSelectId().then(updateList)
 
     global.state_event.on('mylistToggled', updateList)
     global.app_event.on('myListMusicUpdate', handleChange)
@@ -181,7 +188,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
       global.app_event.off('myListMusicUpdate', handleChange)
       global.app_event.off('jumpListPosition', handleJumpPosition)
     }
-  }, [])
+  }, [listId, startAtTop])
 
   const activeIndex = usePlayIndex()
   const handlePlay = (index: number) => {
@@ -268,6 +275,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
       rowInfo={rowInfo.current}
       isShowAlbumName={isShowAlbumName}
       isShowInterval={isShowInterval}
+      showCover={showCover}
       isLast={index == currentList.length - 1}
     />
   )

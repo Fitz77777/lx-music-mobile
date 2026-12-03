@@ -10,8 +10,9 @@ import Svg, { Circle, G, Path } from 'react-native-svg'
  *   account      账号（人头 + 肩）
  *   sync-cloud   数据同步（云 + 环形双箭头）
  *   globe        网络设置（地球）
+ *   queue        播放队列（三行 + 行首圆点）
  */
-export const CUSTOM_ICON_NAMES = ['account', 'sync-cloud', 'globe'] as const
+export const CUSTOM_ICON_NAMES = ['account', 'sync-cloud', 'globe', 'queue'] as const
 export type CustomIconName = typeof CUSTOM_ICON_NAMES[number]
 
 export const hasCustomIcon = (name: string): name is CustomIconName => {
@@ -87,10 +88,17 @@ const GlobeIcon = ({ size, color, style }: Omit<Props, 'name'>) => (
   </Svg>
 )
 
+const QueueIcon = ({ size, color, style }: Omit<Props, 'name'>) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
+    <Path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke={color} {...strokeProps} />
+  </Svg>
+)
+
 const icons: Record<CustomIconName, (props: Omit<Props, 'name'>) => JSX.Element> = {
   account: AccountIcon,
   'sync-cloud': SyncCloudIcon,
   globe: GlobeIcon,
+  queue: QueueIcon,
 }
 
 /** 自绘图标；未注册的名字返回 null（由调用方回退到字体图标） */

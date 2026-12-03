@@ -10,7 +10,7 @@ import { markTimeoutExitInteraction } from '@/core/player/timeoutExit'
 import PlayModeBtn from './MoreBtn/PlayModeBtn'
 
 const PREV_NEXT_ICON_SIZE = 26
-const PLAY_ICON_SIZE = 34
+const PLAY_ICON_SIZE = 30
 const SIDE_BTN_SIZE = 44
 const PLAY_BTN_SIZE = 72
 
@@ -74,7 +74,7 @@ const QueueBtn = () => {
         })}
         onPress={() => { queueRef.current?.show() }}
       >
-        <IOSIcon name="list-order" size={24} color={colors.label} />
+        <IOSIcon name="queue" size={26} color={colors.label} />
       </Pressable>
       <PlayQueueModal ref={queueRef} />
     </>

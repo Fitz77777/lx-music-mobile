@@ -13,7 +13,6 @@ import commonState from '@/store/common/state'
 import IOSText from '@/components/ios/Text'
 import CoverArt from '@/components/ios/CoverArt'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import { useI18n } from '@/lang'
 
 /** 原型 .art-wrap 的左右内边距 */
 const ART_WRAP_HORIZONTAL = 30
@@ -36,7 +35,6 @@ export default ({ componentId, onShowLyrics }: { componentId: string, onShowLyri
   const { width: winWidth, height: winHeight } = useWindowSize()
   const statusBarHeight = useStatusbarHeight()
   const { colors } = useIOSTheme()
-  const t = useI18n()
 
   const [animated, setAnimated] = useState(!!commonState.componentIds.playDetail)
   const [pic, setPic] = useState(musicInfo.pic)
@@ -96,9 +94,6 @@ export default ({ componentId, onShowLyrics }: { componentId: string, onShowLyri
           </CoverArt>
         </Animated.View>
       </Pressable>
-      <IOSText size={13} color={colors.tertiaryLabel} style={{ marginTop: 18 }}>
-        {t('play_detail_tap_cover')}
-      </IOSText>
       {currentLine
         ? (
             <View style={{ marginTop: 40, maxWidth: 330, alignItems: 'center', paddingHorizontal: 20 }}>

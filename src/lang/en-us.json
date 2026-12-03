@@ -681,6 +681,8 @@
   "recommend_personalized": "Personalized",
   "recommend_daily_title": "Daily Mix · {count} songs",
   "recommend_daily_desc": "Picked for your taste on {name}",
+  "recommend_daily_page_title": "Daily Mix",
+  "recommend_view_list": "View songs",
   "recommend_featured_playlists": "Featured",
   "all": "All",
   "recommend_play_all": "Play all",

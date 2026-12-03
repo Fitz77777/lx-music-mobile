@@ -681,6 +681,8 @@
   "recommend_personalized": "个性化推荐",
   "recommend_daily_title": "每日推荐 · {count} 首精选",
   "recommend_daily_desc": "根据你在{name}的听歌口味智能生成每日推荐",
+  "recommend_daily_page_title": "每日推荐",
+  "recommend_view_list": "查看歌单",
   "recommend_featured_playlists": "选题歌单",
   "all": "全部",
   "recommend_play_all": "播放全部",

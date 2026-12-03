@@ -25,6 +25,8 @@
   "collect_toplist": "收藏排行榜",
   "comment": "评论",
   "play_detail_lyric_view": "流体歌词",
+  "play_detail_swap_source": "一键换源",
+  "play_detail_swap_local_tip": "本地歌曲无需换源",
   "play_detail_cover_view": "封面",
   "play_detail_add_playlist": "收藏到歌单",
   "comment_hide_text": "收起评论",

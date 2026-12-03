@@ -92,7 +92,7 @@ const LrcLine = memo(({ line, lineNum, activeLine, activeWordIndex, activeWordPr
     ] as const : [
       iosColors.secondaryLabel,
       iosColors.secondaryLabel,
-      0.6,
+      0.8,
     ] as const
   }, [activeLine, lineNum, accent, iosColors])
 

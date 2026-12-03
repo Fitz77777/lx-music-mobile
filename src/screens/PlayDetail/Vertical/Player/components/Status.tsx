@@ -5,12 +5,12 @@ import { useStatusText } from '@/store/player/hook'
 /** iOS 播放状态文字 */
 export default () => {
   const statusText = useStatusText()
-  const { colors } = useIOSTheme()
+  const { accent } = useIOSTheme()
 
   return (
     <IOSText
       variant="caption1"
-      color={colors.secondaryLabel}
+      color={accent}
       numberOfLines={1}
       align="center"
     >{statusText}</IOSText>

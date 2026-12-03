@@ -11,7 +11,7 @@ import SoundEffectPopup, { type SoundEffectPopupType } from '../../../components
 import { useSetting } from '@/store/setting/hook'
 import { isSoundEffectActive } from '@/plugins/player/soundEffect'
 
-const BUTTON_SIZE = 36
+const BUTTON_SIZE = 40
 
 /** 播放页「更多」：定时退出 / 音效 / 播放器设置，位于底部歌曲信息右侧（原型 .pc-top）。 */
 export default memo(() => {
@@ -69,7 +69,10 @@ export default memo(() => {
           borderRadius: BUTTON_SIZE / 2,
           alignItems: 'center',
           justifyContent: 'center',
-          opacity: pressed ? 0.7 : 1,
+          backgroundColor: colors.glass,
+          borderWidth: 1,
+          borderColor: colors.glassBorder,
+          opacity: pressed ? 0.75 : 1,
           transform: [{ scale: pressed ? 0.94 : 1 }],
         })}
       >

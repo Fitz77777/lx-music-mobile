@@ -14,7 +14,7 @@ import { navigations } from '@/navigation'
 import commonState from '@/store/common/state'
 import PlayMoreButton from './PlayMoreButton'
 
-const BTN = 36
+const BTN = 40
 
 /** 当前歌曲是否已在我的收藏里 */
 const useIsLove = (musicId: string | null) => {
@@ -51,6 +51,7 @@ const IconButton = ({ children, onPress, label }: {
   onPress: () => void
   label: string
 }) => {
+  const { colors } = useIOSTheme()
   return (
     <Pressable
       onPress={onPress}
@@ -63,7 +64,10 @@ const IconButton = ({ children, onPress, label }: {
         borderRadius: BTN / 2,
         alignItems: 'center',
         justifyContent: 'center',
-        opacity: pressed ? 0.7 : 1,
+        backgroundColor: colors.glass,
+        borderWidth: 1,
+        borderColor: colors.glassBorder,
+        opacity: pressed ? 0.75 : 1,
         transform: [{ scale: pressed ? 0.94 : 1 }],
       })}
     >

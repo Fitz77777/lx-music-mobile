@@ -25,6 +25,8 @@
   "collect_toplist": "Collect Top playlist",
   "comment": "Comments",
   "play_detail_lyric_view": "Lyrics",
+  "play_detail_swap_source": "Switch source",
+  "play_detail_swap_local_tip": "Local songs do not need a source switch",
   "play_detail_cover_view": "Cover",
   "play_detail_add_playlist": "Add to playlist",
   "comment_hide_text": "Fold",

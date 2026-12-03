@@ -85,7 +85,7 @@ export default memo(({
   )
 
   const rowStyle: StyleProp<ViewStyle> = [{
-    minHeight: minHeight ?? 48,
+    minHeight: minHeight ?? 52,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md - 1,
     flexDirection: 'row',
@@ -103,7 +103,7 @@ export default memo(({
       onLongPress={onLongPress}
       style={({ pressed }) => [
         rowStyle,
-        pressed ? { backgroundColor: colors.secondaryFill } : null,
+        pressed ? { backgroundColor: colors.secondaryFill, transform: [{ scale: 0.985 }] } : null,
       ]}
       android_ripple={{ color: colors.secondaryFill }}
     >

@@ -17,7 +17,7 @@ import MetadataEditModal, { type MetadataEditType, type MetadataEditProps } from
 import MusicToggleModal, { type MusicToggleModalType } from './MusicToggleModal'
 
 
-export default () => {
+export default ({ showActiveList = true, showCover = true, listId, startAtTop = false }: { showActiveList?: boolean, showCover?: boolean, listId?: string, startAtTop?: boolean } = {}) => {
   // const t = useI18n()
   const activeListRef = useRef<ActiveListType>(null)
   const listMusicSearchRef = useRef<ListMusicSearchType>(null)
@@ -130,7 +130,7 @@ export default () => {
   return (
     <View style={styles.container}>
       <View style={{ zIndex: 2 }}>
-        <ActiveList ref={activeListRef} onShowSearchBar={handleShowSearch} onScrollToTop={hancelScrollToTop} />
+        {showActiveList ? <ActiveList ref={activeListRef} onShowSearchBar={handleShowSearch} onScrollToTop={hancelScrollToTop} /> : null}
         <MultipleModeBar
           ref={multipleModeBarRef}
           onSwitchMode={hancelSwitchSelectMode}
@@ -150,6 +150,9 @@ export default () => {
           onMuiltSelectMode={hancelMultiSelect}
           onSelectAll={isAll => multipleModeBarRef.current?.setIsSelectAll(isAll)}
           onToggleSource={info => musicToggleModalRef.current?.show({ musicInfo: info, listId: listState.activeListId })}
+          showCover={showCover}
+          listId={listId}
+          startAtTop={startAtTop}
         />
         <ListMusicSearch
           ref={listMusicSearchRef}

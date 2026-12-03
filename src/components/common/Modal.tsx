@@ -2,6 +2,7 @@
 import { useImperativeHandle, forwardRef, useState, useMemo } from 'react'
 import { Modal, Platform, TouchableWithoutFeedback, View, type ModalProps as _ModalProps } from 'react-native'
 import { useStatusbarHeight } from '@/store/common/hook'
+import GlassBlur from '@/components/ios/GlassBlur'
 // import { useWindowSize } from '@/utils/hooks'
 
 // const styles = createStyle({
@@ -37,6 +38,8 @@ export interface ModalProps extends Omit<_ModalProps, 'visible'> {
    * 是否填充状态栏
    */
   statusBarPadding?: boolean
+  /** iOS 菜单等浮层打开时给背景加一层模糊 */
+  blurBackdrop?: boolean
 }
 
 
@@ -50,6 +53,7 @@ export default forwardRef<ModalType, ModalProps>(({
   bgHide = true,
   bgColor = 'rgba(0,0,0,0)',
   statusBarPadding = true,
+  blurBackdrop = false,
   children,
   ...props
 }: ModalProps, ref) => {
@@ -83,6 +87,7 @@ export default forwardRef<ModalType, ModalProps>(({
     : undefined, [])
   const content = (
     <View style={{ flex: 1, backgroundColor: bgColor, paddingTop: statusBarPadding ? statusBarHeight : 0 }}>
+      {blurBackdrop ? <GlassBlur radius={0} /> : null}
       {memoChildren}
     </View>
   )

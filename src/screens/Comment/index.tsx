@@ -14,8 +14,9 @@ import { useI18n } from '@/lang'
 import { COMPONENT_IDS } from '@/config/constant'
 import { setComponentId } from '@/core/common'
 import PageContent from '@/components/PageContent'
-import { useIOSPanBack } from '@/navigation/iosGestures'
 import playerState from '@/store/player/state'
+import CoverArt from '@/components/ios/CoverArt'
+import { getSourceColor } from '@/components/ios/sourceColor'
 
 type ActiveId = 'hot' | 'new'
 
@@ -78,6 +79,36 @@ const EmbeddedHeader = memo(({ musicInfo, onClose }: {
 })
 EmbeddedHeader.displayName = 'EmbeddedHeader'
 
+/** 评论页歌曲卡（原型 .cm-song） */
+const SongCard = memo(({ musicInfo }: { musicInfo: LX.Music.MusicInfo }) => {
+  const { colors } = useIOSTheme()
+  const source = musicInfo.source
+  const color = getSourceColor(source)
+  return (
+    <View style={{
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      marginHorizontal: 20,
+      marginTop: 8,
+      padding: 10,
+      borderRadius: 20,
+      backgroundColor: colors.secondaryFill,
+    }}>
+      <CoverArt url={musicInfo.meta?.picUrl ?? undefined} seed={musicInfo.name} size={44} radius={12} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <IOSText size={15} weight="600" numberOfLines={1}>{musicInfo.name}</IOSText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 }}>
+          <View style={{ paddingHorizontal: 4, borderRadius: 4, backgroundColor: color + '1F' }}>
+            <IOSText size={9.5} weight="700" color={color}>{(source || '').toUpperCase()}</IOSText>
+          </View>
+          <IOSText size={12} color={colors.secondaryLabel} numberOfLines={1}>{musicInfo.singer}</IOSText>
+        </View>
+      </View>
+    </View>
+  )
+})
+
 const TABS = [
   'hot',
   'new',
@@ -92,7 +123,6 @@ export default memo(({ componentId, embedded = false, onClose }: {
   embedded?: boolean
   onClose?: () => void
 }) => {
-  const panBack = useIOSPanBack(embedded ? null : componentId, 40)
   const pagerViewRef = useRef<PagerView>(null)
   const [activeId, setActiveId] = useState<ActiveId>('hot')
   const [musicInfo, setMusicInfo] = useState<LX.Music.MusicInfo | null>(getMusicInfo(playerState.playMusicInfo.musicInfo))
@@ -187,13 +217,14 @@ export default memo(({ componentId, embedded = false, onClose }: {
   }
 
   return (
-    <PageContent>
-      <View style={{ flex: 1 }} {...panBack.panHandlers}>
+    <PageContent safeArea={false}>
+      <View style={{ flex: 1 }}>
       {
         musicInfo == null
           ? null
           : <>
-            <Header musicInfo={musicInfo} />
+            <Header componentId={componentId} count={total.hot || total.new} />
+            <SongCard musicInfo={musicInfo} />
             {
               musicInfo.source == 'local'
                 ? (

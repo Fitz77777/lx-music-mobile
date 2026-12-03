@@ -105,6 +105,7 @@ export default forwardRef<LeftBarType, LeftBarProps>(({ onChangeList }, ref) => 
           anchorRef={sourceAnchorRef}
           onPress={() => { if (sourceList.length) setPopoverVisible(true) }}
           disabled={!sourceList.length}
+          open={popoverVisible}
         />
       </View>
       <BoardsList

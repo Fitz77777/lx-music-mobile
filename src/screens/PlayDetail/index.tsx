@@ -19,7 +19,7 @@ export default ({ componentId }: { componentId: string }) => {
   }, [])
 
   return (
-    <PageContent>
+    <PageContent safeArea={false}>
       <StatusBar />
       {
         isPad

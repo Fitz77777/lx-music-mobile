@@ -63,7 +63,7 @@ export default memo(({
 
   return (
     <View style={{
-      minHeight: 48,
+      minHeight: 52,
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.sm + 2,
       marginBottom,

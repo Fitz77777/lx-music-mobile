@@ -2,6 +2,7 @@ import { Children, memo } from 'react'
 import { View } from 'react-native'
 
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
+import GlassSurface from '@/components/ios/Glass'
 
 interface Props {
   /** 保留给各设置页共用（iOS 二级页不显示分组小标题） */
@@ -19,13 +20,12 @@ export default memo(({ children }: Props) => {
   const items = Children.toArray(children).filter(Boolean)
 
   return (
-    <View style={{
-      marginBottom: spacing.xl,
-      marginHorizontal: spacing.lg,
-      borderRadius: 12,
-      overflow: 'hidden',
-      backgroundColor: colors.secondaryGroupedBackground,
-    }}>
+    <GlassSurface
+      radius={26}
+      intensity="regular"
+      shadow="chip"
+      style={{ marginBottom: spacing.xl, marginHorizontal: 14 }}
+    >
       {
         items.map((child, index) => (
           <View key={index}>
@@ -42,6 +42,6 @@ export default memo(({ children }: Props) => {
           </View>
         ))
       }
-    </View>
+    </GlassSurface>
   )
 })

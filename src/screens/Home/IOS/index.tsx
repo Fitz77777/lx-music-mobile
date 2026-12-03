@@ -1,90 +1,91 @@
-import { Platform, SafeAreaView, View } from 'react-native'
+import { Animated, Platform, SafeAreaView, StyleSheet, View } from 'react-native'
 import { useState } from 'react'
-import { useI18n } from '@/lang'
-import { NAV_MENUS } from '@/config/constant'
 import { useNavActiveId, useStatusbarHeight } from '@/store/common/hook'
 import { setNavActiveId } from '@/core/common'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import { type TabBarItem } from '@/components/ios/TabBar'
-import IOSTabBar from '@/components/ios/TabBar'
 import IOSBackdrop from '@/components/ios/Backdrop'
 import IOSToast from '@/components/ios/Toast'
 import SizeView from '@/components/SizeView'
-import PlayerBar from '@/components/player/PlayerBar'
+import StatusBar from '@/components/common/StatusBar'
+import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
+import { overlayUnderlay } from '@/navigation/overlayTransition'
+import FloatingChrome from '@/components/player/FloatingChrome'
 import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 import Main from '../Vertical/Main'
 import Header from './Header'
 import type { InitState } from '@/store/common/state'
 
 /**
- * iOS 主页外壳：大标题 + 内容分页 + 浮动播放卡片 + 底部标签栏。
- * 不使用抽屉；页面内容仍复用 Vertical/Main 的懒加载分页逻辑。
- * 顶栏单独放在一个 SafeAreaView 里，内容区一直延伸到屏幕底部，
- * 迷你播放器与标签栏绝对定位覆盖在内容之上，形成沉浸式底栏。
- * 项目没有原生模糊库，底部浮层用不透明背板替代毛玻璃，
- * 避免列表内容从迷你播放器边缘和标签栏下方透出来（底部漏风）。
+ * iOS 26 主页外壳：环境渐变背景 + 大标题 + 内容分页 + 悬浮迷你播放器 + 悬浮标签栏。
+ * 页面内容复用 Vertical/Main 的懒加载分页逻辑；迷你播放器与标签栏覆盖在内容之上，
+ * 内容可以滚到玻璃层下面，让液态玻璃有可折射的内容。
  */
 export default () => {
-  const t = useI18n()
   const activeId = useNavActiveId()
   const { colors } = useIOSTheme()
-  // 搜索页不属于底部标签，打开时仍高亮「推荐」
-  const tabActiveId = activeId == 'nav_search' ? 'nav_recommend' : activeId
-  // 首页 drawBehind 状态栏，需要手动避让。
-  // Android 用 store 里的状态栏高度；iPhone 交给 RN 的 SafeAreaView（原生 safeAreaInsets），
-  // 之前用 RNN 的 constantsSync().statusBarHeight，在部分机型/启动时机上会拿到 0，
-  // 大标题就会重新顶进状态栏（iPad 由 Pad 外壳的 SafeAreaView 处理）。
   const statusBarHeight = useStatusbarHeight()
+  const insets = useSafeAreaInsets()
   // 迷你播放器 + 标签栏的实际高度（含安全区），页面内浮层需要往上抬这么多
   const [overlayHeight, setOverlayHeight] = useState(0)
-
-  const items: TabBarItem[] = NAV_MENUS.map(menu => ({
-    id: menu.id,
-    label: t(menu.id),
-    icon: menu.icon,
-  }))
+  // 设置页是推入式全屏页，隐藏底部标签栏与迷你播放器
+  const showBottomOverlay = activeId != 'nav_setting'
 
   const handleChange = (id: string) => {
     setNavActiveId(id as InitState['navActiveId'])
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.canvas }}>
+    <View style={{ flex: 1, backgroundColor: colors.stageA }}>
       <IOSBackdrop />
+      <StatusBar />
       <SizeView />
-      {
-        Platform.OS == 'ios'
-          ? (
-              <SafeAreaView style={{ backgroundColor: colors.canvas }}>
-                <Header />
-              </SafeAreaView>
-            )
-          : (
-              <View style={{ backgroundColor: colors.canvas, paddingTop: statusBarHeight }}>
-                <Header />
-              </View>
-            )
-      }
-      <View style={{ flex: 1, backgroundColor: colors.canvas }}>
-        <BottomOverlayInsetProvider value={overlayHeight}>
-          <Main />
-        </BottomOverlayInsetProvider>
-      </View>
-      <View
-        pointerEvents="box-none"
+      <Animated.View style={{
+        flex: 1,
+        overflow: 'hidden',
+        borderRadius: overlayUnderlay.interpolate({ inputRange: [0, 1], outputRange: [0, 24] }),
+        transform: [
+          { scale: overlayUnderlay.interpolate({ inputRange: [0, 1], outputRange: [1, 0.945] }) },
+          { translateX: overlayUnderlay.interpolate({ inputRange: [0, 1], outputRange: [0, -12] }) },
+        ],
+      }}>
+        {
+          Platform.OS == 'ios'
+            ? (
+                <SafeAreaView style={{ backgroundColor: 'transparent' }}>
+                  <Header />
+                </SafeAreaView>
+              )
+            : (
+                <View style={{ paddingTop: statusBarHeight }}>
+                  <Header />
+                </View>
+              )
+        }
+        <View style={{ flex: 1 }}>
+          <BottomOverlayInsetProvider value={showBottomOverlay ? overlayHeight : insets.bottom}>
+            <Main />
+          </BottomOverlayInsetProvider>
+        </View>
+        {/* 推入页打开时主页面压暗，形成景深 */}
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            ...StyleSheet.absoluteFillObject,
+            backgroundColor: '#000000',
+            opacity: overlayUnderlay.interpolate({ inputRange: [0, 1], outputRange: [0, 0.05] }),
+          }}
+        />
+      </Animated.View>
+      <FloatingChrome
+        progress={overlayUnderlay}
+        activeId={activeId}
+        onChange={handleChange}
+        showTabbar={showBottomOverlay}
+        showMini={showBottomOverlay}
+        miniIsHome
+        interactiveTabbar
         onLayout={e => { setOverlayHeight(e.nativeEvent.layout.height) }}
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-        }}
-      >
-        <PlayerBar isHome />
-        <SafeAreaView style={{ backgroundColor: colors.barBackgroundOpaque }}>
-          <IOSTabBar items={items} activeId={tabActiveId} onChange={handleChange} />
-        </SafeAreaView>
-      </View>
+      />
       <IOSToast bottomOffset={168} />
     </View>
   )

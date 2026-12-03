@@ -15,6 +15,7 @@ import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { iosPad, iosShadow } from '@/theme/ios/tokens'
 import { useIsPad } from '@/utils/hooks'
 import IOSText from './Text'
+import GlassBlur from './GlassBlur'
 
 export interface BottomSheetProps {
   visible: boolean
@@ -30,7 +31,6 @@ export interface BottomSheetProps {
   onShow?: () => void
 }
 
-const OPEN_DURATION = 280
 const CLOSE_DURATION = 200
 
 /**
@@ -47,7 +47,7 @@ export default memo(({
   dismissOnBackdrop = true,
   onShow,
 }: BottomSheetProps) => {
-  const { colors, spacing, radius } = useIOSTheme()
+  const { colors, spacing } = useIOSTheme()
   const { width: windowWidth } = useWindowDimensions()
   const isPad = useIsPad()
   const [mounted, setMounted] = useState(visible)
@@ -57,11 +57,12 @@ export default memo(({
   useEffect(() => {
     if (visible) {
       setMounted(true)
-      Animated.timing(anim, {
+      Animated.spring(anim, {
         toValue: 1,
-        duration: OPEN_DURATION,
-        easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
+        damping: 22,
+        stiffness: 260,
+        mass: 0.9,
       }).start()
     } else {
       Animated.timing(anim, {
@@ -108,6 +109,7 @@ export default memo(({
     >
       <View style={{ flex: 1 }}>
         <Animated.View style={[StyleSheet.absoluteFill, { opacity: anim }]}>
+          <GlassBlur radius={0} />
           <Pressable
             style={{ flex: 1, backgroundColor: colors.overlay }}
             onPress={dismissOnBackdrop ? onClose : undefined}
@@ -125,9 +127,9 @@ export default memo(({
               transform: scale ? [{ translateY }, { scale }] : [{ translateY }],
               alignSelf: centered ? 'center' : 'stretch',
               width: centered ? sheetWidth : undefined,
-              backgroundColor: colors.secondaryGroupedBackground,
-              borderTopLeftRadius: radius.sheet,
-              borderTopRightRadius: radius.sheet,
+              backgroundColor: colors.sheetBackground,
+              borderTopLeftRadius: 36,
+              borderTopRightRadius: 36,
               paddingTop: spacing.sm,
               paddingHorizontal: centered ? spacing.xxl : spacing.xl,
               paddingBottom: centered ? 18 : 34,

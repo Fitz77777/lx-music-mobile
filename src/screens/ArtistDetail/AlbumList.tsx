@@ -87,6 +87,7 @@ export default memo(({ componentId, albums, loading, error, hasMore, onRefresh, 
   return (
     <FlatList
       numColumns={2}
+      contentInsetAdjustmentBehavior="never"
       data={list}
       renderItem={renderItem}
       keyExtractor={item => String(item.id)}

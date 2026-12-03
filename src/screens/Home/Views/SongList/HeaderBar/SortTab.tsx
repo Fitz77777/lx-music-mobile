@@ -18,7 +18,7 @@ export default forwardRef<SortTabType, SortTabProps>(({ onSortChange }, ref) => 
   const [sortList, setSortList] = useState<SortInfo[]>([])
   const [activeId, setActiveId] = useState<SortInfo['id']>('')
   const t = useI18n()
-  const { colors, accent, spacing, radius } = useIOSTheme()
+  const { colors, accent, spacing } = useIOSTheme()
   const scrollViewRef = useRef<ScrollView>(null)
 
   useImperativeHandle(ref, () => ({
@@ -55,17 +55,19 @@ export default forwardRef<SortTabType, SortTabProps>(({ onSortChange }, ref) => 
               key={s.id}
               onPress={() => { handleSortChange(s.id) }}
               style={({ pressed }) => ({
-                paddingHorizontal: 14,
-                paddingVertical: 7,
+                paddingHorizontal: 15,
+                paddingVertical: 8,
                 marginRight: spacing.sm,
-                borderRadius: radius.pill,
-                backgroundColor: active ? accent : colors.tertiaryFill,
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: active ? 'transparent' : colors.glassBorder,
+                backgroundColor: active ? accent : colors.glass,
                 opacity: pressed ? 0.7 : 1,
               })}
             >
               <IOSText
-                variant="subheadline"
-                weight={active ? '600' : '400'}
+                size={14}
+                weight="600"
                 color={active ? colors.onAccent : colors.label}
                 numberOfLines={1}
               >{s.label}</IOSText>

@@ -22,10 +22,15 @@ export interface OnlineListProps {
   rowType?: RowInfoType
   /** 是否展示歌曲封面（歌单详情等接口无封面的列表传 false，改展示序号） */
   showCover?: boolean
+  /** 歌曲行合并进同一个圆角卡片（歌单详情） */
+  carded?: boolean
+  onScroll?: (offsetY: number) => void
   /** 歌曲菜单「搜索」：传入后显示该菜单项 */
   onSearchMusic?: (musicInfo: LX.Music.MusicInfoOnline) => void
   /** 歌曲菜单「歌曲换源」：传入后显示该菜单项 */
   onToggleSource?: (musicInfo: LX.Music.MusicInfoOnline) => void
+  /** 进入 / 退出多选模式（页面顶部的吸顶条要一起让位） */
+  onMultiSelectModeChange?: (selecting: boolean) => void
 }
 export interface OnlineListType {
   setList: (list: LX.Music.MusicInfoOnline[], isAppend?: boolean, showSource?: boolean) => void
@@ -41,8 +46,11 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
   checkHomePagerIdle = false,
   rowType,
   showCover,
+  carded,
+  onScroll,
   onSearchMusic,
   onToggleSource,
+  onMultiSelectModeChange,
 }, ref) => {
   const listRef = useRef<ListType>(null)
   const multipleModeBarRef = useRef<MultipleModeBarType>(null)
@@ -50,6 +58,7 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
   const listMusicMultiAddRef = useRef<ListAddMultiType>(null)
   const listMenuRef = useRef<ListMenuType>(null)
   const [selectedCount, setSelectedCount] = useState(0)
+  const [menuIndex, setMenuIndex] = useState(-1)
   // const loadingMaskRef = useRef<LoadingMaskType>(null)
 
   useImperativeHandle(ref, () => ({
@@ -65,10 +74,12 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
   const hancelMultiSelect = () => {
     multipleModeBarRef.current?.show()
     listRef.current?.setIsMultiSelectMode(true)
+    onMultiSelectModeChange?.(true)
   }
   const hancelExitSelect = () => {
     multipleModeBarRef.current?.exitSelectMode()
     listRef.current?.setIsMultiSelectMode(false)
+    onMultiSelectModeChange?.(false)
   }
 
   const getSelectedList = () => listRef.current?.getSelectedList() ?? []
@@ -93,6 +104,7 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
   }
 
   const showMenu = (musicInfo: LX.Music.MusicInfoOnline, index: number, position: Position) => {
+    setMenuIndex(index)
     listMenuRef.current?.show({
       musicInfo,
       index,
@@ -123,6 +135,9 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
           progressViewOffset={progressViewOffset}
           ListHeaderComponent={ListHeaderComponent}
           showCover={showCover}
+          carded={carded}
+          onScroll={onScroll}
+          menuIndex={menuIndex}
           checkHomePagerIdle={checkHomePagerIdle}
           rowType={rowType}
         />
@@ -149,6 +164,7 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
         onMusicSourceDetail={info => { void handleShowMusicSourceDetail(info.musicInfo) }}
         onRemoveCache={info => { void clearMusicUrl(info.musicInfo) }}
         onDislikeMusic={info => { void handleDislikeMusic(info.musicInfo) }}
+        onHide={() => { setMenuIndex(-1) }}
       />
       {/* <LoadingMask ref={loadingMaskRef} /> */}
     </View>

@@ -5,10 +5,10 @@ import { markTimeoutExitInteraction } from '@/core/player/timeoutExit'
 import { useDrag } from '@/utils/hooks'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 
-const BAR_HEIGHT = 4
+const BAR_HEIGHT = 6
 /** 触摸热区高度（pt） */
-const TOUCH_HEIGHT = 20
-const KNOB_SIZE = 13
+const TOUCH_HEIGHT = 22
+const KNOB_SIZE = 14
 
 const DefaultBar = memo(() => {
   const { colors } = useIOSTheme()

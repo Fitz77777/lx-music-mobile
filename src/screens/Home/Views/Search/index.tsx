@@ -11,6 +11,7 @@ import searchMusicState from '@/store/search/music/state'
 import searchSonglistState from '@/store/search/songlist/state'
 import { getSearchSetting, saveSearchSetting } from '@/utils/data'
 import { createStyle } from '@/utils/tools'
+import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import TipList, { type TipListType } from './TipList'
 import List, { type ListType } from './List'
 import { addHistoryWord } from '@/core/search/search'
@@ -25,6 +26,7 @@ interface SearchInfo {
 const ARTIST_ALBUM_SOURCES: Array<LX.OnlineSource | 'all'> = ['all', 'kw', 'wy', 'tx', 'kg', 'mg']
 
 export default () => {
+  const { colors } = useIOSTheme()
   const headerBarRef = useRef<HeaderBarType>(null)
   const searchTipListRef = useRef<TipListType>(null)
   const listRef = useRef<ListType>(null)
@@ -138,7 +140,13 @@ export default () => {
   }, [])
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, {
+      marginTop: 44,
+      borderTopLeftRadius: 40,
+      borderTopRightRadius: 40,
+      overflow: 'hidden',
+      backgroundColor: colors.sheetBackground,
+    }]}>
       <HeaderBar
         ref={headerBarRef}
         onSourceChange={handleSourceChange}

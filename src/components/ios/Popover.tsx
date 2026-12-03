@@ -33,7 +33,6 @@ export interface IOSPopoverProps {
 const MARGIN = 14
 const ANCHOR_GAP = 6
 const ARROW_SAFE_BOTTOM = 34
-const OPEN_DURATION = 160
 const CLOSE_DURATION = 120
 const ROW_HEIGHT = 38
 
@@ -116,17 +115,21 @@ export default memo(({
     }
 
     setPosition({ left, top })
-    Animated.timing(anim, {
+    // 弹簧缩放弹出；缩放围绕右上角，用 translate 补偿中心缩放造成的偏移
+    Animated.spring(anim, {
       toValue: 1,
-      duration: OPEN_DURATION,
-      easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
+      damping: 18,
+      stiffness: 260,
+      mass: 0.9,
     }).start()
   }, [anchor, anim, size, visible, windowHeight, windowWidth])
 
   if (!mounted) return null
 
-  const scale = anim.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] })
+  const scale = anim.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] })
+  const originX = anim.interpolate({ inputRange: [0, 1], outputRange: [size ? size.width * 0.05 : 0, 0] })
+  const originY = anim.interpolate({ inputRange: [0, 1], outputRange: [size ? -size.height * 0.05 : 0, 0] })
 
   return (
     <Modal
@@ -156,14 +159,14 @@ export default memo(({
             minWidth,
             maxWidth: windowWidth - MARGIN * 2,
             maxHeight: windowHeight - MARGIN * 2 - ARROW_SAFE_BOTTOM,
-            padding: 5,
-            borderRadius: radius.card,
-            backgroundColor: colors.secondaryGroupedBackground,
+            padding: 7,
+            borderRadius: 26,
+            backgroundColor: colors.menuBackground,
             borderWidth: hairline,
             borderColor: colors.rowSeparator,
             ...shadow.raised,
             opacity: anim,
-            transform: [{ scale }],
+            transform: [{ translateX: originX }, { translateY: originY }, { scale }],
           }}
         >
           <ScrollView

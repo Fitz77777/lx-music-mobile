@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
-import { View } from 'react-native'
+import { Animated, Easing, View } from 'react-native'
 import Search from '../Views/Search'
 import Recommend from '../Views/Recommend'
 import SongList from '../Views/SongList'
@@ -7,6 +7,7 @@ import Mylist from '../Views/Mylist'
 import Leaderboard from '../Views/Leaderboard'
 import Setting from '../Views/Setting'
 import commonState, { type InitState as CommonState } from '@/store/common/state'
+import { useNavActiveId } from '@/store/common/hook'
 import { createStyle } from '@/utils/tools'
 import { useBackHandler } from '@/utils/hooks/useBackHandler'
 import PagerView, { type PageScrollStateChangedNativeEvent, type PagerViewOnPageSelectedEvent } from 'react-native-pager-view'
@@ -234,6 +235,9 @@ const indexMap = [
 
 const Main = () => {
   const pagerViewRef = useRef<ComponentRef<typeof PagerView>>(null)
+  const activeId = useNavActiveId()
+  const contentAnim = useRef(new Animated.Value(1)).current
+  const firstSwitchRef = useRef(true)
   let activeIndexRef = useRef(viewMap[commonState.navActiveId])
   // 标签栏外壳不提供左右滑动切页，分页滑动固定关闭（与 iOS 一致）
   const scrollEnabled = false
@@ -292,6 +296,21 @@ const Main = () => {
     //   isScrollingRef.current = true
     // }
   }, [])
+
+  // 切 Tab 时内容轻微上浮淡入（250ms ease-out，原型 1.1）
+  useEffect(() => {
+    if (firstSwitchRef.current) {
+      firstSwitchRef.current = false
+      return
+    }
+    contentAnim.setValue(0)
+    Animated.timing(contentAnim, {
+      toValue: 1,
+      duration: 250,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start()
+  }, [activeId, contentAnim])
 
   useEffect(() => {
     const handleUpdate = (id: CommonState['navActiveId']) => {
@@ -355,7 +374,17 @@ const Main = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   ), [onPageScrollStateChanged, onPageSelected])
 
-  return component
+  return (
+    <Animated.View style={{
+      flex: 1,
+      opacity: contentAnim,
+      transform: [{
+        translateY: contentAnim.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }),
+      }],
+    }}>
+      {component}
+    </Animated.View>
+  )
 }
 
 const styles = createStyle({

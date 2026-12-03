@@ -1,11 +1,13 @@
-import { useImperativeHandle, forwardRef, useMemo, useRef, useState, type Ref } from 'react'
-import { View, Animated, TouchableHighlight } from 'react-native'
+import { useImperativeHandle, forwardRef, useEffect, useMemo, useRef, useState, type Ref } from 'react'
+import { View, Animated, Platform, TouchableHighlight } from 'react-native'
 import { useWindowSize } from '@/utils/hooks'
 
 import Modal, { type ModalType } from './Modal'
 
 import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
+import { useIOSTheme } from '@/theme/ios/useIOSTheme'
+import GlassBlur from '@/components/ios/GlassBlur'
 import Text from './Text'
 import { scaleSizeH, scaleSizeW } from '@/utils/pixelRatio'
 
@@ -75,7 +77,21 @@ const Menu = ({
   center = false,
 }: Props) => {
   const theme = useTheme()
+  const { colors } = useIOSTheme()
   const windowSize = useWindowSize()
+  const pop = useRef(new Animated.Value(0)).current
+
+  useEffect(() => {
+    Animated.spring(pop, {
+      toValue: 1,
+      useNativeDriver: true,
+      damping: 18,
+      stiffness: 260,
+      mass: 0.9,
+    }).start()
+  }, [pop])
+
+  const isIOS = Platform.OS == 'ios'
   // const fadeAnim = useRef(new Animated.Value(0)).current
   // console.log(buttonPosition)
 
@@ -124,7 +140,25 @@ const Menu = ({
   // console.log(menuStyle)
   // console.log(menuItemStyle)
   return (
-    <View style={{ ...styles.menu, ...menuStyle, backgroundColor: theme['c-content-background'] }} onStartShouldSetResponder={() => true}>
+    <Animated.View
+      style={[{
+        ...styles.menu,
+        ...menuStyle,
+        backgroundColor: isIOS ? colors.menuBackground : theme['c-content-background'],
+        borderRadius: isIOS ? 22 : undefined,
+        borderWidth: isIOS ? 1 : 0,
+        borderColor: colors.glassBorder,
+        shadowColor: '#000000',
+        shadowOpacity: isIOS ? 0.16 : 0,
+        shadowRadius: isIOS ? 24 : 0,
+        shadowOffset: { width: 0, height: 12 },
+        opacity: pop,
+        transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) }],
+        overflow: 'hidden',
+      }]}
+      onStartShouldSetResponder={() => true}
+    >
+      {isIOS ? <GlassBlur radius={22} /> : null}
       <Animated.ScrollView keyboardShouldPersistTaps={'always'}>
         {
           menus.map((menu, index) => (
@@ -160,7 +194,7 @@ const Menu = ({
           ))
         }
       </Animated.ScrollView>
-    </View>
+    </Animated.View>
   )
 }
 
@@ -200,7 +234,7 @@ const Component = <M extends Menus>({ menus, width, height, activeId, onHide, on
   }))
 
   return (
-    <Modal onHide={onHide} ref={modalRef}>
+    <Modal onHide={onHide} ref={modalRef} bgColor="rgba(0,0,0,0.16)" blurBackdrop>
       <Menu menus={menus} width={width} height={height} activeId={activeId} buttonPosition={position} menuSize={menuSize} onPress={onPress} onHide={hide} fontSize={fontSize} center={center} />
     </Modal>
   )

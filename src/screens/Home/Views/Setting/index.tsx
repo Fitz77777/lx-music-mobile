@@ -8,7 +8,6 @@ import { useIOSHomeBottomInset } from '@/theme/ios/useIOSBottomInset'
 import { IOSIcon, IOSListRow, IOSListSection } from '@/components/ios'
 import { getIOSSettingSubpageOptions } from '@/navigation/iosOptions'
 import { SETTING_SCREEN } from '@/navigation/screenNames'
-import commonState from '@/store/common/state'
 import { getIOSSettingGroups, type IOSSettingSection } from './iosSections'
 
 export type { SettingScreenIds } from './Main'
@@ -30,9 +29,7 @@ export default () => {
   const groups = useMemo(getIOSSettingGroups, [])
 
   const handlePress = (section: IOSSettingSection) => {
-    const componentId = commonState.componentIds.home
-    if (!componentId) return
-    void Navigation.push(componentId, {
+    void Navigation.showOverlay({
       component: {
         name: SETTING_SCREEN,
         passProps: { id: section.id },
@@ -57,7 +54,7 @@ export default () => {
                   title={t(section.titleKey)}
                   leading={<IconTile section={section} />}
                   accessory="chevron"
-                  minHeight={48}
+                  minHeight={52}
                   onPress={() => { handlePress(section) }}
                 />
               ))

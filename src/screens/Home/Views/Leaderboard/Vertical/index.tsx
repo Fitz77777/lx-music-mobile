@@ -3,7 +3,6 @@ import { Pressable, ScrollView, View, type View as ViewType } from 'react-native
 
 import MusicList, { type MusicListType } from '../MusicList'
 import { getLeaderboardSetting, saveLeaderboardSetting } from '@/utils/data'
-import HeaderBar, { type HeaderBarType, type HeaderBarProps } from './HeaderBar'
 import { getBoardsList } from '@/core/leaderboard'
 import { handleCollect, handlePlay } from '../listAction'
 import boardState, { type BoardItem } from '@/store/leaderboard/state'
@@ -11,11 +10,16 @@ import IOSBottomSheet from '@/components/ios/BottomSheet'
 import IOSIcon from '@/components/ios/Icon'
 import IOSSearchBar from '@/components/ios/SearchBar'
 import IOSText from '@/components/ios/Text'
+import IOSSourcePill from '@/components/ios/SourcePill'
+import IOSPopover from '@/components/ios/Popover'
+import CoverArt from '@/components/ios/CoverArt'
+import { getSourceColor } from '@/components/ios/sourceColor'
+import { useSourceListI18n } from '@/components/SourceSelector'
+import leaderboardState from '@/store/leaderboard/state'
 import ListMenu, { type ListMenuType, type Position } from '../BoardsList/ListMenu'
 import { useI18n } from '@/lang'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import { useIsCollected, useKeyboard } from '@/utils/hooks'
-import IOSButton from '@/components/ios/Button'
+import { useKeyboard } from '@/utils/hooks'
 
 interface BoardsSheetProps {
   onSelect: (id: string) => void
@@ -233,74 +237,58 @@ const BoardCell = ({ item, index, width, active, highlight, pressedBackground, o
  * 「全部榜单」通过底部面板选择（原型排行榜页）。
  */
 export default () => {
+  const t = useI18n()
+  const { accent } = useIOSTheme()
   const musicListRef = useRef<MusicListType>(null)
   const boardsSheetRef = useRef<BoardsSheetType>(null)
-  const headerBarRef = useRef<HeaderBarType>(null)
+  const sourceAnchorRef = useRef<ViewType>(null)
   const boundInfo = useRef<{ source: LX.OnlineSource, id: string | null }>({ source: 'kw', id: null })
-  const t = useI18n()
-  // 当前榜单的标题/数量：列表加载完成后同步，供「播放全部 / 收藏」使用
-  const [meta, setMeta] = useState<{ id: string, name: string, count: number, pic?: string }>({ id: '', name: '', count: 0 })
-  const collected = useIsCollected([meta.id, meta.id ? `board__${meta.id}` : undefined])
+  const [source, setSource] = useState<LX.OnlineSource>('kw')
+  const [boards, setBoards] = useState<BoardItem[]>([])
+  const [activeBoardId, setActiveBoardId] = useState('')
+  const [popoverVisible, setPopoverVisible] = useState(false)
 
-  const handleLoaded = () => {
-    const info = boardState.listDetailInfo
-    const name = info.source
-      ? boardState.boards[info.source]?.list?.find(item => item.id == info.id)?.name ?? ''
-      : ''
-    setMeta({
-      id: info.id,
-      name,
-      count: info.list.length,
-      pic: info.list[0]?.meta.picUrl ?? undefined,
-    })
-  }
-
-  const handlePlayAll = () => {
-    const info = boardState.listDetailInfo
-    if (!info.id) return
-    void handlePlay(info.id, info.list, 0)
-  }
-
-  const handleCollectBoard = () => {
-    const info = boardState.listDetailInfo
-    if (!info.id || !info.source) return
-    void handleCollect(info.id, meta.name, info.source)
-  }
+  const sourceList = useSourceListI18n(leaderboardState.sources)
+  const sourceLabel = sourceList.find(item => item.action == source)?.label ?? ''
+  const activeBoardName = boards.find(item => item.id == activeBoardId)?.name ?? ''
 
   const resolveBoardId = (list: BoardItem[], boardId: string | null) => {
     if (!list.length) return null
     return list.some(item => item.id == boardId) ? boardId : list[0].id
   }
 
-  const handleBoundChange = (source: LX.OnlineSource, id: string) => {
-    // 切换榜单时先清空，避免加载完成前误操作上一个榜单
-    setMeta({ id: '', name: '', count: 0 })
-    musicListRef.current?.loadList(source, id)
-    void saveLeaderboardSetting({
-      source,
-      boardId: id,
-    })
-  }
-
-  const syncBoardsSheet = (source: LX.OnlineSource, id: string | null) => {
-    if (!id) return
-    void getBoardsList(source).then(list => {
-      if (!list.length) return
-      requestAnimationFrame(() => {
-        boardsSheetRef.current?.setList(list, id)
-      })
+  const loadBoards = (nextSource: LX.OnlineSource, preferredId: string | null) => {
+    boundInfo.current.source = nextSource
+    void getBoardsList(nextSource).then(list => {
+      const id = resolveBoardId(list, preferredId)
+      if (!id) return
+      boundInfo.current.id = id
+      setBoards(list)
+      setActiveBoardId(id)
+      boardsSheetRef.current?.setList(list, id)
+      musicListRef.current?.loadList(nextSource, id)
+      void saveLeaderboardSetting({ source: nextSource, boardId: id })
     })
   }
 
   const selectBoard = (id: string) => {
     boundInfo.current.id = id
-    void getBoardsList(boundInfo.current.source).then(list => {
-      requestAnimationFrame(() => {
-        const bound = list.find(l => l.id == id)
-        headerBarRef.current?.setBound(boundInfo.current.source, id, bound?.name ?? 'Unknown')
-      })
-    })
-    handleBoundChange(boundInfo.current.source, id)
+    setActiveBoardId(id)
+    musicListRef.current?.loadList(boundInfo.current.source, id)
+    void saveLeaderboardSetting({ source: boundInfo.current.source, boardId: id })
+  }
+
+  const handleSourceChange = (nextSource: LX.OnlineSource) => {
+    if (nextSource == source) return
+    setSource(nextSource)
+    setBoards([])
+    setActiveBoardId('')
+    loadBoards(nextSource, null)
+  }
+
+  const onShowBound = () => {
+    boardsSheetRef.current?.setList(boards, activeBoardId)
+    boardsSheetRef.current?.show()
   }
 
   const onPlay = (id: string) => {
@@ -311,93 +299,122 @@ export default () => {
     boundInfo.current.id = id
     void handleCollect(id, name, boundInfo.current.source)
   }
-  const onShowBound = () => {
-    syncBoardsSheet(boundInfo.current.source, boundInfo.current.id)
-    boardsSheetRef.current?.show()
-  }
-  const onSourceChange: HeaderBarProps['onSourceChange'] = (source) => {
-    boundInfo.current.source = source
-    void getBoardsList(source).then(list => {
-      const id = resolveBoardId(list, null)
-      if (!id) return
-      const bound = list.find(item => item.id == id)
-      requestAnimationFrame(() => {
-        boardsSheetRef.current?.setList(list, id)
-        headerBarRef.current?.setBound(source, id, bound?.name ?? 'Unknown')
-        requestAnimationFrame(() => {
-          boundInfo.current.id = id
-          handleBoundChange(source, id)
-        })
-      })
-    })
-  }
 
   useEffect(() => {
     const handleShowBoards = () => {
-      syncBoardsSheet(boundInfo.current.source, boundInfo.current.id)
+      boardsSheetRef.current?.setList(boards, activeBoardId)
       boardsSheetRef.current?.show()
     }
-
     global.app_event.on('showLeaderboardBoards', handleShowBoards)
-
-    void getLeaderboardSetting().then(({ source, boardId }) => {
-      boundInfo.current.source = source
-      void getBoardsList(source).then(list => {
-        const resolvedId = resolveBoardId(list, boardId)
-        if (!resolvedId) return
-        boundInfo.current.id = resolvedId
-        const bound = list.find(l => l.id == resolvedId)
-        boardsSheetRef.current?.setList(list, resolvedId)
-        headerBarRef.current?.setBound(source, resolvedId, bound?.name ?? 'Unknown')
-        if (resolvedId != boardId) {
-          void saveLeaderboardSetting({
-            source,
-            boardId: resolvedId,
-          })
-        }
-        musicListRef.current?.loadList(source, resolvedId)
-      })
-    })
-
     return () => {
       global.app_event.off('showLeaderboardBoards', handleShowBoards)
     }
+  }, [boards, activeBoardId])
+
+  useEffect(() => {
+    void getLeaderboardSetting().then(({ source, boardId }) => {
+      setSource(source)
+      loadBoards(source, boardId)
+    })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  return (
-    <View style={{ flex: 1 }}>
-      <HeaderBar
-        ref={headerBarRef}
-        onShowBound={onShowBound}
-        onSelectBoard={selectBoard}
-        onSourceChange={onSourceChange}
-      />
-      {/* 竖屏没有横向布局的 Hero 卡，这里补一行榜单操作 */}
+  const sourceItems = useMemo(() => sourceList.map(item => ({
+    key: item.action,
+    label: item.label,
+    color: getSourceColor(item.action),
+    selected: item.action == source,
+  })), [sourceList, source])
+
+  const header = (
+    <View>
       <View style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 8,
-        paddingHorizontal: 16,
-        marginTop: 2,
-        marginBottom: 6,
+        paddingHorizontal: 20,
+        paddingTop: 4,
       }}>
-        <View style={{ flex: 1 }} />
-        <IOSButton
-          size="small"
-          variant="tinted"
-          title={collected ? t('car_collected') : t('collect')}
-          disabled={!meta.id}
-          onPress={handleCollectBoard}
-        />
-        <IOSButton
-          size="small"
-          variant="filled"
-          title={t('play_all')}
-          disabled={!meta.id}
-          onPress={handlePlayAll}
+        <IOSText size={34} weight="700" style={{ flex: 1, letterSpacing: -0.4 }}>{t('nav_top')}</IOSText>
+        <IOSSourcePill
+          source={source}
+          label={sourceLabel}
+          anchorRef={sourceAnchorRef}
+          onPress={() => { setPopoverVisible(true) }}
+          onLongPress={onShowBound}
+          open={popoverVisible}
+          disabled={!sourceList.length}
         />
       </View>
-      <MusicList ref={musicListRef} onLoaded={handleLoaded} />
+
+      <View style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+        paddingHorizontal: 20,
+        marginTop: 18,
+      }}>
+        {
+          boards.slice(0, 6).map((board, index) => {
+            const active = board.id == activeBoardId
+            return (
+              <Pressable
+                key={board.id}
+                onPress={() => { selectBoard(board.id) }}
+                style={({ pressed }) => ({
+                  width: '47.5%',
+                  marginBottom: 14,
+                  opacity: pressed ? 0.85 : 1,
+                  transform: [{ scale: pressed ? 0.97 : 1 }],
+                })}
+              >
+                <CoverArt seed={index} radius={22} style={{ width: '100%', height: 120 }}>
+                  <View style={{ flex: 1, padding: 16, justifyContent: 'flex-end' }}>
+                    <IOSText size={18} weight="700" numberOfLines={1} color="#1C1C1E">{board.name}</IOSText>
+                    <IOSText size={11} color="rgba(28,28,30,0.55)" numberOfLines={1} style={{ marginTop: 3 }}>
+                      {sourceLabel} · {t('leaderboard_update_daily')}
+                    </IOSText>
+                  </View>
+                  {active
+                    ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 22, borderWidth: 2, borderColor: '#FFFFFF' }} />
+                    : null}
+                </CoverArt>
+              </Pressable>
+            )
+          })
+        }
+      </View>
+
+      <View style={{
+        flexDirection: 'row',
+        alignItems: 'baseline',
+        justifyContent: 'space-between',
+        paddingHorizontal: 20,
+        marginTop: 8,
+        marginBottom: 4,
+      }}>
+        <IOSText size={20} weight="700" numberOfLines={1} style={{ flex: 1 }}>
+          {sourceLabel}{activeBoardName ? ` · ${activeBoardName}` : ''}
+        </IOSText>
+        <Pressable onPress={onShowBound} hitSlop={8}>
+          <IOSText size={14} weight="500" color={accent}>{t('leaderboard_all')} ›</IOSText>
+        </Pressable>
+      </View>
+    </View>
+  )
+
+  return (
+    <View style={{ flex: 1 }}>
+      <MusicList ref={musicListRef} ListHeaderComponent={header} />
+      <IOSPopover
+        visible={popoverVisible}
+        anchorRef={sourceAnchorRef}
+        items={sourceItems}
+        onClose={() => { setPopoverVisible(false) }}
+        onSelect={key => {
+          setPopoverVisible(false)
+          handleSourceChange(key as LX.OnlineSource)
+        }}
+      />
       <BoardsSheet
         ref={boardsSheetRef}
         onSelect={selectBoard}

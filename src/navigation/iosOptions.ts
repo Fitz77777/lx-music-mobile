@@ -10,8 +10,8 @@ import { getSelectedThemePrimary } from '@/theme/themes'
  */
 export const getIOSNavigationOptions = (theme: LX.ActiveTheme, title?: string): Options => {
   const isDark = Appearance.getColorScheme() == 'dark'
-  const colors = getIOSColors(isDark)
   const accent = resolveIOSAccent(getSelectedThemePrimary() ?? theme['c-primary'], isDark)
+  const colors = getIOSColors(isDark)
 
   return {
     topBar: {
@@ -61,9 +61,11 @@ export const getIOSNavigationOptions = (theme: LX.ActiveTheme, title?: string): 
  */
 export const getIOSSettingSubpageOptions = (): Options => {
   const isDark = Appearance.getColorScheme() == 'dark'
-  const colors = getIOSColors(isDark)
 
   return {
+    overlay: {
+      interceptTouchOutside: true,
+    },
     popGesture: false,
     topBar: {
       visible: false,
@@ -74,11 +76,11 @@ export const getIOSSettingSubpageOptions = (): Options => {
     statusBar: {
       style: isDark ? 'light' : 'dark',
       animate: true,
-      drawBehind: false,
+      drawBehind: true,
       backgroundColor: 'transparent',
     },
     layout: {
-      componentBackgroundColor: colors.groupedBackground,
+      componentBackgroundColor: 'transparent',
     },
   }
 }

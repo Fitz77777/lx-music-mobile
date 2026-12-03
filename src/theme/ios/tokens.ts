@@ -79,32 +79,61 @@ export interface IOSColors {
   imageOverlay: string
   /** 页面级深色蒙版（歌手页头部等） */
   scrim: string
+
+  // ===== iOS 26 Liquid Glass =====
+  /** 舞台底色（页面背后的环境渐变色，顶部 / 底部） */
+  stageA: string
+  stageB: string
+  /** 液态玻璃表面：普通 / 加强 / 极薄 */
+  glass: string
+  glassStrong: string
+  glassThin: string
+  /** 玻璃边缘高光与描边 */
+  glassBorder: string
+  glassHighlight: string
+  /** 菜单 / 弹出层 */
+  menuBackground: string
+  sheetBackground: string
+  /** 底部标签栏容器与选中胶囊 */
+  tabBarBackground: string
+  tabSelected: string
+  /** 悬浮迷你播放器 */
+  miniBackground: string
+  /** 强调色的柔和底 */
+  accentSoft: string
+  accentGlow: string
+  /** 封面边缘描边 */
+  coverRing: string
+  /** 通用按下蒙层 */
+  press: string
+  /** 列表 / 卡片在玻璃上的淡底 */
+  cardBackground: string
 }
 
 export const iosColorsLight: IOSColors = {
   background: '#FFFFFF',
   secondaryBackground: '#F2F2F7',
   tertiaryBackground: '#FFFFFF',
-  canvas: '#FFFFFF',
-  groupedBackground: '#FFFFFF',
-  secondaryGroupedBackground: '#FFFFFF',
+  canvas: 'rgba(242, 242, 247, 0.62)',
+  groupedBackground: 'rgba(242, 242, 247, 0.62)',
+  secondaryGroupedBackground: 'rgba(255, 255, 255, 0.58)',
   tertiaryGroupedBackground: '#F2F2F7',
-  cardPressed: '#F2F2F7',
+  cardPressed: 'rgba(60, 60, 67, 0.06)',
 
-  label: '#000000',
-  secondaryLabel: 'rgba(60, 60, 67, 0.6)',
-  tertiaryLabel: 'rgba(60, 60, 67, 0.3)',
+  label: '#0B0B0D',
+  secondaryLabel: 'rgba(60, 60, 67, 0.62)',
+  tertiaryLabel: 'rgba(60, 60, 67, 0.34)',
   quaternaryLabel: 'rgba(60, 60, 67, 0.18)',
-  placeholderText: 'rgba(60, 60, 67, 0.3)',
+  placeholderText: 'rgba(60, 60, 67, 0.32)',
 
-  separator: 'rgba(60, 60, 67, 0.29)',
+  separator: 'rgba(60, 60, 67, 0.16)',
   opaqueSeparator: '#C6C6C8',
-  rowSeparator: 'rgba(60, 60, 67, 0.12)',
+  rowSeparator: 'rgba(60, 60, 67, 0.10)',
 
-  fill: 'rgba(120, 120, 128, 0.2)',
-  secondaryFill: 'rgba(120, 120, 128, 0.16)',
-  tertiaryFill: 'rgba(118, 118, 128, 0.12)',
-  quaternaryFill: 'rgba(116, 116, 128, 0.08)',
+  fill: 'rgba(118, 118, 128, 0.14)',
+  secondaryFill: 'rgba(118, 118, 128, 0.11)',
+  tertiaryFill: 'rgba(118, 118, 128, 0.08)',
+  quaternaryFill: 'rgba(116, 116, 128, 0.05)',
 
   systemBlue: '#007AFF',
   systemGreen: '#34C759',
@@ -114,45 +143,63 @@ export const iosColorsLight: IOSColors = {
   systemPurple: '#AF52DE',
   systemGray: '#8E8E93',
 
-  switchTrackOff: '#E9E9EB',
+  switchTrackOff: 'rgba(118, 118, 128, 0.20)',
 
-  barBackgroundOpaque: '#F9F9F9',
+  barBackgroundOpaque: 'rgba(255, 255, 255, 0.52)',
 
-  overlay: 'rgba(0, 0, 0, 0.3)',
-  shadow: 'rgba(0, 0, 0, 0.12)',
+  overlay: 'rgba(20, 20, 30, 0.34)',
+  shadow: 'rgba(20, 20, 40, 0.12)',
 
-  toastBackground: 'rgba(28, 28, 30, 0.92)',
-  toastLabel: '#FFFFFF',
+  toastBackground: 'rgba(255, 255, 255, 0.82)',
+  toastLabel: '#0B0B0D',
 
   onAccent: '#FFFFFF',
   imageOverlay: 'rgba(0, 0, 0, 0.28)',
   scrim: 'rgba(0, 0, 0, 0.45)',
+
+  stageA: '#E4E6EE',
+  stageB: '#F6EFEA',
+  glass: 'rgba(255, 255, 255, 0.50)',
+  glassStrong: 'rgba(255, 255, 255, 0.74)',
+  glassThin: 'rgba(255, 255, 255, 0.30)',
+  glassBorder: 'rgba(255, 255, 255, 0.72)',
+  glassHighlight: 'rgba(255, 255, 255, 0.92)',
+  menuBackground: 'rgba(255, 255, 255, 0.82)',
+  sheetBackground: 'rgba(248, 248, 252, 0.86)',
+  tabBarBackground: 'rgba(255, 255, 255, 0.22)',
+  tabSelected: 'rgba(255, 255, 255, 0.32)',
+  miniBackground: 'rgba(255, 255, 255, 0.32)',
+  accentSoft: 'rgba(232, 53, 46, 0.12)',
+  accentGlow: 'rgba(232, 53, 46, 0.30)',
+  coverRing: 'rgba(255, 255, 255, 0.55)',
+  press: 'rgba(60, 60, 67, 0.08)',
+  cardBackground: 'rgba(255, 255, 255, 0.55)',
 }
 
 export const iosColorsDark: IOSColors = {
-  background: '#000000',
-  secondaryBackground: '#1C1C1E',
+  background: '#070709',
+  secondaryBackground: '#1C1C20',
   tertiaryBackground: '#2C2C2E',
-  canvas: '#000000',
-  groupedBackground: '#000000',
-  secondaryGroupedBackground: '#1C1C1E',
+  canvas: 'rgba(7, 7, 9, 0.58)',
+  groupedBackground: 'rgba(7, 7, 9, 0.58)',
+  secondaryGroupedBackground: 'rgba(44, 44, 52, 0.55)',
   tertiaryGroupedBackground: '#2C2C2E',
-  cardPressed: '#2C2C2E',
+  cardPressed: 'rgba(255, 255, 255, 0.07)',
 
-  label: '#FFFFFF',
-  secondaryLabel: 'rgba(235, 235, 245, 0.6)',
-  tertiaryLabel: 'rgba(235, 235, 245, 0.3)',
+  label: '#F5F5F7',
+  secondaryLabel: 'rgba(235, 235, 245, 0.62)',
+  tertiaryLabel: 'rgba(235, 235, 245, 0.34)',
   quaternaryLabel: 'rgba(235, 235, 245, 0.16)',
-  placeholderText: 'rgba(235, 235, 245, 0.3)',
+  placeholderText: 'rgba(235, 235, 245, 0.30)',
 
-  separator: 'rgba(84, 84, 88, 0.6)',
+  separator: 'rgba(255, 255, 255, 0.10)',
   opaqueSeparator: '#38383A',
-  rowSeparator: 'rgba(84, 84, 88, 0.65)',
+  rowSeparator: 'rgba(255, 255, 255, 0.075)',
 
-  fill: 'rgba(120, 120, 128, 0.36)',
-  secondaryFill: 'rgba(120, 120, 128, 0.32)',
-  tertiaryFill: 'rgba(118, 118, 128, 0.24)',
-  quaternaryFill: 'rgba(118, 118, 128, 0.18)',
+  fill: 'rgba(118, 118, 128, 0.24)',
+  secondaryFill: 'rgba(118, 118, 128, 0.20)',
+  tertiaryFill: 'rgba(118, 118, 128, 0.15)',
+  quaternaryFill: 'rgba(118, 118, 128, 0.10)',
 
   systemBlue: '#0A84FF',
   systemGreen: '#30D158',
@@ -164,17 +211,35 @@ export const iosColorsDark: IOSColors = {
 
   switchTrackOff: 'rgba(120, 120, 128, 0.32)',
 
-  barBackgroundOpaque: '#161618',
+  barBackgroundOpaque: 'rgba(30, 30, 36, 0.58)',
 
   overlay: 'rgba(0, 0, 0, 0.5)',
   shadow: 'rgba(0, 0, 0, 0.5)',
 
-  toastBackground: 'rgba(58, 58, 60, 0.94)',
-  toastLabel: '#FFFFFF',
+  toastBackground: 'rgba(48, 48, 56, 0.88)',
+  toastLabel: '#F5F5F7',
 
   onAccent: '#FFFFFF',
   imageOverlay: 'rgba(0, 0, 0, 0.28)',
   scrim: 'rgba(0, 0, 0, 0.45)',
+
+  stageA: '#060609',
+  stageB: '#17171D',
+  glass: 'rgba(44, 44, 52, 0.52)',
+  glassStrong: 'rgba(64, 64, 74, 0.72)',
+  glassThin: 'rgba(28, 28, 34, 0.40)',
+  glassBorder: 'rgba(255, 255, 255, 0.14)',
+  glassHighlight: 'rgba(255, 255, 255, 0.22)',
+  menuBackground: 'rgba(48, 48, 56, 0.88)',
+  sheetBackground: 'rgba(30, 30, 36, 0.90)',
+  tabBarBackground: 'rgba(20, 20, 26, 0.30)',
+  tabSelected: 'rgba(28, 28, 34, 0.46)',
+  miniBackground: 'rgba(28, 28, 34, 0.46)',
+  accentSoft: 'rgba(232, 53, 46, 0.20)',
+  accentGlow: 'rgba(232, 53, 46, 0.30)',
+  coverRing: 'rgba(255, 255, 255, 0.10)',
+  press: 'rgba(255, 255, 255, 0.08)',
+  cardBackground: 'rgba(44, 44, 52, 0.52)',
 }
 
 export const getIOSColors = (isDark: boolean): IOSColors => isDark ? iosColorsDark : iosColorsLight
@@ -233,26 +298,30 @@ export const iosSpacing = {
  * - sheet：Sheet / 大浮层（顶部圆角）
  */
 export const iosRadius = {
-  control: 10,
-  card: 12,
-  sheet: 20,
+  /** 小控件（分段按钮等） */
+  control: 12,
+  /** 卡片 */
+  card: 22,
+  /** 大卡片 / 每日推荐 */
+  cardLarge: 28,
+  /** 分组列表 / 面板 */
+  sheet: 26,
+  /** 底部大浮层 */
+  sheetLarge: 36,
   /** 封面类图片 */
-  cover: 8,
+  cover: 20,
   /** 胶囊 / 圆形（全高圆角） */
   pill: 999,
 } as const
 
 /**
- * 扁平化：常规元素一律不加阴影，分层靠底色、hairline 分隔线与按压反馈；
- * 只给菜单 / 弹窗这类真正临时浮层保留极轻的投影。
+ * iOS 26 液态玻璃：用极轻投影 + 边缘高光表达悬浮层次。
+ * 玻璃表面本身由 GlassSurface 组件绘制渐变描边与顶部高光。
  */
 export const iosShadow = {
-  /** 顶部导航小胶囊 / 小按钮：不加投影，用底色区分 */
-  chip: { shadowColor: '#000000', shadowOpacity: 0, shadowRadius: 0, shadowOffset: { width: 0, height: 0 } },
-  /** 悬浮卡片：迷你播放器等：不加投影，靠 hairline / 底色与内容分层 */
-  float: { shadowColor: '#000000', shadowOpacity: 0, shadowRadius: 0, shadowOffset: { width: 0, height: 0 } },
-  /** 菜单 / 弹窗等临时浮层：仅极轻投影 */
-  raised: { shadowColor: '#000000', shadowOpacity: 0.09, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } },
+  chip: { shadowColor: '#141428', shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
+  float: { shadowColor: '#141428', shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } },
+  raised: { shadowColor: '#141428', shadowOpacity: 0.16, shadowRadius: 24, shadowOffset: { width: 0, height: 12 } },
 } as const
 
 /** 1 物理像素（2x/3x 屏为 0.5pt） */
@@ -275,11 +344,13 @@ export const iosBarHeight = {
   navBar: 44,
   largeTitle: 52,
   tabBar: 54,
+  /** iOS 26 悬浮标签栏（原型 62pt） */
+  floatingTabBar: 62,
   searchBar: 36,
   segmented: 32,
   playerBar: 56,
   /** 浮动迷你播放器卡片 */
-  miniPlayer: 60,
+  miniPlayer: 54,
 } as const
 
 /**

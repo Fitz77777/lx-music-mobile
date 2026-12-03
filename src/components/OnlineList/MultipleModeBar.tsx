@@ -1,15 +1,22 @@
-import { useState, useRef, useCallback, useMemo, forwardRef, useImperativeHandle } from 'react'
-import { Animated, View, TouchableOpacity } from 'react-native'
+import { useCallback, useEffect, useMemo, useRef, useState, forwardRef, useImperativeHandle } from 'react'
+import { Animated, Pressable } from 'react-native'
 
-import Text from '@/components/common/Text'
-import { useTheme } from '@/store/theme/hook'
-import { createStyle } from '@/utils/tools'
-import { scaleSizeH } from '@/utils/pixelRatio'
-import { useBottomOverlayInset } from '@/components/common/BottomOverlayInset'
+import { useI18n } from '@/lang'
+import GlassSurface from '@/components/ios/Glass'
+import IOSText from '@/components/ios/Text'
+import IOSIcon from '@/components/ios/Icon'
+import { useIOSTheme } from '@/theme/ios/useIOSTheme'
+import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
+import { setFloatingChromeHidden } from '@/components/player/chromeVisibility'
 
 export type SelectMode = 'single' | 'range'
 
-export const MULTI_SELECT_BAR_HEIGHT = scaleSizeH(52)
+/** 底部批量操作条占用高度（条目本身 + 与屏幕底边的间距） */
+export const MULTI_SELECT_BAR_HEIGHT = 83
+
+const TOP_BAR_HEIGHT = 44
+const BATCH_HEIGHT = 62
+const BATCH_GAP = 21
 
 export interface MultipleModeBarProps {
   /** 当前已选数量（0 时操作项置灰） */
@@ -26,10 +33,21 @@ export interface MultipleModeBarType {
   exitSelectMode: () => void
 }
 
+interface BatchAction {
+  key: string
+  label: string
+  icon: string
+  danger?: boolean
+  onPress: () => void
+}
+
 /**
- * 在线列表（搜索 / 歌单 / 排行榜 / 推荐）多选时的底部操作条。
- * 只放对歌曲的操作（播放 / 稍后播放 / 添加到）+ 全选 / 取消，
- * 「单选 / 区间」这类选择模式开关对普通用户没有意义，已移除。
+ * 多选模式的两条玻璃条（对应原型 `.selbar` + `.batch`）：
+ *
+ * - 顶部吸顶胶囊：全选 / 已选 N 首 / 完成，进入多选后从上方淡入；
+ * - 底部批量胶囊：播放 / 稍后播放 / 添加到，从下方弹入并顶替迷你播放器。
+ *
+ * 进入多选时整块底部 Chrome（迷你播放器 + 标签栏）会让位，退出后恢复。
  */
 export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
   selectedCount,
@@ -39,16 +57,13 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
   onSelectAll,
   onExitSelectMode,
 }, ref) => {
+  const t = useI18n()
+  const { accent, colors } = useIOSTheme()
+  const insets = useSafeAreaInsets()
   const [visible, setVisible] = useState(false)
-  const [animatePlayed, setAnimatPlayed] = useState(true)
-  const animFade = useRef(new Animated.Value(0)).current
-  const animTranslateY = useRef(new Animated.Value(0)).current
+  const [mounted, setMounted] = useState(false)
+  const animShow = useRef(new Animated.Value(0)).current
   const [isSelectAll, setIsSelectAll] = useState(false)
-  const theme = useTheme()
-  // 首页的迷你播放器与标签栏是绝对定位浮在内容之上的，操作条要抬到它们上面才看得到；
-  // 歌单详情这类推入页面的播放条在文档流里（内容区已经让出了高度），这里必须是 0，
-  // 否则操作条会被抬到屏幕中间。所以只读外壳实测的浮层高度，不回退设计令牌。
-  const bottomInset = useBottomOverlayInset()
 
   useImperativeHandle(ref, () => ({
     show() {
@@ -63,59 +78,40 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
   }))
 
   const handleShow = useCallback(() => {
+    setMounted(true)
     setVisible(true)
-    setAnimatPlayed(false)
+    setFloatingChromeHidden(true)
+    animShow.setValue(0)
     requestAnimationFrame(() => {
-      animTranslateY.setValue(20)
-
-      Animated.parallel([
-        Animated.timing(animFade, {
-          toValue: 1,
-          duration: 200,
-          useNativeDriver: true,
-        }),
-        Animated.timing(animTranslateY, {
-          toValue: 0,
-          duration: 200,
-          useNativeDriver: true,
-        }),
-      ]).start(() => {
-        setAnimatPlayed(true)
-      })
+      Animated.spring(animShow, {
+        toValue: 1,
+        useNativeDriver: true,
+        damping: 18,
+        stiffness: 220,
+        mass: 0.9,
+      }).start()
     })
-  }, [animFade, animTranslateY])
+  }, [animShow])
 
   const handleHide = useCallback(() => {
-    setAnimatPlayed(false)
-    Animated.parallel([
-      Animated.timing(animFade, {
-        toValue: 0,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-      Animated.timing(animTranslateY, {
-        toValue: 20,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-    ]).start(finished => {
+    setVisible(false)
+    Animated.timing(animShow, {
+      toValue: 0,
+      duration: 180,
+      useNativeDriver: true,
+    }).start(finished => {
       if (!finished) return
-      setVisible(false)
-      setAnimatPlayed(true)
+      setMounted(false)
+      setFloatingChromeHidden(false)
     })
-  }, [animFade, animTranslateY])
+  }, [animShow])
 
-  const animaStyle = useMemo(() => ({
-    ...styles.container,
-    bottom: bottomInset,
-    height: MULTI_SELECT_BAR_HEIGHT,
-    backgroundColor: theme['c-content-background'],
-    borderTopColor: theme['c-border-background'],
-    opacity: animFade,
-    transform: [
-      { translateY: animTranslateY },
-    ],
-  }), [animFade, animTranslateY, theme, bottomInset])
+  // 页面被卸载（例如在多选中滑动返回）时也要把 Chrome 还回去
+  useEffect(() => {
+    return () => {
+      setFloatingChromeHidden(false)
+    }
+  }, [])
 
   const handleSelectAll = useCallback(() => {
     const selectAll = !isSelectAll
@@ -123,65 +119,143 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
     onSelectAll(selectAll)
   }, [isSelectAll, onSelectAll])
 
-  const component = useMemo(() => {
-    const disabled = !selectedCount
-    return (
-      <Animated.View style={animaStyle}>
-        <Text size={12} color={theme['c-font-label']} numberOfLines={1} style={styles.count}>
-          {selectedCount
-            ? global.i18n.t('list_select_count', { num: selectedCount })
-            : global.i18n.t('list_select_none')}
-        </Text>
-        <View style={styles.spacer} />
-        <TouchableOpacity disabled={disabled} onPress={onPlaySelected} style={[styles.btn, disabled ? styles.btnDisabled : null]}>
-          <Text size={13} color={theme['c-primary']}>{global.i18n.t('play')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity disabled={disabled} onPress={onPlayLaterSelected} style={[styles.btn, disabled ? styles.btnDisabled : null]}>
-          <Text size={13} color={theme['c-primary']}>{global.i18n.t('play_later')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity disabled={disabled} onPress={onAddSelected} style={[styles.btn, disabled ? styles.btnDisabled : null]}>
-          <Text size={13} color={theme['c-primary']}>{global.i18n.t('add_to')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={handleSelectAll} style={styles.btn}>
-          <Text size={13} color={theme['c-font']}>{global.i18n.t(isSelectAll ? 'list_select_unall' : 'list_select_all')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={onExitSelectMode} style={styles.btn}>
-          <Text size={13} color={theme['c-font']}>{global.i18n.t('list_select_cancel')}</Text>
-        </TouchableOpacity>
+  const actions = useMemo<BatchAction[]>(() => [
+    { key: 'play', label: t('play'), icon: 'play', onPress: onPlaySelected },
+    { key: 'later', label: t('play_later'), icon: 'music_time', onPress: onPlayLaterSelected },
+    { key: 'add', label: t('add_to_short'), icon: 'add-music', onPress: onAddSelected },
+  ], [t, onPlaySelected, onPlayLaterSelected, onAddSelected])
+
+  if (!mounted) return null
+
+  const disabled = !selectedCount
+  const countLabel = selectedCount
+    ? t('list_select_count', { num: selectedCount })
+    : t('list_select_none')
+
+  return (
+    <>
+      {/* 顶部吸顶胶囊：全选 / 已选数量 / 完成 */}
+      <Animated.View
+        pointerEvents={visible ? 'auto' : 'none'}
+        style={{
+          position: 'absolute',
+          left: 14,
+          right: 14,
+          top: insets.top + 6,
+          opacity: animShow,
+          transform: [
+            { translateY: animShow.interpolate({ inputRange: [0, 1], outputRange: [-10, 0] }) },
+          ],
+        }}
+      >
+        <GlassSurface
+          radius={999}
+          intensity="regular"
+          androidBlur
+          shadow="float"
+          style={{ height: TOP_BAR_HEIGHT }}
+          contentStyle={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 }}
+        >
+          <Pressable
+            onPress={handleSelectAll}
+            hitSlop={6}
+            accessibilityRole="button"
+            style={({ pressed }) => [{
+              height: 32,
+              paddingHorizontal: 10,
+              borderRadius: 999,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }, pressed ? { backgroundColor: colors.press } : null]}
+          >
+            <IOSText size={14} weight="600" color={accent} allowFontScaling={false}>
+              {t(isSelectAll ? 'list_select_unall' : 'list_select_all')}
+            </IOSText>
+          </Pressable>
+          <IOSText
+            size={13}
+            weight="600"
+            numberOfLines={1}
+            allowFontScaling={false}
+            style={{ flex: 1, textAlign: 'center' }}
+          >{countLabel}</IOSText>
+          <Pressable
+            onPress={onExitSelectMode}
+            hitSlop={6}
+            accessibilityRole="button"
+            style={({ pressed }) => [{
+              height: 32,
+              paddingHorizontal: 10,
+              borderRadius: 999,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }, pressed ? { backgroundColor: colors.press } : null]}
+          >
+            <IOSText size={14} weight="600" color={accent} allowFontScaling={false}>
+              {t('done')}
+            </IOSText>
+          </Pressable>
+        </GlassSurface>
       </Animated.View>
-    )
-  }, [animaStyle, theme, selectedCount, onPlaySelected, onPlayLaterSelected, onAddSelected, handleSelectAll, isSelectAll, onExitSelectMode])
 
-  return !visible && animatePlayed ? null : component
-})
-
-const styles = createStyle({
-  container: {
-    position: 'absolute',
-    left: 0,
-    bottom: 0,
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    gap: 4,
-    borderTopWidth: 1,
-  },
-  count: {
-    marginRight: 4,
-    // 手机宽度下「已选 133 首」这种三位数计数不能再把右边按钮挤出去
-    flexShrink: 1,
-  },
-  spacer: {
-    flex: 1,
-  },
-  btn: {
-    paddingHorizontal: 7,
-    paddingVertical: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  btnDisabled: {
-    opacity: 0.4,
-  },
+      {/* 底部批量操作胶囊：播放 / 稍后播放 / 添加到 */}
+      <Animated.View
+        pointerEvents={visible ? 'box-none' : 'none'}
+        style={{
+          position: 'absolute',
+          left: BATCH_GAP,
+          right: BATCH_GAP,
+          bottom: BATCH_GAP,
+          opacity: animShow,
+          transform: [
+            { translateY: animShow.interpolate({ inputRange: [0, 1], outputRange: [BATCH_HEIGHT + 20, 0] }) },
+            { scale: animShow.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) },
+          ],
+        }}
+      >
+        <GlassSurface
+          radius={999}
+          intensity="regular"
+          androidBlur
+          shadow="float"
+          style={{ height: BATCH_HEIGHT }}
+          contentStyle={{
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-around',
+            paddingHorizontal: 10,
+          }}
+        >
+          {actions.map(action => (
+            <Pressable
+              key={action.key}
+              disabled={disabled}
+              onPress={action.onPress}
+              accessibilityRole="button"
+              accessibilityLabel={action.label}
+              style={({ pressed }) => [{
+                width: 72,
+                height: 50,
+                borderRadius: 18,
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: disabled ? 0.38 : 1,
+              }, pressed ? { backgroundColor: colors.press } : null]}
+            >
+              <IOSIcon name={action.icon} size={21} color={action.danger ? accent : colors.label} />
+              <IOSText
+                size={10}
+                weight="600"
+                color={action.danger ? accent : colors.secondaryLabel}
+                numberOfLines={1}
+                allowFontScaling={false}
+                style={{ marginTop: 3, lineHeight: 12 }}
+              >{action.label}</IOSText>
+            </Pressable>
+          ))}
+        </GlassSurface>
+      </Animated.View>
+    </>
+  )
 })

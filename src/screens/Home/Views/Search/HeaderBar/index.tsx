@@ -4,7 +4,7 @@ import { Pressable, View, type View as ViewType } from 'react-native'
 import IOSPopover from '@/components/ios/Popover'
 import IOSSourcePill from '@/components/ios/SourcePill'
 import IOSSearchBar, { type SearchBarType } from '@/components/ios/SearchBar'
-import IOSIcon from '@/components/ios/Icon'
+import IOSText from '@/components/ios/Text'
 import { getSourceColor } from '@/components/ios/sourceColor'
 import { useSourceListI18n } from '@/components/SourceSelector'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
@@ -90,29 +90,26 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({
   }, [sourceList, source])
 
   return (
-    <View style={{ backgroundColor: colors.canvas }}>
-      <View style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: spacing.xl,
-        paddingTop: spacing.sm,
-        paddingBottom: 14,
-      }}>
+    <View style={{ backgroundColor: 'transparent' }}>
+      <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: colors.tertiaryLabel, opacity: 0.4, alignSelf: 'center', marginTop: 8, marginBottom: 10 }} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.xl, marginBottom: 14 }}>
+        <IOSText size={30} weight="700" style={{ flex: 1, letterSpacing: -0.3 }}>{t('nav_search')}</IOSText>
         <Pressable
           onPress={() => { setNavActiveId('nav_recommend') }}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={t('back')}
-          style={{
-            width: 32,
-            height: 32,
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginRight: spacing.sm,
-          }}
+          accessibilityLabel={t('cancel')}
+          style={{ paddingVertical: 6, paddingHorizontal: 4 }}
         >
-          <IOSIcon name="chevron-left" size={24} color={accent} />
+          <IOSText size={17} color={accent}>{t('cancel')}</IOSText>
         </Pressable>
+      </View>
+      <View style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: spacing.xl,
+        paddingBottom: 14,
+      }}>
         <IOSSearchBar
           ref={searchBarRef}
           value={text}
@@ -128,6 +125,7 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({
           anchorRef={sourceAnchorRef}
           onPress={handleShowSourceMenu}
           disabled={!sourceList.length}
+          open={popoverVisible}
           style={{ marginLeft: 10 }}
         />
         <IOSPopover
@@ -143,7 +141,7 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({
           }}
         />
       </View>
-      <SearchTypeSelector visible={text.trim().length > 0} />
+      <SearchTypeSelector />
     </View>
   )
 })

@@ -50,6 +50,7 @@ export default forwardRef<SourceSelectorType, SourceSelectorProps>(({ style, onS
         anchorRef={anchorRef}
         onPress={() => { if (sourceList.length) setVisible(true) }}
         disabled={!sourceList.length}
+        open={visible}
       />
       <IOSPopover
         visible={visible}

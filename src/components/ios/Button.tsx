@@ -33,7 +33,7 @@ export default memo(({
   disabled = false,
   style,
 }: IOSButtonProps) => {
-  const { colors, accent, radius, withAlpha } = useIOSTheme()
+  const { colors, accent, withAlpha } = useIOSTheme()
   const height = size == 'small' ? 34 : 44
   const isDangerTone = tone == 'destructive' && variant != 'filled' && variant != 'destructive'
 
@@ -63,12 +63,13 @@ export default memo(({
       onPress={onPress}
       style={({ pressed }) => [{
         height,
-        borderRadius: radius.control,
+        borderRadius: 999,
         paddingHorizontal: size == 'small' ? 12 : 16,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor,
-        opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
+        opacity: disabled ? 0.4 : pressed ? 0.78 : 1,
+        transform: [{ scale: pressed ? 0.96 : 1 }],
       }, style]}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>

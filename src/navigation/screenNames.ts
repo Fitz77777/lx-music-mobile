@@ -9,5 +9,6 @@ export const PACT_MODAL = 'lxm.PactModal'
 export const SYNC_MODE_MODAL = 'lxm.SyncModeModal'
 // export const SETTING_SCREEN = 'lxm.SettingScreen'
 export const SETTING_SCREEN = 'lxm.SettingScreen'
+export const LIST_DETAIL_SCREEN = 'lxm.ListDetailScreen'
 // export const TOAST_SCREEN = 'lxm.ToastScreen'
 

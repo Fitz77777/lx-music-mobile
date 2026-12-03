@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef } from 'react'
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, type ReactElement } from 'react'
 import OnlineList, { type OnlineListType, type OnlineListProps } from '@/components/OnlineList'
 import { clearListDetail, getListDetail, setListDetail, setListDetailInfo } from '@/core/leaderboard'
 import boardState from '@/store/leaderboard/state'
@@ -14,7 +14,7 @@ export interface MusicListType {
   loadList: (source: LX.OnlineSource, listId: string) => void
 }
 
-export default forwardRef<MusicListType, { onLoaded?: () => void }>(({ onLoaded }, ref) => {
+export default forwardRef<MusicListType, { onLoaded?: () => void, ListHeaderComponent?: ReactElement }>(({ onLoaded, ListHeaderComponent }, ref) => {
   const listRef = useRef<OnlineListType>(null)
   const isUnmountedRef = useRef(false)
   const loadRequestIdRef = useRef(0)
@@ -113,6 +113,7 @@ export default forwardRef<MusicListType, { onLoaded?: () => void }>(({ onLoaded 
     onPlayList={handlePlayList}
     onRefresh={handleRefresh}
     onLoadMore={handleLoadMore}
+    ListHeaderComponent={ListHeaderComponent}
     checkHomePagerIdle
     rowType='medium'
    />

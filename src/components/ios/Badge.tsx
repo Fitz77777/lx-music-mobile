@@ -46,6 +46,7 @@ export default memo(({ variant, children, style }: IOSBadgeProps) => {
         weight={variant == 'source' ? '400' : '700'}
         color={color}
         numberOfLines={1}
+        allowFontScaling={false}
         style={{ letterSpacing: 0.3 }}
       >{children}</IOSText>
     </View>

@@ -7,15 +7,16 @@ import StatusBar from '@/components/common/StatusBar'
 import { setComponentId } from '@/core/common'
 import { COMPONENT_IDS } from '@/config/constant'
 import { type ListInfoItem } from '@/store/songlist/state'
-import { useIOSPanBack } from '@/navigation/iosGestures'
-import PlayerBar from '@/components/player/PlayerBar'
 import { ListInfoContext } from './state'
+import CoverGlow from '@/components/ios/CoverGlow'
+import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
+import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 
 
 export default ({ componentId, info }: { componentId: string, info: ListInfoItem }) => {
   const musicListRef = useRef<MusicListType>(null)
   const isUnmountedRef = useRef(false)
-  const panBack = useIOSPanBack(componentId)
+  const insets = useSafeAreaInsets()
 
   useEffect(() => {
     setComponentId(COMPONENT_IDS.songlistDetail, componentId)
@@ -33,13 +34,15 @@ export default ({ componentId, info }: { componentId: string, info: ListInfoItem
 
 
   return (
-    <PageContent>
+    <PageContent safeArea={false}>
       <StatusBar />
-      <View style={{ flex: 1 }} {...panBack.panHandlers}>
-        <ListInfoContext.Provider value={info}>
-          <MusicList ref={musicListRef} componentId={componentId} />
-        </ListInfoContext.Provider>
-        <PlayerBar />
+      <View style={{ flex: 1 }}>
+        <CoverGlow uri={info.img} height={insets.top + 300} />
+        <BottomOverlayInsetProvider value={92}>
+          <ListInfoContext.Provider value={info}>
+            <MusicList ref={musicListRef} componentId={componentId} />
+          </ListInfoContext.Provider>
+        </BottomOverlayInsetProvider>
       </View>
     </PageContent>
   )

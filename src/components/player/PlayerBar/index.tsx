@@ -1,8 +1,8 @@
-import { memo, useRef } from 'react'
-import { Pressable, View } from 'react-native'
+import { memo, useContext } from 'react'
+import { Animated, Pressable, View } from 'react-native'
 import { navigations } from '@/navigation'
 import { usePlayerMusicInfo, useIsPlay } from '@/store/player/hook'
-import { playNext, togglePlay } from '@/core/player/player'
+import { playNext, playPrev, togglePlay } from '@/core/player/player'
 import { markTimeoutExitInteraction } from '@/core/player/timeoutExit'
 import commonState from '@/store/common/state'
 import playerState from '@/store/player/state'
@@ -10,34 +10,37 @@ import { LIST_IDS } from '@/config/constant'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import IOSText from '@/components/ios/Text'
 import IOSIcon from '@/components/ios/Icon'
-import Image from '@/components/common/Image'
+import GlassSurface from '@/components/ios/Glass'
+import CoverArt from '@/components/ios/CoverArt'
 import { formatMusicName } from '@/utils/tools'
 import { useSettingValue } from '@/store/setting/hook'
 import { useKeyboard } from '@/utils/hooks'
-import PlayQueueModal, { type PlayQueueModalType } from '@/components/player/PlayQueueModal'
+import { OverlayProgressContext } from '@/navigation/overlayTransition'
 
-const BTN_SIZE = 32
-const PIC_SIZE = 44
-const CARD_HEIGHT = 60
+const PIC_SIZE = 34
+const CARD_HEIGHT = 54
 
 /**
- * iOS 迷你播放器：浮动圆角卡片（原型 .mini-player）。
- * 左右 16pt、圆角 16、封面 44，右侧三个按钮（播放/暂停、下一首、播放列表）。
+ * iOS 26 浮动迷你播放器（原型 .mini）：
+ * 左右 21pt、高 54pt、全圆角液态玻璃，封面 + 歌名/歌手 + 上一曲/播放/下一曲。
+ * 点击封面或信息区进入全屏播放页；长按跳转到当前播放列表位置。
  */
 export default memo(({ isHome = false }: { isHome?: boolean }) => {
-  const { colors, spacing, hairline, radius, shadow } = useIOSTheme()
+  const { colors } = useIOSTheme()
   const musicInfo = usePlayerMusicInfo()
   const isPlay = useIsPlay()
   const autoHidePlayBar = useSettingValue('common.autoHidePlayBar')
   const downloadFileName = useSettingValue('download.fileName')
   const { keyboardShown } = useKeyboard()
-  const queueRef = useRef<PlayQueueModalType>(null)
+  const overlayProgress = useContext(OverlayProgressContext)
 
   const title = musicInfo.id
     ? musicInfo.singer
       ? formatMusicName(downloadFileName, musicInfo.name, musicInfo.singer)
       : musicInfo.name
     : ''
+
+  const subtitle = musicInfo.singer ?? ''
 
   const openDetail = () => {
     if (!musicInfo.id) return
@@ -54,71 +57,77 @@ export default memo(({ isHome = false }: { isHome?: boolean }) => {
   if (autoHidePlayBar && keyboardShown) return null
 
   return (
-    <View
+    <Animated.View
       pointerEvents="box-none"
-      style={{
-        paddingHorizontal: spacing.lg,
-        paddingTop: spacing.xs,
-        paddingBottom: spacing.sm,
-        backgroundColor: 'transparent',
-      }}
+      style={[
+        { paddingHorizontal: 21, paddingBottom: 10 },
+        overlayProgress
+          ? {
+              opacity: overlayProgress.interpolate({ inputRange: [0.8, 1], outputRange: [0, 1], extrapolate: 'clamp' }),
+              transform: [{ translateY: overlayProgress.interpolate({ inputRange: [0.8, 1], outputRange: [12, 0], extrapolate: 'clamp' }) }],
+            }
+          : null,
+      ]}
     >
-      <View style={{
-        height: CARD_HEIGHT,
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingLeft: spacing.md,
-        paddingRight: spacing.sm,
-        borderRadius: radius.card,
-        backgroundColor: colors.secondaryGroupedBackground,
-        borderWidth: hairline,
-        borderColor: colors.rowSeparator,
-        ...shadow.float,
-      }}>
+      <GlassSurface
+        radius={999}
+        intensity="regular"
+        fill={colors.miniBackground}
+        androidBlur
+        shadow="float"
+        style={{ height: CARD_HEIGHT, elevation: 6 }}
+        contentStyle={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 10, paddingRight: 6 }}
+      >
         <Pressable
           onPress={openDetail}
           onLongPress={handleLongPress}
-          style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', minWidth: 0 }}
         >
-          <Image
-            url={musicInfo.pic}
-            style={{
-              width: PIC_SIZE,
-              height: PIC_SIZE,
-              borderRadius: 8,
-              backgroundColor: colors.tertiaryFill,
-            }}
+          <CoverArt
+            url={musicInfo.pic ?? undefined}
+            seed={musicInfo.name ?? title}
+            size={PIC_SIZE}
+            radius={10}
           />
-          <View style={{ flex: 1, marginLeft: spacing.md, justifyContent: 'center' }}>
-            <IOSText variant="subheadline" weight="500" numberOfLines={1}>{title}</IOSText>
-            <IOSText variant="footnote" color={colors.secondaryLabel} numberOfLines={1} style={{ marginTop: 2 }}>
-              {musicInfo.singer ?? ''}
-            </IOSText>
+          <View style={{ flex: 1, minWidth: 0, marginLeft: 10, justifyContent: 'center' }}>
+            <IOSText size={13.5} weight="600" numberOfLines={1}>{title}</IOSText>
+            <IOSText
+              size={11}
+              color={colors.secondaryLabel}
+              numberOfLines={1}
+              style={{ marginTop: 2 }}
+            >{subtitle}</IOSText>
           </View>
         </Pressable>
         <Pressable
-          onPress={() => { markTimeoutExitInteraction(); togglePlay() }}
-          hitSlop={6}
-          style={{ width: BTN_SIZE, height: BTN_SIZE, alignItems: 'center', justifyContent: 'center', marginLeft: spacing.md }}
+          onPress={() => { markTimeoutExitInteraction(); void playPrev() }}
+          hitSlop={4}
+          style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }}
         >
-          <IOSIcon name={isPlay ? 'pause' : 'play'} size={26} color={colors.label} />
+          <IOSIcon name="prevMusic" size={18} color={colors.label} />
+        </Pressable>
+        <Pressable
+          onPress={() => { markTimeoutExitInteraction(); togglePlay() }}
+          hitSlop={4}
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: 17,
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginHorizontal: 2,
+          }}
+        >
+          <IOSIcon name={isPlay ? 'pause' : 'play'} size={18} color={colors.label} />
         </Pressable>
         <Pressable
           onPress={() => { markTimeoutExitInteraction(); void playNext() }}
-          hitSlop={6}
-          style={{ width: BTN_SIZE, height: BTN_SIZE, alignItems: 'center', justifyContent: 'center', marginLeft: 10 }}
+          hitSlop={4}
+          style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' }}
         >
-          <IOSIcon name="nextMusic" size={24} color={colors.label} />
+          <IOSIcon name="nextMusic" size={18} color={colors.label} />
         </Pressable>
-        <Pressable
-          onPress={() => { queueRef.current?.show() }}
-          hitSlop={6}
-          style={{ width: BTN_SIZE, height: BTN_SIZE, alignItems: 'center', justifyContent: 'center', marginLeft: 10 }}
-        >
-          <IOSIcon name="list-order" size={24} color={colors.label} />
-        </Pressable>
-      </View>
-      <PlayQueueModal ref={queueRef} />
-    </View>
+      </GlassSurface>
+    </Animated.View>
   )
 })

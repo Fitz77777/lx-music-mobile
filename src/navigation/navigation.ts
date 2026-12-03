@@ -9,15 +9,45 @@ import {
   ARTIST_DETAIL_SCREEN,
   ALBUM_DETAIL_SCREEN,
   COMMENT_SCREEN,
+  LIST_DETAIL_SCREEN,
   // SETTING_SCREEN,
 } from './screenNames'
 
 import themeState from '@/store/theme/state'
-import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 import { getStatusBarStyle } from './utils'
 import { getIOSColors } from '@/theme/ios/tokens'
-import { windowSizeTools } from '@/utils/windowSizeTools'
 import { type ListInfoItem } from '@/store/songlist/state'
+
+/** 推入页原生底色：iOS 用舞台渐变起点，避免状态栏/回弹区露出白底或主题色 */
+const getPageBackground = () => {
+  if (Platform.OS == 'ios') return getIOSColors(Appearance.getColorScheme() == 'dark').stageA
+  return themeState.theme['c-content-background']
+}
+
+/** 全屏推入页统一用 overlay，交给 JS 做转场与手势 */
+const getOverlayOptions = (): Options => ({
+  overlay: { interceptTouchOutside: true },
+  statusBar: {
+    drawBehind: true,
+    visible: true,
+    style: getStatusBarStyle(themeState.theme.isDark),
+    backgroundColor: 'transparent',
+  },
+  layout: {
+    componentBackgroundColor: 'transparent',
+  },
+})
+
+const showOverlayScreen = (name: string, passProps?: Record<string, any>) => {
+  void Navigation.showOverlay({
+    component: {
+      name,
+      passProps,
+      options: getOverlayOptions(),
+    },
+  })
+}
+
 
 // const store = getStore()
 // const getTheme = () => getter('common', 'theme')(store.getState())
@@ -81,9 +111,7 @@ export async function pushHomeScreen() {
               },
               layout: {
                 // iOS 页面底色是分组灰，组件背景保持同色，避免底部安全区/回弹时露出 LX 主题底色
-                componentBackgroundColor: Platform.OS == 'ios'
-                  ? getIOSColors(theme.isDark).groupedBackground
-                  : theme['c-content-background'],
+                componentBackgroundColor: getPageBackground(),
               },
             },
           },
@@ -92,227 +120,14 @@ export async function pushHomeScreen() {
     },
   })
 }
-export function pushPlayDetailScreen(componentId: string, skipAnimation = false) {
-  /*
-    Navigation.setDefaultOptions({
-      topBar: {
-        background: {
-          color: '#039893',
-        },
-        title: {
-          color: 'white',
-        },
-        backButton: {
-          title: '', // Remove previous screen name from back button
-          color: 'white',
-        },
-        buttonColor: 'white',
-      },
-      statusBar: {
-        style: 'light',
-      },
-      layout: {
-        orientation: ['portrait'],
-      },
-      bottomTabs: {
-        titleDisplayMode: 'alwaysShow',
-      },
-      bottomTab: {
-        textColor: 'gray',
-        selectedTextColor: 'black',
-        iconColor: 'gray',
-        selectedIconColor: 'black',
-      },
-    })
-  */
-  requestAnimationFrame(() => {
-    const theme = themeState.theme
-    // iOS 播放页使用系统语义色背景与状态栏，强调色仍由 LX 主题提供
-    const isIOS = Platform.OS == 'ios'
-    const iosIsDark = Appearance.getColorScheme() == 'dark'
-    const contentBackgroundColor = isIOS ? getIOSColors(iosIsDark).groupedBackground : theme['c-content-background']
-
-    void Navigation.push(componentId, {
-      component: {
-        name: PLAY_DETAIL_SCREEN,
-        options: {
-          // 播放页用下拉手势收起，不用系统边缘返回手势
-          popGesture: false,
-          topBar: {
-            visible: false,
-            height: 0,
-            drawBehind: false,
-          },
-          statusBar: {
-            drawBehind: true,
-            visible: true,
-            style: isIOS ? (iosIsDark ? 'light' : 'dark') : getStatusBarStyle(theme.isDark),
-            backgroundColor: 'transparent',
-          },
-          navigationBar: {
-            // visible: false,
-            backgroundColor: contentBackgroundColor,
-          },
-          layout: {
-            componentBackgroundColor: contentBackgroundColor,
-          },
-          animations: {
-            push: skipAnimation ? {} : {
-              sharedElementTransitions: [
-                {
-                  fromId: NAV_SHEAR_NATIVE_IDS.playDetail_pic,
-                  toId: NAV_SHEAR_NATIVE_IDS.playDetail_pic,
-                  interpolation: { type: 'spring' },
-                },
-              ],
-              elementTransitions: [
-                {
-                  id: NAV_SHEAR_NATIVE_IDS.playDetail_header,
-                  alpha: {
-                    from: 0, // We don't declare 'to' value as that is the element's current alpha value, here we're essentially animating from 0 to 1
-                    duration: 300,
-                  },
-                  translationY: {
-                    from: -32, // Animate translationY from 16dp to 0dp
-                    duration: 300,
-                  },
-                },
-                {
-                  id: NAV_SHEAR_NATIVE_IDS.playDetail_player,
-                  alpha: {
-                    from: 0, // We don't declare 'to' value as that is the element's current alpha value, here we're essentially animating from 0 to 1
-                    duration: 300,
-                  },
-                  translationY: {
-                    from: 32, // Animate translationY from 16dp to 0dp
-                    duration: 300,
-                  },
-                },
-              ],
-              // content: {
-              //   translationX: {
-              //     from: windowSizeTools.getSize().width,
-              //     to: 0,
-              //     duration: 300,
-              //   },
-              // },
-            },
-            pop: {
-              content: {
-                translationY: {
-                  from: 0,
-                  to: windowSizeTools.getSize().height,
-                  duration: 300,
-                },
-              },
-            },
-          },
-        },
-      },
-    })
-  })
+export function pushPlayDetailScreen(_componentId: string, _skipAnimation = false) {
+  requestAnimationFrame(() => { showOverlayScreen(PLAY_DETAIL_SCREEN) })
 }
-export function pushSonglistDetailScreen(componentId: string, info: ListInfoItem) {
-  const theme = themeState.theme
 
-  requestAnimationFrame(() => {
-    void Navigation.push(componentId, {
-      component: {
-        name: SONGLIST_DETAIL_SCREEN,
-        passProps: {
-          info,
-        },
-        options: {
-          // 二级页不显示返回按钮，统一用页面内的右滑手势返回
-          popGesture: false,
-          topBar: {
-            visible: false,
-            height: 0,
-            drawBehind: false,
-          },
-          statusBar: {
-            drawBehind: true,
-            visible: true,
-            style: getStatusBarStyle(theme.isDark),
-            backgroundColor: 'transparent',
-          },
-          navigationBar: {
-            // visible: false,
-            backgroundColor: theme['c-content-background'],
-          },
-          layout: {
-            componentBackgroundColor: theme['c-content-background'],
-          },
-          animations: {
-            push: {
-              sharedElementTransitions: [
-                {
-                  fromId: `${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_from_${info.id}`,
-                  toId: `${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_to_${info.id}`,
-                  interpolation: { type: 'spring' },
-                },
-              ],
-              elementTransitions: [
-                {
-                  id: NAV_SHEAR_NATIVE_IDS.songlistDetail_title,
-                  alpha: {
-                    from: 0, // We don't declare 'to' value as that is the element's current alpha value, here we're essentially animating from 0 to 1
-                    duration: 300,
-                  },
-                  translationX: {
-                    from: 16, // Animate translationX from 16dp to 0dp
-                    duration: 300,
-                  },
-                },
-              ],
-              // content: {
-              //   scaleX: {
-              //     from: 1.2,
-              //     to: 1,
-              //     duration: 200,
-              //   },
-              //   scaleY: {
-              //     from: 1.2,
-              //     to: 1,
-              //     duration: 200,
-              //   },
-              //   alpha: {
-              //     from: 0,
-              //     to: 1,
-              //     duration: 200,
-              //   },
-              // },
-            },
-            pop: {
-              // 返回不再使用封面共享元素：列表可能已滚动，封面从详情飞回原格子的
-              // 长距离弹簧动画观感很差，改用系统默认的返回转场
-              elementTransitions: [
-                {
-                  id: NAV_SHEAR_NATIVE_IDS.songlistDetail_title,
-                  alpha: {
-                    to: 0, // We don't declare 'to' value as that is the element's current alpha value, here we're essentially animating from 0 to 1
-                    duration: 300,
-                  },
-                  translationX: {
-                    to: 16, // Animate translationX from 16dp to 0dp
-                    duration: 300,
-                  },
-                },
-              ],
-              // content: {
-              //   alpha: {
-              //     from: 1,
-              //     to: 0,
-              //     duration: 200,
-              //   },
-              // },
-            },
-          },
-        },
-      },
-    })
-  })
+export function pushSonglistDetailScreen(_componentId: string, info: ListInfoItem) {
+  requestAnimationFrame(() => { showOverlayScreen(SONGLIST_DETAIL_SCREEN, { info }) })
 }
+
 export interface ArtistInfoPassProps {
   id: string
   name: string
@@ -329,159 +144,20 @@ export interface AlbumInfoPassProps {
   source?: string
 }
 
-const pushDetailOptions = (): Options => {
-  const theme = themeState.theme
-  return {
-    // 二级页不显示返回按钮，统一用页面内的右滑手势返回
-    popGesture: false,
-    topBar: {
-      visible: false,
-      height: 0,
-      drawBehind: false,
-    },
-    statusBar: {
-      drawBehind: true,
-      visible: true,
-      style: getStatusBarStyle(theme.isDark),
-      backgroundColor: 'transparent',
-    },
-    navigationBar: {
-      // visible: false,
-      backgroundColor: theme['c-content-background'],
-    },
-    layout: {
-      componentBackgroundColor: theme['c-content-background'],
-    },
-    animations: {
-      push: {
-        content: {
-          translationX: {
-            from: windowSizeTools.getSize().width,
-            to: 0,
-            duration: 300,
-          },
-        },
-      },
-      pop: {
-        content: {
-          translationX: {
-            from: 0,
-            to: windowSizeTools.getSize().width,
-            duration: 300,
-          },
-        },
-      },
-    },
-  }
+export function pushArtistDetailScreen(_componentId: string, artistInfo: ArtistInfoPassProps) {
+  requestAnimationFrame(() => { showOverlayScreen(ARTIST_DETAIL_SCREEN, { artistInfo }) })
 }
 
-export function pushArtistDetailScreen(componentId: string, artistInfo: ArtistInfoPassProps) {
-  requestAnimationFrame(() => {
-    void Navigation.push(componentId, {
-      component: {
-        name: ARTIST_DETAIL_SCREEN,
-        passProps: { artistInfo },
-        options: pushDetailOptions(),
-      },
-    })
-  })
+export function pushAlbumDetailScreen(_componentId: string, albumInfo: AlbumInfoPassProps) {
+  requestAnimationFrame(() => { showOverlayScreen(ALBUM_DETAIL_SCREEN, { albumInfo }) })
 }
 
-export function pushAlbumDetailScreen(componentId: string, albumInfo: AlbumInfoPassProps) {
-  requestAnimationFrame(() => {
-    void Navigation.push(componentId, {
-      component: {
-        name: ALBUM_DETAIL_SCREEN,
-        passProps: { albumInfo },
-        options: pushDetailOptions(),
-      },
-    })
-  })
+export function pushListDetailScreen(_componentId: string, listId: string, title: string) {
+  requestAnimationFrame(() => { showOverlayScreen(LIST_DETAIL_SCREEN, { listId, title }) })
 }
 
-export function pushCommentScreen(componentId: string) {
-  /*
-    Navigation.setDefaultOptions({
-      topBar: {
-        background: {
-          color: '#039893',
-        },
-        title: {
-          color: 'white',
-        },
-        backButton: {
-          title: '', // Remove previous screen name from back button
-          color: 'white',
-        },
-        buttonColor: 'white',
-      },
-      statusBar: {
-        style: 'light',
-      },
-      layout: {
-        orientation: ['portrait'],
-      },
-      bottomTabs: {
-        titleDisplayMode: 'alwaysShow',
-      },
-      bottomTab: {
-        textColor: 'gray',
-        selectedTextColor: 'black',
-        iconColor: 'gray',
-        selectedIconColor: 'black',
-      },
-    })
-  */
-  requestAnimationFrame(() => {
-    const theme = themeState.theme
-
-    void Navigation.push(componentId, {
-      component: {
-        name: COMMENT_SCREEN,
-        options: {
-          popGesture: false,
-          topBar: {
-            visible: false,
-            height: 0,
-            drawBehind: false,
-          },
-          statusBar: {
-            drawBehind: true,
-            visible: true,
-            style: getStatusBarStyle(theme.isDark),
-            backgroundColor: 'transparent',
-          },
-          navigationBar: {
-            // visible: false,
-            backgroundColor: theme['c-content-background'],
-          },
-          layout: {
-            componentBackgroundColor: theme['c-content-background'],
-          },
-          animations: {
-            push: {
-              content: {
-                translationX: {
-                  from: windowSizeTools.getSize().width,
-                  to: 0,
-                  duration: 300,
-                },
-              },
-            },
-            pop: {
-              content: {
-                translationX: {
-                  from: 0,
-                  to: windowSizeTools.getSize().width,
-                  duration: 300,
-                },
-              },
-            },
-          },
-        },
-      },
-    })
-  })
+export function pushCommentScreen(_componentId: string) {
+  requestAnimationFrame(() => { showOverlayScreen(COMMENT_SCREEN) })
 }
 
 // export function pushSettingScreen(componentId: string) {

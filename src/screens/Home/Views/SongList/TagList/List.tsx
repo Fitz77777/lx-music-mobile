@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useRef, forwardRef, useImperativeHandle } from 'react'
-import { View, ScrollView } from 'react-native'
+import { Pressable, View, ScrollView } from 'react-native'
 
 import TagGroup, { type TagGroupProps } from './TagGroup'
 import IOSSearchBar from '@/components/ios/SearchBar'
@@ -92,6 +92,19 @@ export default forwardRef<ListType, ListProps>(({ onTagChange }, ref) => {
               />
             ))
           }
+          <Pressable
+            onPress={() => { global.app_event.showSonglistOpenList() }}
+            style={({ pressed }) => ({
+              marginTop: 22,
+              alignSelf: 'center',
+              paddingHorizontal: 16,
+              paddingVertical: 8,
+              borderRadius: 999,
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <IOSText size={14} color={colors.secondaryLabel}>{t('songlist_open_playlist')}</IOSText>
+          </Pressable>
           {
             list.length == 1
               ? (

@@ -162,7 +162,8 @@ export default forwardRef<MusicListType, MusicListProps>(({ componentId }, ref) 
       >
         <GlassSurface
           radius={999}
-          intensity="strong"
+          intensity="regular"
+          androidBlur
           shadow="float"
           style={{ height: 44, marginHorizontal: 14 }}
           contentStyle={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 8, paddingRight: 7 }}

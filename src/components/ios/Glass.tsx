@@ -20,6 +20,10 @@ export interface GlassSurfaceProps extends ViewProps {
   highlight?: boolean
   /** 投影档位 */
   shadow?: 'none' | 'chip' | 'float' | 'raised'
+  /** 覆盖底色（迷你播放器等需要更透的玻璃） */
+  fill?: string
+  /** Android 上是否启用原生模糊（默认关闭，只给悬浮层用） */
+  androidBlur?: boolean
 }
 
 /**
@@ -37,15 +41,17 @@ export default memo(({
   border = true,
   highlight = true,
   shadow = 'float',
+  fill: fillOverride,
+  androidBlur = false,
   ...props
 }: GlassSurfaceProps) => {
   const { colors, shadow: shadows } = useIOSTheme()
   const id = useId().replace(/:/g, '')
-  const fill = intensity == 'strong'
+  const fill = fillOverride ?? (intensity == 'strong'
     ? colors.glassStrong
     : intensity == 'thin'
       ? colors.glassThin
-      : colors.glass
+      : colors.glass)
   const shadowStyle = shadow == 'none' ? null : shadows[shadow]
 
   return (
@@ -54,9 +60,10 @@ export default memo(({
         flex: 1,
         borderRadius: radius,
         overflow: 'hidden',
-        backgroundColor: fill,
+        // Android 的模糊层会连父级底色一起糊进去，这时候底色改由模糊层上方的 tint 提供
+        backgroundColor: androidBlur ? 'transparent' : fill,
       }}>
-        <GlassBlur radius={radius} />
+        <GlassBlur radius={radius} android={androidBlur} tint={androidBlur ? fill : undefined} />
         {contentStyle ? <View style={contentStyle}>{children}</View> : children}
         {highlight
           ? (

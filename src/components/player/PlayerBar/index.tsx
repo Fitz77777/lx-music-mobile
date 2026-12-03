@@ -72,8 +72,10 @@ export default memo(({ isHome = false }: { isHome?: boolean }) => {
       <GlassSurface
         radius={999}
         intensity="regular"
+        fill={colors.miniBackground}
+        androidBlur
         shadow="float"
-        style={{ height: CARD_HEIGHT }}
+        style={{ height: CARD_HEIGHT, elevation: 6 }}
         contentStyle={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 10, paddingRight: 6 }}
       >
         <Pressable

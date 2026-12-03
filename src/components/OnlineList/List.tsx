@@ -277,7 +277,9 @@ const List = forwardRef<ListType, ListProps>(({
       keyboardShouldPersistTaps="handled"
       onScroll={onScroll ? e => { onScroll(e.nativeEvent.contentOffset.y) } : undefined}
       scrollEventThrottle={16}
-      contentContainerStyle={checkHomePagerIdle ? { paddingBottom: bottomInset } : undefined}
+      contentContainerStyle={checkHomePagerIdle
+        ? { paddingBottom: bottomInset }
+        : (carded ? { paddingTop: 4 } : undefined)}
     />
   )
 })

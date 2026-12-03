@@ -169,11 +169,11 @@ export default forwardRef<MusicListType, MusicListProps>(({ componentId }, ref) 
           intensity="regular"
           androidBlur
           shadow="float"
-          style={{ height: 44, marginHorizontal: 14 }}
-          contentStyle={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 8, paddingRight: 7 }}
+          style={{ height: 50, marginHorizontal: 14 }}
+          contentStyle={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 6 }}
         >
-          <CoverArt url={info.img} seed={info.id || info.name} size={30} radius={9} />
-          <IOSText size={14} weight="600" numberOfLines={1} allowFontScaling={false} style={{ flex: 1, marginLeft: 9 }}>
+          <CoverArt url={info.img} seed={info.id || info.name} size={38} radius={12} />
+          <IOSText size={15} weight="600" numberOfLines={1} allowFontScaling={false} style={{ flex: 1, marginLeft: 10 }}>
             {info.name}
           </IOSText>
           <Pressable
@@ -181,9 +181,9 @@ export default forwardRef<MusicListType, MusicListProps>(({ componentId }, ref) 
             hitSlop={6}
             accessibilityRole="button"
             style={({ pressed }) => ({
-              width: 30,
-              height: 30,
-              borderRadius: 15,
+              width: 38,
+              height: 38,
+              borderRadius: 19,
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: accent,
@@ -191,7 +191,7 @@ export default forwardRef<MusicListType, MusicListProps>(({ componentId }, ref) 
               transform: [{ scale: pressed ? 0.94 : 1 }],
             })}
           >
-            <IOSIcon name="play" size={13} color="#FFFFFF" />
+            <IOSIcon name="play" size={16} color="#FFFFFF" />
           </Pressable>
         </GlassSurface>
       </Animated.View>

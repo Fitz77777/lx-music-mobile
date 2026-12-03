@@ -446,10 +446,4 @@ export const relativeLuminance = (color: string): number | null => {
  * 把 LX 主题主色转成 iOS 强调色。
  * 主色过亮（浅色模式）或过暗（深色模式）时对比度不足，回退系统蓝。
  */
-export const resolveIOSAccent = (primary: string, isDark: boolean): string => {
-  const colors = getIOSColors(isDark)
-  const luminance = relativeLuminance(primary)
-  if (luminance == null) return colors.systemBlue
-  if (isDark ? luminance < 0.16 : luminance > 0.82) return colors.systemBlue
-  return primary
-}
+

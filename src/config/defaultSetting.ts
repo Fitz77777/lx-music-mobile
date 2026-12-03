@@ -6,7 +6,6 @@ const isIOS = Platform.OS == 'ios'
 
 const defaultSetting: LX.AppSetting = {
   version: '2.2',
-  'common.isAutoTheme': false,
   'common.langId': null,
   'common.apiSource': '',
   'common.sourceNameType': 'alias',
@@ -106,20 +105,11 @@ const defaultSetting: LX.AppSetting = {
 
   'sync.enable': false,
 
-  // 'theme.id': 'blue_plus',
-  'theme.id': 'red',
-  'theme.lightId': 'green',
-  'theme.darkId': 'black',
-  'theme.hideBgDark': false,
-  'theme.dynamicBg': false,
-  'theme.fontShadow': false,
+  // 外观：跟随系统 / 浅色 / 深色
+  'theme.mode': 'system',
+  // 强调色 id（见 src/theme/accents.ts）
+  'theme.accent': 'red',
 }
 
-
-// 使用新年皮肤
-if (new Date().getMonth() < 2) {
-  defaultSetting['theme.id'] = 'happy_new_year'
-  defaultSetting['desktopLyric.style.lyricPlayedColor'] = 'rgba(255, 18, 34, 1)'
-}
 
 export default defaultSetting

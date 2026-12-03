@@ -33,7 +33,6 @@ Gotchas:
 
 ## Codegen
 
-* `npm run build:theme` regenerates the theme index after editing theme configs in `src/theme/themes/createThemes.js` (see the header comment in that file).
 
 ## Dependencies
 

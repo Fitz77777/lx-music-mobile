@@ -16,7 +16,6 @@ import { setNavActiveId } from '@/core/common'
 const hideKeys = [
   'list.isShowAlbumName',
   'list.isShowInterval',
-  'theme.fontShadow',
 ] as Readonly<Array<keyof LX.AppSetting>>
 
 const RecommendPage = () => {

@@ -9,7 +9,6 @@ import settingState from '@/store/setting/state'
 // import musicSdk from '@/utils/musicSdk'
 
 const fontSizeKey = storageDataPrefix.fontSize
-const themeKey = storageDataPrefix.theme
 const playInfoStorageKey = storageDataPrefix.playInfo
 const userListKey = storageDataPrefix.userList
 const viewPrevStateKey = storageDataPrefix.viewPrevState
@@ -65,11 +64,6 @@ const saveViewPrevStateThrottle = throttle((state) => {
 export const getFontSize = async() => (await getData<number>(fontSizeKey) ?? 1)
 export const saveFontSize = async(size: number) => {
   await saveData(fontSizeKey, size)
-}
-
-export const getUserTheme = async() => (await getData<LX.Theme[]>(themeKey) ?? [])
-export const saveUserTheme = async(themes: LX.Theme[]) => {
-  await saveData(themeKey, themes)
 }
 
 

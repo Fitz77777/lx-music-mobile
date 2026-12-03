@@ -8,7 +8,6 @@ export interface InitState {
   navActiveId: NAV_ID_Type
   lastNavActiveId: NAV_ID_Type
   sourceNames: Record<LX.OnlineSource | 'all', string>
-  bgPic: string | null
 }
 
 const initData = {}
@@ -21,7 +20,6 @@ const state: InitState = {
   navActiveId: 'nav_recommend',
   lastNavActiveId: 'nav_recommend',
   sourceNames: initData as InitState['sourceNames'],
-  bgPic: null,
 }
 
 

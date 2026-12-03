@@ -125,6 +125,7 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({
           anchorRef={sourceAnchorRef}
           onPress={handleShowSourceMenu}
           disabled={!sourceList.length}
+          open={popoverVisible}
           style={{ marginLeft: 10 }}
         />
         <IOSPopover

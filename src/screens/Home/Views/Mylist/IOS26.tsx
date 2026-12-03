@@ -75,6 +75,7 @@ const MineListRow = ({ list, count, onPress, onMore }: {
         marginHorizontal: 4,
         borderRadius: 20,
         backgroundColor: pressed ? colors.press : 'transparent',
+        transform: [{ scale: pressed ? 0.985 : 1 }],
       })}
     >
       <CoverArt seed={list.name} size={44} radius={13}>
@@ -108,7 +109,7 @@ const MineCard = ({ icon, title, count, onPress }: {
 }) => {
   const { colors } = useIOSTheme()
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.75 : 1 })}>
+    <Pressable onPress={onPress} style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
       <GlassSurface radius={26} intensity="regular" shadow="chip" contentStyle={{ padding: 18, minHeight: 112, justifyContent: 'space-between' }}>
         <View>{icon}</View>
         <View>

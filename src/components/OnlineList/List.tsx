@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, forwardRef, useImperativeHandle } from 'react'
-import { FlatList, type FlatListProps, RefreshControl, View } from 'react-native'
+import { FlatList, type FlatListProps, RefreshControl, Vibration, View } from 'react-native'
 
 // import { useMusicList } from '@/store/list/hook'
 import ListItem, { ITEM_HEIGHT } from './ListItem'
@@ -37,6 +37,9 @@ export interface ListProps {
   showCover?: boolean
   /** 歌曲行合并进同一个圆角卡片（歌单详情） */
   carded?: boolean
+  onScroll?: (offsetY: number) => void
+  /** 当前打开菜单的行，用于原位高亮 */
+  menuIndex?: number
 }
 export interface ListType {
   setList: (list: LX.Music.MusicInfoOnline[], isAppend: boolean, showSource: boolean) => void
@@ -64,6 +67,8 @@ const List = forwardRef<ListType, ListProps>(({
   rowType,
   showCover,
   carded = false,
+  onScroll,
+  menuIndex = -1,
 }, ref) => {
   // const t = useI18n()
   const theme = useTheme()
@@ -176,6 +181,7 @@ const List = forwardRef<ListType, ListProps>(({
 
   const handleLongPress = (item: LX.Music.MusicInfoOnline, index: number) => {
     if (isMultiSelectModeRef.current) return
+    try { Vibration.vibrate(10) } catch {}
     prevSelectIndexRef.current = index
     handleUpdateSelectedList([item])
     onMuiltSelectMode()
@@ -203,6 +209,8 @@ const List = forwardRef<ListType, ListProps>(({
       isFirst={index == 0}
       isLast={index == currentList.length - 1}
       carded={carded}
+      multiSelect={visibleMultiSelect}
+      isMenuTarget={index == menuIndex}
     />
   )
   const getkey: FlatListType['keyExtractor'] = item => item.id
@@ -266,6 +274,8 @@ const List = forwardRef<ListType, ListProps>(({
       // 键盘弹出时点击列表行：第一次点击收起键盘，第二次才触发行的 onPress，
       // 无法直接播放/跳转；这里用 handled 让点击直接生效，键盘由滚动/收起逻辑处理
       keyboardShouldPersistTaps="handled"
+      onScroll={onScroll ? e => { onScroll(e.nativeEvent.contentOffset.y) } : undefined}
+      scrollEventThrottle={16}
       contentContainerStyle={checkHomePagerIdle ? { paddingBottom: bottomInset } : undefined}
     />
   )

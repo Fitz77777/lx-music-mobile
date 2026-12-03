@@ -103,7 +103,7 @@ export default memo(({
       onLongPress={onLongPress}
       style={({ pressed }) => [
         rowStyle,
-        pressed ? { backgroundColor: colors.secondaryFill } : null,
+        pressed ? { backgroundColor: colors.secondaryFill, transform: [{ scale: 0.985 }] } : null,
       ]}
       android_ripple={{ color: colors.secondaryFill }}
     >

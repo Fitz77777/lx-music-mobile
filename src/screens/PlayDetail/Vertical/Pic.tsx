@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Animated, Pressable, View } from 'react-native'
 
-import { usePlayerMusicInfo } from '@/store/player/hook'
+import { useIsPlay, usePlayerMusicInfo } from '@/store/player/hook'
 import { useWindowSize } from '@/utils/hooks'
 import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 import { useNavigationComponentDidAppear } from '@/navigation'
@@ -27,6 +27,8 @@ const ART_RADIUS = 34
  */
 export default ({ componentId, onShowLyrics }: { componentId: string, onShowLyrics?: () => void }) => {
   const musicInfo = usePlayerMusicInfo()
+  const isPlay = useIsPlay()
+  const coverScale = useRef(new Animated.Value(1)).current
   const { width: winWidth, height: winHeight } = useWindowSize()
   const statusBarHeight = useStatusbarHeight()
   const panDismiss = useIOSDismissPan(componentId)
@@ -43,6 +45,17 @@ export default ({ componentId, onShowLyrics }: { componentId: string, onShowLyri
     setAnimated(true)
   })
 
+  // 暂停时封面弹簧微缩到 0.88（原型 5.2）
+  useEffect(() => {
+    Animated.spring(coverScale, {
+      toValue: isPlay ? 1 : 0.88,
+      useNativeDriver: true,
+      damping: 18,
+      stiffness: 220,
+      mass: 0.9,
+    }).start()
+  }, [isPlay, coverScale])
+
   const size = useMemo(() => {
     return Math.min(
       winWidth - ART_WRAP_HORIZONTAL * 2,
@@ -55,15 +68,16 @@ export default ({ componentId, onShowLyrics }: { componentId: string, onShowLyri
     <View style={{ flexGrow: 1, flexShrink: 1, justifyContent: 'center', alignItems: 'center' }} {...panDismiss.panHandlers}>
       <Pressable
         onPress={onShowLyrics}
-        style={({ pressed }) => ({ opacity: pressed ? 0.88 : 1 })}
+        style={({ pressed }) => ({ opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}
       >
-        <View style={{
+        <Animated.View style={{
           borderRadius: ART_RADIUS,
           backgroundColor: 'transparent',
           shadowColor: '#000000',
           shadowOffset: { width: 0, height: animated ? 12 : 0 },
           shadowOpacity: animated ? 0.18 : 0,
           shadowRadius: animated ? 24 : 0,
+          transform: [{ scale: coverScale }],
         }}>
           <CoverArt
             url={pic ?? undefined}
@@ -77,7 +91,7 @@ export default ({ componentId, onShowLyrics }: { componentId: string, onShowLyri
               style={{ position: 'absolute', left: 0, top: 0, width: size, height: size, opacity: 0 }}
             />
           </CoverArt>
-        </View>
+        </Animated.View>
       </Pressable>
       <IOSText size={12} color={colors.tertiaryLabel} style={{ marginTop: 18 }}>
         {t('play_detail_tap_cover')}

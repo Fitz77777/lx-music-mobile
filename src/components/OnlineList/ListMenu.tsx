@@ -25,6 +25,7 @@ export interface ListMenuProps {
   onMusicSourceDetail: (selectInfo: SelectInfo) => void
   onRemoveCache: (selectInfo: SelectInfo) => void
   onDislikeMusic: (selectInfo: SelectInfo) => void
+  onHide?: () => void
 }
 export interface ListMenuType {
   show: (selectInfo: SelectInfo, position: Position) => void
@@ -120,7 +121,7 @@ export default forwardRef<ListMenuType, ListMenuProps>((props: ListMenuProps, re
 
   return (
     visible
-      ? <Menu ref={menuRef} menus={menus} onPress={handleMenuPress} onHide={() => { setVisible(false) }} />
+      ? <Menu ref={menuRef} menus={menus} onPress={handleMenuPress} onHide={() => { setVisible(false); props.onHide?.() }} />
       : null
   )
 })

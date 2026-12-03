@@ -70,16 +70,23 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
   const [barHeight, setBarHeight] = useState(62)
   const index = Math.max(0, items.findIndex(item => item.id == activeId))
   const slide = useRef(new Animated.Value(index)).current
+  const pulse = useRef(new Animated.Value(1)).current
 
   useEffect(() => {
-    Animated.spring(slide, {
-      toValue: index,
-      useNativeDriver: true,
-      damping: 18,
-      stiffness: 220,
-      mass: 0.9,
-    }).start()
-  }, [index, slide])
+    Animated.parallel([
+      Animated.spring(slide, {
+        toValue: index,
+        useNativeDriver: true,
+        damping: 18,
+        stiffness: 220,
+        mass: 0.9,
+      }),
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 0.92, duration: 110, useNativeDriver: true }),
+        Animated.spring(pulse, { toValue: 1, useNativeDriver: true, damping: 16, stiffness: 260, mass: 0.8 }),
+      ]),
+    ]).start()
+  }, [index, slide, pulse])
 
   const itemWidth = barWidth > 0 ? (barWidth - 8) / items.length : 0
 
@@ -121,7 +128,7 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
                     inputRange: [0, 1],
                     outputRange: [0, itemWidth],
                   }),
-                }],
+                }, { scale: pulse }],
               }}
             />
           )
@@ -139,14 +146,15 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
                 if (active) return
                 onChange(item.id)
               }}
-              style={{
+              style={({ pressed }) => ({
                 flex: 1,
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 3,
                 height: '100%',
                 borderRadius: 999,
-              }}
+                transform: [{ scale: pressed ? 0.94 : 1 }],
+              })}
             >
               <TabIcon name={item.icon} color={color} size={24} />
               <IOSText

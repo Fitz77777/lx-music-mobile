@@ -68,7 +68,8 @@ export default memo(({
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor,
-        opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
+        opacity: disabled ? 0.4 : pressed ? 0.78 : 1,
+        transform: [{ scale: pressed ? 0.96 : 1 }],
       }, style]}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>

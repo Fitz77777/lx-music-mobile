@@ -159,6 +159,13 @@ export function pushPlayDetailScreen(componentId: string, skipAnimation = false)
           },
           animations: {
             push: skipAnimation ? {} : {
+              content: {
+                translationY: {
+                  from: windowSizeTools.getSize().height,
+                  to: 0,
+                  duration: 340,
+                },
+              },
               sharedElementTransitions: [
                 {
                   fromId: NAV_SHEAR_NATIVE_IDS.playDetail_pic,

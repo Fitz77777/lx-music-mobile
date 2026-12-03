@@ -1,14 +1,12 @@
 import { forwardRef, memo, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
-import { Animated, ImageBackground, ScrollView, Text, View } from 'react-native'
+import { Animated, ImageBackground, LayoutAnimation, Platform, Pressable, Text, UIManager, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
 import Image from '@/components/common/Image'
-import IOSBottomSheet from '@/components/ios/BottomSheet'
 import IOSIcon from '@/components/ios/Icon'
 import IOSText from '@/components/ios/Text'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
-import { useI18n } from '@/lang'
 import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 import { useNavigationComponentDidAppear } from '@/navigation'
 import { useListInfo } from './state'
@@ -163,12 +161,20 @@ export interface DetailInfo {
 export default forwardRef<HeaderType, HeaderProps>(({ componentId }, ref) => {
   const { colors, accent, spacing, typography } = useIOSTheme()
   const insets = useSafeAreaInsets()
-  const t = useI18n()
   const info = useListInfo()
   const [detailInfo, setDetailInfo] = useState<DetailInfo>({ name: '', desc: '', playCount: '', imgUrl: info.img })
-  const [descVisible, setDescVisible] = useState(false)
+  const [descExpanded, setDescExpanded] = useState(false)
 
-  // 简介：固定最多 4 行，超出时把省略号「…」内联在截断处（强调色、可点击看全文）
+  useEffect(() => {
+    if (Platform.OS == 'android') UIManager.setLayoutAnimationEnabledExperimental?.(true)
+  }, [])
+
+  const toggleDesc = () => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut)
+    setDescExpanded(v => !v)
+  }
+
+  // 简介：固定最多 2 行，超出时把省略号「…」内联在截断处（点击原地展开）
   const descWidthRef = useRef(0)
   const [descWidth, setDescWidth] = useState(0)
   const descLayout = useMemo(
@@ -213,12 +219,13 @@ export default forwardRef<HeaderType, HeaderProps>(({ componentId }, ref) => {
         <View style={{ flexDirection: 'row', paddingHorizontal: 20, alignItems: 'center' }}>
           <Pic componentId={componentId} playCount={detailInfo.playCount} imgUrl={detailInfo.imgUrl} />
           <View
-            style={{ flex: 1, marginLeft: spacing.lg, height: TEXT_COLUMN_H, overflow: 'hidden' }}
+            style={{ flex: 1, marginLeft: spacing.lg, height: descExpanded ? undefined : TEXT_COLUMN_H, overflow: 'hidden' }}
             nativeID={NAV_SHEAR_NATIVE_IDS.songlistDetail_title}
           >
             <IOSText size={18} weight="700" numberOfLines={2} style={{ letterSpacing: -0.2 }}>{detailInfo.name}</IOSText>
-            <View
-              style={{ height: DESC_MAX_H, marginTop: spacing.xs, overflow: 'hidden' }}
+            <Pressable
+              onPress={toggleDesc}
+              style={{ height: descExpanded ? undefined : DESC_MAX_H, marginTop: spacing.xs, overflow: 'hidden' }}
               onLayout={e => {
                 const w = e.nativeEvent.layout.width
                 if (Math.abs(w - descWidthRef.current) > 0.5) {
@@ -230,30 +237,19 @@ export default forwardRef<HeaderType, HeaderProps>(({ componentId }, ref) => {
               <IOSText
                 variant="footnote"
                 color={colors.secondaryLabel}
-                numberOfLines={MAX_DESC_LINES}
+                numberOfLines={descExpanded ? undefined : MAX_DESC_LINES}
               >
-                {descLayout.text}
+                {descExpanded ? cleanDesc(detailInfo.desc) : descLayout.text}
                 {
-                  descLayout.truncated
-                    ? (
-                        // 省略号内联在截断处，带链接样式可点击查看全文
-                        <Text onPress={() => { setDescVisible(true) }} style={{ color: accent }}>…</Text>
-                      )
+                  !descExpanded && descLayout.truncated
+                    ? <Text style={{ color: accent }}>…</Text>
                     : null
                 }
               </IOSText>
-            </View>
+            </Pressable>
           </View>
         </View>
         <ActionBar />
-        <IOSBottomSheet visible={descVisible} onClose={() => { setDescVisible(false) }} title={detailInfo.name || t('songlist_desc')}>
-          <ScrollView
-            style={{ maxHeight: 320 }}
-            showsVerticalScrollIndicator={false}
-          >
-            <IOSText variant="subheadline" color={colors.secondaryLabel}>{cleanDesc(detailInfo.desc)}</IOSText>
-          </ScrollView>
-        </IOSBottomSheet>
     </View>
   )
 })

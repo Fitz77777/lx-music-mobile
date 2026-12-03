@@ -104,7 +104,7 @@ const LrcLine = memo(({ line, lineNum, activeLine, activeWordIndex, activeWordPr
   // textBreakStrategy="simple" 用于解决某些设备上字体被截断的问题
   // https://stackoverflow.com/a/72822360
   return (
-    <View style={styles.line} onLayout={handleLayout}>
+    <View style={[styles.line, activeLine == lineNum ? { transform: [{ scale: 1.02 }] } : null]} onLayout={handleLayout}>
       {
         lineNum == activeLine && line.words?.length
           ? (

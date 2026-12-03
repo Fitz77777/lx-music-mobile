@@ -1,5 +1,5 @@
 import { memo, useState, useRef, useMemo, useEffect } from 'react'
-import { Pressable, View, AppState } from 'react-native'
+import { Animated, Easing, Pressable, View, AppState } from 'react-native'
 
 import Header from './components/Header'
 // import Aside from './components/Aside'
@@ -36,6 +36,19 @@ export default memo(({ componentId }: { componentId: string }) => {
   // const theme = useTheme()
   const [pageIndex, setPageIndex] = useState(0)
   const musicInfo = usePlayerMusicInfo()
+  const stage = useRef(new Animated.Value(1)).current
+
+  // 封面 / 歌词切换：当前舞台缩放淡出，切换后放大淡入（原型 5.3）
+  const switchView = (target: number) => {
+    Animated.parallel([
+      Animated.timing(stage, { toValue: 0.4, duration: 140, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+    ]).start(() => {
+      pagerViewRef.current?.setPage(target)
+      Animated.parallel([
+        Animated.spring(stage, { toValue: 1, useNativeDriver: true, damping: 18, stiffness: 220, mass: 0.9 }),
+      ]).start()
+    })
+  }
   const showLyricRef = useRef(false)
   const pagerViewRef = useRef<PagerView>(null)
 
@@ -81,6 +94,11 @@ export default memo(({ componentId }: { componentId: string }) => {
       <PlayBackground />
       <Header />
       <View style={styles.container}>
+        <Animated.View style={{
+          flex: 1,
+          opacity: stage.interpolate({ inputRange: [0.4, 1], outputRange: [0.25, 1], extrapolate: 'clamp' }),
+          transform: [{ scale: stage.interpolate({ inputRange: [0.4, 1], outputRange: [0.94, 1], extrapolate: 'clamp' }) }],
+        }}>
         <PagerView
           ref={pagerViewRef}
           onPageSelected={onPageSelected}
@@ -88,7 +106,7 @@ export default memo(({ componentId }: { componentId: string }) => {
           style={styles.pagerView}
         >
           <View collapsable={false}>
-            <Pic componentId={componentId} onShowLyrics={() => { pagerViewRef.current?.setPage(1) }} />
+            <Pic componentId={componentId} onShowLyrics={() => { switchView(1) }} />
           </View>
           <View collapsable={false}>
             <LyricPage activeIndex={pageIndex} />
@@ -107,7 +125,7 @@ export default memo(({ componentId }: { componentId: string }) => {
                     pointerEvents="box-none"
                   >
                     <Pressable
-                      onPress={() => { pagerViewRef.current?.setPage(0) }}
+                      onPress={() => { switchView(0) }}
                       style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}
                     >
                       <CoverArt url={musicInfo.pic ?? undefined} seed={musicInfo.name} size={44} radius={12} />
@@ -123,6 +141,7 @@ export default memo(({ componentId }: { componentId: string }) => {
               : null}
           </View>
         </PagerView>
+        </Animated.View>
         {/* <View style={styles.pageIndicator} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_pageIndicator}>
           <View style={{ ...styles.pageIndicatorItem, backgroundColor: pageIndex == 0 ? theme['c-primary-light-100-alpha-700'] : theme['c-primary-alpha-900'] }}></View>
           <View style={{ ...styles.pageIndicatorItem, backgroundColor: pageIndex == 1 ? theme['c-primary-light-100-alpha-700'] : theme['c-primary-alpha-900'] }}></View>

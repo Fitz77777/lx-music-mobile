@@ -1,11 +1,12 @@
 import { memo, useRef } from 'react'
-import { View, TouchableOpacity } from 'react-native'
+import { Pressable, View, TouchableOpacity } from 'react-native'
 
 import { Icon } from '@/components/common/Icon'
 import Image from '@/components/common/Image'
 import useMusicPic from '@/utils/hooks/useMusicPic'
 import IOSBadge from '@/components/ios/Badge'
 import IOSText from '@/components/ios/Text'
+import CheckMark from '@/components/ios/CheckMark'
 import { useI18n } from '@/lang'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import type { RowInfo } from '@/utils/tools'
@@ -58,6 +59,8 @@ export default memo(({
   isFirst = false,
   isLast = false,
   carded = false,
+  multiSelect = false,
+  isMenuTarget = false,
 }: {
   item: LX.Music.MusicInfoOnline
   index: number
@@ -76,6 +79,10 @@ export default memo(({
   isLast?: boolean
   /** 行合并进一个圆角大卡片（歌单详情） */
   carded?: boolean
+  /** 多选模式：序号换成圆形复选框 */
+  multiSelect?: boolean
+  /** 打开歌曲菜单时原位高亮 */
+  isMenuTarget?: boolean
 }) => {
   const { colors, accent, spacing, hairline, withAlpha, radius } = useIOSTheme()
 
@@ -105,40 +112,69 @@ export default memo(({
       alignItems: 'center',
       backgroundColor: isSelected
         ? withAlpha(accent, 0.12)
-        : carded ? colors.cardBackground : 'transparent',
+        : isMenuTarget ? withAlpha(accent, 0.14) : carded ? colors.cardBackground : 'transparent',
+      zIndex: isMenuTarget ? 5 : 0,
+      transform: isMenuTarget ? [{ scale: 1.012 }] : [{ scale: 1 }],
+      shadowColor: isMenuTarget ? accent : 'transparent',
+      shadowOpacity: isMenuTarget ? 0.18 : 0,
+      shadowRadius: isMenuTarget ? 10 : 0,
+      shadowOffset: { width: 0, height: 4 },
       borderTopLeftRadius: carded && isFirst ? 18 : 0,
       borderTopRightRadius: carded && isFirst ? 18 : 0,
       borderBottomLeftRadius: carded && isLast ? 18 : 0,
       borderBottomRightRadius: carded && isLast ? 18 : 0,
     }}>
-      <TouchableOpacity
-        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: ROW_PADDING, paddingRight: ROW_PADDING }}
-        activeOpacity={0.6}
+      <Pressable
+        style={({ pressed }) => [{
+          flex: 1,
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingLeft: ROW_PADDING,
+          paddingRight: ROW_PADDING,
+        }, pressed ? { transform: [{ scale: 0.97 }] } : null]}
+        delayLongPress={420}
         onPress={() => { onPress(item, index) }}
         onLongPress={() => { onLongPress(item, index) }}
       >
         {
-          showCover
+          multiSelect
             ? (
-                <Image
-                  url={picUrl}
-                  style={{
-                    width: PIC_SIZE,
-                    height: PIC_SIZE,
+                <View style={{ width: INDEX_WIDTH, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{
+                    width: 20,
+                    height: 20,
                     borderRadius: 10,
-                    backgroundColor: colors.tertiaryFill,
-                  }}
-                />
+                    borderWidth: 1.5,
+                    borderColor: isSelected ? accent : colors.tertiaryLabel,
+                    backgroundColor: isSelected ? accent : 'transparent',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}>
+                    {isSelected ? <CheckMark size={11} color="#FFFFFF" thickness={2.6} /> : null}
+                  </View>
+                </View>
               )
-            : (
-                <IOSText
-                  size={12}
-                  color={active ? accent : colors.tertiaryLabel}
-                  numberOfLines={1}
-                  allowFontScaling={false}
-                  style={{ width: INDEX_WIDTH, textAlign: 'center', lineHeight: 16 }}
-                >{index + 1}</IOSText>
-              )
+            : showCover
+              ? (
+                  <Image
+                    url={picUrl}
+                    style={{
+                      width: PIC_SIZE,
+                      height: PIC_SIZE,
+                      borderRadius: 10,
+                      backgroundColor: colors.tertiaryFill,
+                    }}
+                  />
+                )
+              : (
+                  <IOSText
+                    size={12}
+                    color={active ? accent : colors.tertiaryLabel}
+                    numberOfLines={1}
+                    allowFontScaling={false}
+                    style={{ width: INDEX_WIDTH, textAlign: 'center', lineHeight: 16 }}
+                  >{index + 1}</IOSText>
+                )
         }
         <View style={{ flex: 1, marginLeft: showCover ? spacing.md : INDEX_GAP, justifyContent: 'center' }}>
           <IOSText
@@ -173,7 +209,7 @@ export default memo(({
               )
             : null
         }
-      </TouchableOpacity>
+      </Pressable>
       <TouchableOpacity
         onPress={handleShowMenu}
         ref={moreButtonRef}
@@ -211,6 +247,8 @@ export default memo(({
     prevProps.isFirst === nextProps.isFirst &&
     prevProps.isLast === nextProps.isLast &&
     prevProps.carded === nextProps.carded &&
+    prevProps.multiSelect === nextProps.multiSelect &&
+    prevProps.isMenuTarget === nextProps.isMenuTarget &&
     nextProps.selectedList.includes(nextProps.item) == prevProps.selectedList.includes(prevProps.item)
   )
 })

@@ -255,6 +255,7 @@ export default memo(() => {
           label={sourceName}
           anchorRef={sourceAnchorRef}
           onPress={() => { setSourceMenuVisible(true) }}
+          open={sourceMenuVisible}
         />
       </View>
 

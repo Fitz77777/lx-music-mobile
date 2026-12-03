@@ -139,6 +139,7 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onShowBound, onSourc
         onPress={handleShowSourceMenu}
         onLongPress={onShowBound}
         disabled={!sourceList.length}
+        open={popoverVisible}
       />
       <IOSPopover
         visible={popoverVisible}

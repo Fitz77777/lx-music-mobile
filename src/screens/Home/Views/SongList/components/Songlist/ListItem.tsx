@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { View, TouchableOpacity } from 'react-native'
+import { Pressable, View } from 'react-native'
 
 import { type ListInfoItem } from '@/store/songlist/state'
 import IOSIcon from '@/components/ios/Icon'
@@ -44,7 +44,7 @@ export default memo(({ item, index, width, showSource, onPress }: {
 
   return (
     <View style={{ width, marginBottom: 18 }}>
-      <TouchableOpacity activeOpacity={0.72} onPress={handlePress}>
+      <Pressable onPress={handlePress} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.97 : 1 }] })}>
         <CoverArt
           url={item.img}
           seed={item.id || item.name}
@@ -56,15 +56,15 @@ export default memo(({ item, index, width, showSource, onPress }: {
           {showSource ? chip(item.source) : null}
           {item.play_count ? chip(item.play_count, 'play', true) : null}
         </CoverArt>
-      </TouchableOpacity>
-      <TouchableOpacity activeOpacity={0.72} onPress={handlePress}>
+      </Pressable>
+      <Pressable onPress={handlePress} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.97 : 1 }] })}>
         <IOSText
           size={14}
           weight="600"
           numberOfLines={2}
           style={{ marginTop: 9, lineHeight: 19 }}
         >{item.name}</IOSText>
-      </TouchableOpacity>
+      </Pressable>
     </View>
   )
 })

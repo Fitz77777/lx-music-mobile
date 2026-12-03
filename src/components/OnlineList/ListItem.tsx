@@ -68,7 +68,6 @@ export default memo(({
   isLast = false,
   carded = false,
   multiSelect = false,
-  isMenuTarget = false,
 }: {
   item: LX.Music.MusicInfoOnline
   index: number
@@ -132,13 +131,7 @@ export default memo(({
       alignItems: 'center',
       backgroundColor: isSelected
         ? withAlpha(accent, 0.12)
-        : isMenuTarget ? withAlpha(accent, 0.14) : 'transparent',
-      zIndex: isMenuTarget ? 5 : 0,
-      transform: isMenuTarget ? [{ scale: 1.012 }] : [{ scale: 1 }],
-      shadowColor: isMenuTarget ? accent : 'transparent',
-      shadowOpacity: isMenuTarget ? 0.18 : 0,
-      shadowRadius: isMenuTarget ? 10 : 0,
-      shadowOffset: { width: 0, height: 4 },
+        : 'transparent',
     }}>
       <Pressable
         style={({ pressed }) => [{
@@ -277,12 +270,12 @@ export default memo(({
       <TouchableOpacity
         onPress={handleShowMenu}
         ref={moreButtonRef}
-        hitSlop={6}
+        hitSlop={10}
         style={{
-          width: 34,
-          height: 34,
+          width: 44,
+          height: 44,
           borderRadius: radius.pill,
-          marginRight: carded ? 4 : 6,
+          marginRight: carded ? 2 : 4,
           alignItems: 'center',
           justifyContent: 'center',
         }}

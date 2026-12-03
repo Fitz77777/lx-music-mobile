@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, forwardRef, useImperativeHandle } from 'react'
-import { FlatList, type FlatListProps, RefreshControl, Vibration, View } from 'react-native'
+import { FlatList, type FlatListProps, RefreshControl, View } from 'react-native'
 
 // import { useMusicList } from '@/store/list/hook'
 import ListItem, { ITEM_HEIGHT } from './ListItem'
@@ -181,7 +181,6 @@ const List = forwardRef<ListType, ListProps>(({
 
   const handleLongPress = (item: LX.Music.MusicInfoOnline, index: number) => {
     if (isMultiSelectModeRef.current) return
-    try { Vibration.vibrate(10) } catch {}
     prevSelectIndexRef.current = index
     handleUpdateSelectedList([item])
     onMuiltSelectMode()

@@ -205,12 +205,12 @@ export default memo(({
       <TouchableOpacity
         onPress={handleShowMenu}
         ref={moreButtonRef}
-        hitSlop={6}
+        hitSlop={10}
         style={{
-          width: 34,
-          height: 34,
+          width: 44,
+          height: 44,
           borderRadius: radius.pill,
-          marginRight: carded ? 4 : 6,
+          marginRight: carded ? 2 : 4,
           alignItems: 'center',
           justifyContent: 'center',
         }}

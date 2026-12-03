@@ -1,8 +1,8 @@
-import { memo, useMemo } from 'react'
+import { memo } from 'react'
 import { Pressable, View } from 'react-native'
 
 import IOSIcon from '@/components/ios/Icon'
-import IOSSegmentedControl from '@/components/ios/SegmentedControl'
+import IOSText from '@/components/ios/Text'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 
 export type CommentTabId = 'hot' | 'new'
@@ -14,33 +14,66 @@ export interface TabBarProps {
   onRefresh: () => void
 }
 
-/** iOS 评论页标签栏：分段控件 + 刷新按钮 */
+/** iOS 评论页标签（原型 .cm-tabs）：纯文字 + 强调色短下划线 */
 export default memo(({ tabs, activeId, onTabChange, onRefresh }: TabBarProps) => {
-  const { colors, spacing } = useIOSTheme()
-  const values = useMemo(() => tabs.map(tab => tab.label), [tabs])
-  const selectedIndex = useMemo(() => Math.max(tabs.findIndex(tab => tab.id == activeId), 0), [tabs, activeId])
+  const { colors, accent } = useIOSTheme()
 
   return (
     <View style={{
       flexDirection: 'row',
       alignItems: 'center',
-      paddingHorizontal: spacing.lg,
-      paddingVertical: spacing.sm,
+      paddingHorizontal: 22,
+      paddingTop: 14,
+      paddingBottom: 6,
     }}>
-      <View style={{ flex: 1 }}>
-        <IOSSegmentedControl
-          values={values}
-          selectedIndex={selectedIndex}
-          onChange={index => { onTabChange(tabs[index].id) }}
-        />
-      </View>
+      {tabs.map(tab => {
+        const active = tab.id == activeId
+        return (
+          <Pressable
+            key={tab.id}
+            onPress={() => { onTabChange(tab.id) }}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+            style={({ pressed }) => ({
+              marginRight: 20,
+              paddingVertical: 2,
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <IOSText
+              size={15}
+              weight={active ? '700' : '400'}
+              color={active ? colors.label : colors.secondaryLabel}
+            >{tab.label}</IOSText>
+            <View style={{
+              position: 'absolute',
+              left: '50%',
+              bottom: -3,
+              width: 18,
+              height: 3,
+              marginLeft: -9,
+              borderRadius: 2,
+              backgroundColor: accent,
+              opacity: active ? 1 : 0,
+            }} />
+          </Pressable>
+        )
+      })}
       <Pressable
         onPress={onRefresh}
         hitSlop={8}
         accessibilityRole="button"
-        style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+        style={({ pressed }) => ({
+          marginLeft: 'auto',
+          width: 32,
+          height: 32,
+          alignItems: 'center',
+          justifyContent: 'center',
+          opacity: pressed ? 0.5 : 1,
+        })}
       >
-        <IOSIcon name="available_updates" size={20} color={colors.secondaryLabel} />
+        <IOSIcon name="available_updates" size={18} color={colors.tertiaryLabel} />
       </Pressable>
     </View>
   )

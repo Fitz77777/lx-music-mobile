@@ -90,15 +90,18 @@ const SongCard = memo(({ musicInfo }: { musicInfo: LX.Music.MusicInfo }) => {
       alignItems: 'center',
       gap: 12,
       marginHorizontal: 20,
-      marginTop: 8,
-      padding: 10,
+      marginTop: 6,
+      paddingTop: 10,
+      paddingBottom: 10,
+      paddingLeft: 10,
+      paddingRight: 12,
       borderRadius: 20,
-      backgroundColor: colors.secondaryFill,
+      backgroundColor: colors.fill,
     }}>
       <CoverArt url={musicInfo.meta?.picUrl ?? undefined} seed={musicInfo.name} size={44} radius={12} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <IOSText size={15} weight="600" numberOfLines={1}>{musicInfo.name}</IOSText>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
           <View style={{ paddingHorizontal: 4, borderRadius: 4, backgroundColor: color + '1F' }}>
             <IOSText size={9.5} weight="700" color={color}>{(source || '').toUpperCase()}</IOSText>
           </View>
@@ -138,10 +141,10 @@ export default memo(({ componentId, embedded = false, onClose }: {
 
   const tabs = useMemo(() => {
     return [
-      { id: TABS[0], label: t('comment_tab_hot', { total: total.hot ? `(${total.hot})` : '' }) },
-      { id: TABS[1], label: t('comment_tab_new', { total: total.new ? `(${total.new})` : '' }) },
+      { id: TABS[0], label: t('comment_tab_hot', { total: '' }).trim() },
+      { id: TABS[1], label: t('comment_tab_new', { total: '' }).trim() },
     ] as const
-  }, [total, t])
+  }, [t])
 
   const toggleTab = useCallback((id: ActiveId) => {
     setActiveId(id)

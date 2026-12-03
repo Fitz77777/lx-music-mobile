@@ -37,7 +37,9 @@ export default memo(() => {
   }, [breath])
 
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
+    // 模糊封面会向四周溢出 70/110pt，必须裁掉，否则播放页上滑/下拉时
+    // 页面边界外会露出一条未压白的彩色色带（看起来像多了一层页面）
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, overflow: 'hidden' }]}>
       {musicInfo.pic
         ? (
             <Animated.View style={{

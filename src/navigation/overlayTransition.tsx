@@ -32,6 +32,8 @@ type ChromeMode = 'both' | 'mini' | 'none'
 
 const OPEN_DURATION = 340
 const CLOSE_DURATION = 280
+/** 原型 .page 的圆角（62）：推入页在滑动/下拉时是一张圆角卡片 */
+const PAGE_RADIUS = 62
 const DISMISS_DISTANCE = 95
 const TOP_DRAG_AREA = 260
 
@@ -52,6 +54,9 @@ export function withOverlayTransition<P extends { componentId: string }>(
     const activeId = useNavActiveId()
     const { width, height } = Dimensions.get('window')
     const progress = useRef(new Animated.Value(0)).current
+    // 圆角不能走 native driver，单独用一个 JS 值跟随 progress：
+    // 完全展开时 0（贴合屏幕），开始下拉/滑动时逐渐变成 62 的卡片
+    const radius = useRef(new Animated.Value(PAGE_RADIUS)).current
     const closingRef = useRef(false)
     const isVertical = mode == 'vertical'
 
@@ -67,6 +72,12 @@ export function withOverlayTransition<P extends { componentId: string }>(
       }).start(() => {
         void Navigation.dismissOverlay(componentId)
       })
+      Animated.timing(radius, {
+        toValue: PAGE_RADIUS,
+        duration: CLOSE_DURATION,
+        easing: Easing.in(Easing.cubic),
+        useNativeDriver: false,
+      }).start()
       if (closers.size == 0) {
         Animated.timing(overlayUnderlay, {
           toValue: 0,
@@ -75,7 +86,7 @@ export function withOverlayTransition<P extends { componentId: string }>(
           useNativeDriver: false,
         }).start()
       }
-    }, [componentId, progress])
+    }, [componentId, progress, radius])
 
     useEffect(() => {
       closers.set(componentId, close)
@@ -84,6 +95,12 @@ export function withOverlayTransition<P extends { componentId: string }>(
         duration: OPEN_DURATION,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
+      }).start()
+      Animated.timing(radius, {
+        toValue: 0,
+        duration: OPEN_DURATION,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: false,
       }).start()
       Animated.timing(overlayUnderlay, {
         toValue: 1,
@@ -100,7 +117,7 @@ export function withOverlayTransition<P extends { componentId: string }>(
         closers.delete(componentId)
         if (!closingRef.current && closers.size == 0) overlayUnderlay.setValue(0)
       }
-    }, [close, componentId, progress])
+    }, [close, componentId, progress, radius])
 
     const pan = useMemo(() => PanResponder.create({
       onMoveShouldSetPanResponderCapture: (_evt, gesture) => {
@@ -118,6 +135,7 @@ export function withOverlayTransition<P extends { componentId: string }>(
         const next = Math.max(0, Math.min(1, 1 - delta / size))
         progress.setValue(next)
         overlayUnderlay.setValue(next)
+        radius.setValue(PAGE_RADIUS * (1 - next))
       },
       onPanResponderRelease: (_evt, gesture) => {
         const delta = isVertical ? gesture.dy : gesture.dx
@@ -133,6 +151,12 @@ export function withOverlayTransition<P extends { componentId: string }>(
           stiffness: 240,
           mass: 0.9,
         }).start()
+        Animated.timing(radius, {
+          toValue: 0,
+          duration: 220,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: false,
+        }).start()
         Animated.spring(overlayUnderlay, {
           toValue: 1,
           useNativeDriver: false,
@@ -141,7 +165,7 @@ export function withOverlayTransition<P extends { componentId: string }>(
           mass: 0.9,
         }).start()
       },
-    }), [close, height, isVertical, progress, width])
+    }), [close, height, isVertical, progress, radius, width])
 
     const transform = isVertical
       ? [
@@ -153,9 +177,12 @@ export function withOverlayTransition<P extends { componentId: string }>(
     return (
       <View style={styles.root} {...(isVertical ? {} : pan.panHandlers)}>
         <Animated.View style={[styles.content, { transform }]}>
-          <OverlayProgressContext.Provider value={progress}>
-            <Component {...props} />
-          </OverlayProgressContext.Provider>
+          {/* 圆角单独一层：progress 走 native driver，borderRadius 只能 JS 驱动 */}
+          <Animated.View style={{ flex: 1, borderRadius: radius, overflow: 'hidden' }}>
+            <OverlayProgressContext.Provider value={progress}>
+              <Component {...props} />
+            </OverlayProgressContext.Provider>
+          </Animated.View>
         </Animated.View>
         {isVertical
           ? (

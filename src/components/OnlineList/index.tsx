@@ -29,6 +29,8 @@ export interface OnlineListProps {
   onSearchMusic?: (musicInfo: LX.Music.MusicInfoOnline) => void
   /** 歌曲菜单「歌曲换源」：传入后显示该菜单项 */
   onToggleSource?: (musicInfo: LX.Music.MusicInfoOnline) => void
+  /** 进入 / 退出多选模式（页面顶部的吸顶条要一起让位） */
+  onMultiSelectModeChange?: (selecting: boolean) => void
 }
 export interface OnlineListType {
   setList: (list: LX.Music.MusicInfoOnline[], isAppend?: boolean, showSource?: boolean) => void
@@ -48,6 +50,7 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
   onScroll,
   onSearchMusic,
   onToggleSource,
+  onMultiSelectModeChange,
 }, ref) => {
   const listRef = useRef<ListType>(null)
   const multipleModeBarRef = useRef<MultipleModeBarType>(null)
@@ -71,10 +74,12 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
   const hancelMultiSelect = () => {
     multipleModeBarRef.current?.show()
     listRef.current?.setIsMultiSelectMode(true)
+    onMultiSelectModeChange?.(true)
   }
   const hancelExitSelect = () => {
     multipleModeBarRef.current?.exitSelectMode()
     listRef.current?.setIsMultiSelectMode(false)
+    onMultiSelectModeChange?.(false)
   }
 
   const getSelectedList = () => listRef.current?.getSelectedList() ?? []

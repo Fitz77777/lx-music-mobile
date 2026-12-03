@@ -1,10 +1,11 @@
 import { memo, useMemo, useEffect, useRef, useCallback } from 'react'
-import { View, FlatList, type FlatListProps, type LayoutChangeEvent, type NativeSyntheticEvent, type NativeScrollEvent } from 'react-native'
+import { Animated, View, FlatList, type FlatListProps, type LayoutChangeEvent, type NativeSyntheticEvent, type NativeScrollEvent } from 'react-native'
 // import { useLayout } from '@/utils/hooks'
 import { type Line, useLrcPlay, useLrcSet } from '@/plugins/lyric'
 import { createStyle } from '@/utils/tools'
 // import { useComponentIds } from '@/store/common/hook'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
+import { withAlpha } from '@/theme/ios/tokens'
 import { useSettingValue } from '@/store/setting/hook'
 import useIsPad from '@/utils/hooks/useIsPad'
 import Text, { AnimatedColorText } from '@/components/common/Text'
@@ -83,18 +84,36 @@ const LrcLine = memo(({ line, lineNum, activeLine, activeWordIndex, activeWordPr
   }, [lrcFontSize, isPad])
   const lineHeight = setSpText(size) * 1.3
 
+  // 距离当前句几行：0 = 当前句，1 = 相邻句，其余越远越虚
+  const distance = activeLine < 0 ? 99 : Math.abs(lineNum - activeLine)
+  const isActive = distance == 0
+  const isNear = distance == 1
+
   const colors = useMemo(() => {
-    const active = activeLine == lineNum
-    return active ? [
-      accent,
-      iosColors.secondaryLabel,
-      1,
-    ] as const : [
-      iosColors.secondaryLabel,
-      iosColors.secondaryLabel,
-      0.8,
-    ] as const
-  }, [activeLine, lineNum, accent, iosColors])
+    return isActive
+      ? [accent, iosColors.secondaryLabel, 1] as const
+      : [iosColors.secondaryLabel, iosColors.secondaryLabel, isNear ? 0.9 : 0.75] as const
+  }, [isActive, isNear, accent, iosColors])
+
+  // 原型 .ll 用 filter: blur(2.5px) 把远处歌词虚化，RN 的文字没有模糊，
+  // 这里用「同色文字阴影」把字形边缘晕开做近似；相邻句按 .ll.near 只轻微晕开
+  const blurStyle = useMemo(() => (isActive
+    ? null
+    : {
+        textShadowColor: withAlpha(iosColors.secondaryLabel, isNear ? 0.55 : 0.8),
+        textShadowOffset: { width: 0, height: 0 },
+        textShadowRadius: isNear ? 2.5 : 5.5,
+      }), [isActive, isNear, iosColors.secondaryLabel])
+
+  // 相邻句略微收小（原型 .ll.near 从 25px 收到 21px），用 transform 缩放避免重排
+  const scale = useRef(new Animated.Value(isActive ? 1.02 : isNear ? 0.86 : 1)).current
+  useEffect(() => {
+    Animated.timing(scale, {
+      toValue: isActive ? 1.02 : isNear ? 0.86 : 1,
+      duration: 320,
+      useNativeDriver: true,
+    }).start()
+  }, [isActive, isNear, scale])
 
   const handleLayout = ({ nativeEvent }: LayoutChangeEvent) => {
     onLayout(lineNum, nativeEvent.layout.height, nativeEvent.layout.width)
@@ -104,7 +123,7 @@ const LrcLine = memo(({ line, lineNum, activeLine, activeWordIndex, activeWordPr
   // textBreakStrategy="simple" 用于解决某些设备上字体被截断的问题
   // https://stackoverflow.com/a/72822360
   return (
-    <View style={[styles.line, activeLine == lineNum ? { transform: [{ scale: 1.02 }] } : null]} onLayout={handleLayout}>
+    <Animated.View style={[styles.line, { transform: [{ scale }] }]} onLayout={handleLayout}>
       {
         lineNum == activeLine && line.words?.length
           ? (
@@ -122,6 +141,7 @@ const LrcLine = memo(({ line, lineNum, activeLine, activeWordIndex, activeWordPr
                 ...styles.lineText,
                 textAlign,
                 lineHeight,
+                ...blurStyle,
               }} textBreakStrategy="simple" color={colors[0]} opacity={colors[2]} size={size}>{line.text}</AnimatedColorText>
             )
       }
@@ -133,13 +153,19 @@ const LrcLine = memo(({ line, lineNum, activeLine, activeWordIndex, activeWordPr
             ...styles.lineTranslationText,
             textAlign,
             lineHeight: lineHeight * 0.8,
+            ...blurStyle,
+            textShadowRadius: isActive ? undefined : 3,
           }} textBreakStrategy="simple" key={index} color={colors[1]} opacity={colors[2]} size={size * 0.8}>{text}</AnimatedColorText>)
         })
       }
-    </View>
+    </Animated.View>
   )
 }, (prevProps, nextProps) => {
   if (prevProps.line !== nextProps.line) return false
+  // 与当前句的距离变化会改变虚化程度与缩放，必须重渲染
+  const prevDistance = prevProps.activeLine < 0 ? 99 : Math.abs(prevProps.activeLine - prevProps.lineNum)
+  const nextDistance = nextProps.activeLine < 0 ? 99 : Math.abs(nextProps.activeLine - nextProps.lineNum)
+  if (prevDistance != nextDistance) return false
   const wasActive = prevProps.activeLine == prevProps.lineNum
   const isActive = nextProps.activeLine == nextProps.lineNum
   if (wasActive || isActive) {

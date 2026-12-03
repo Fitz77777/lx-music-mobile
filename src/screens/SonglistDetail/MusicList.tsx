@@ -29,15 +29,18 @@ export default forwardRef<MusicListType, MusicListProps>(({ componentId }, ref) 
   const { accent } = useIOSTheme()
   const insets = useSafeAreaInsets()
   const [sticky, setSticky] = useState(false)
+  const [selecting, setSelecting] = useState(false)
   const stickyAnim = useRef(new Animated.Value(0)).current
+  // 多选时顶部的「全选 / 完成」玻璃条会占用同一个位置，吸顶封面条要让开
+  const stickyVisible = sticky && !selecting
 
   useEffect(() => {
     Animated.timing(stickyAnim, {
-      toValue: sticky ? 1 : 0,
+      toValue: stickyVisible ? 1 : 0,
       duration: 200,
       useNativeDriver: true,
     }).start()
-  }, [sticky, stickyAnim])
+  }, [stickyVisible, stickyAnim])
 
   useImperativeHandle(ref, () => ({
     async loadList(source, id) {
@@ -144,10 +147,11 @@ export default forwardRef<MusicListType, MusicListProps>(({ componentId }, ref) 
         onScroll={y => {
           if ((y > 118) !== sticky) setSticky(y > 118)
         }}
+        onMultiSelectModeChange={setSelecting}
         // progressViewOffset={}
       />
       <Animated.View
-        pointerEvents={sticky ? 'auto' : 'none'}
+        pointerEvents={stickyVisible ? 'auto' : 'none'}
         style={{
           position: 'absolute',
           left: 0,

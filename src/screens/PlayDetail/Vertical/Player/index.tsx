@@ -15,7 +15,7 @@ export default memo(() => {
   const { colors } = useIOSTheme()
   return (
     <View
-      style={{ flex: 0, width: '100%', flexDirection: 'column', paddingBottom: 22 + insets.bottom }}
+      style={{ flex: 0, width: '100%', flexDirection: 'column', paddingBottom: 28 + insets.bottom }}
       nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_player}
     >
       <Svg pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 280 }} width="100%" height={280}>

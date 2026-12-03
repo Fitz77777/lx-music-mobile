@@ -98,12 +98,12 @@ export default ({ componentId, onShowLyrics }: { componentId: string, onShowLyri
           </CoverArt>
         </Animated.View>
       </Pressable>
-      <IOSText size={12} color={colors.tertiaryLabel} style={{ marginTop: 18 }}>
+      <IOSText size={13} color={colors.tertiaryLabel} style={{ marginTop: 18 }}>
         {t('play_detail_tap_cover')}
       </IOSText>
       {currentLine
         ? (
-            <View style={{ marginTop: 30, maxWidth: 330, alignItems: 'center', paddingHorizontal: 20 }}>
+            <View style={{ marginTop: 40, maxWidth: 330, alignItems: 'center', paddingHorizontal: 20 }}>
               <IOSText
                 size={20}
                 weight="700"

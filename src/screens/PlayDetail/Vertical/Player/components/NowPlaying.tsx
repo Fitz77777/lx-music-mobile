@@ -13,6 +13,7 @@ import { collectMusic, uncollectMusic } from '@/core/player/player'
 import { navigations } from '@/navigation'
 import commonState from '@/store/common/state'
 import PlayMoreButton from './PlayMoreButton'
+import { getMusicFormat } from '../../../format'
 
 const BTN = 40
 
@@ -83,6 +84,7 @@ export default memo(() => {
   const { colors, accent } = useIOSTheme()
   const source = (playMusicInfo.musicInfo as LX.Music.MusicInfo | null | undefined)?.source ?? ''
   const color = getSourceColor(source)
+  const format = getMusicFormat(playMusicInfo.musicInfo)
   const isLove = useIsLove(musicInfo.id)
 
   const handleToggleLove = () => {
@@ -95,7 +97,7 @@ export default memo(() => {
   }
 
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 26, paddingTop: 10 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 24, paddingTop: 10 }}>
       <View style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
         <IOSText size={19} weight="700" numberOfLines={1} style={{ letterSpacing: -0.2 }}>{musicInfo.name}</IOSText>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
@@ -110,6 +112,19 @@ export default memo(() => {
               {(source || '').toUpperCase()}
             </IOSText>
           </View>
+          {format
+            ? (
+                <View style={{
+                  paddingHorizontal: 5,
+                  paddingVertical: 1,
+                  borderRadius: 4,
+                  borderWidth: 1,
+                  borderColor: colors.tertiaryLabel,
+                }}>
+                  <IOSText size={9.5} weight="700" color={colors.tertiaryLabel} numberOfLines={1}>{format}</IOSText>
+                </View>
+              )
+            : null}
         </View>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>

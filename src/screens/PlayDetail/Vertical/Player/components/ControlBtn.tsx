@@ -9,10 +9,10 @@ import { useIsPlay } from '@/store/player/hook'
 import { markTimeoutExitInteraction } from '@/core/player/timeoutExit'
 import PlayModeBtn from './MoreBtn/PlayModeBtn'
 
-const PREV_NEXT_ICON_SIZE = 30
-const PLAY_ICON_SIZE = 40
+const PREV_NEXT_ICON_SIZE = 26
+const PLAY_ICON_SIZE = 30
 const SIDE_BTN_SIZE = 44
-const PLAY_BTN_SIZE = 68
+const PLAY_BTN_SIZE = 72
 
 const PrevBtn = () => {
   const { colors } = useIOSTheme()
@@ -116,7 +116,7 @@ export default () => {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingHorizontal: 16,
+      paddingHorizontal: 24,
       paddingTop: 14,
     }}>
       <PlayModeBtn />

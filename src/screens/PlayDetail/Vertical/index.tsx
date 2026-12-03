@@ -11,7 +11,9 @@ import Lyric from './Lyric'
 import PlayBackground from './components/PlayBackground'
 import CoverArt from '@/components/ios/CoverArt'
 import IOSText from '@/components/ios/Text'
-import { usePlayerMusicInfo } from '@/store/player/hook'
+import { usePlayerMusicInfo, usePlayMusicInfo } from '@/store/player/hook'
+import { getMusicFormat } from '../format'
+import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { screenkeepAwake, screenUnkeepAwake } from '@/utils/nativeModules/utils'
 import commonState, { type InitState as CommonState } from '@/store/common/state'
 import { createStyle } from '@/utils/tools'
@@ -36,6 +38,9 @@ export default memo(({ componentId }: { componentId: string }) => {
   // const theme = useTheme()
   const [pageIndex, setPageIndex] = useState(0)
   const musicInfo = usePlayerMusicInfo()
+  const playMusicInfo = usePlayMusicInfo()
+  const { colors } = useIOSTheme()
+  const format = getMusicFormat(playMusicInfo.musicInfo)
   const stage = useRef(new Animated.Value(1)).current
 
   // 封面 / 歌词切换：当前舞台缩放淡出，切换后放大淡入（原型 5.3）
@@ -136,6 +141,25 @@ export default memo(({ componentId }: { componentId: string }) => {
                         </IOSText>
                       </View>
                     </Pressable>
+                    {format
+                      ? (
+                          <IOSText
+                            size={10.5}
+                            weight="700"
+                            color={colors.tertiaryLabel}
+                            numberOfLines={1}
+                            allowFontScaling={false}
+                            style={{
+                              borderWidth: 1,
+                              borderColor: colors.rowSeparator,
+                              borderRadius: 6,
+                              paddingHorizontal: 7,
+                              paddingVertical: 3,
+                              marginLeft: 'auto',
+                            }}
+                          >{format}</IOSText>
+                        )
+                      : null}
                   </View>
                 )
               : null}

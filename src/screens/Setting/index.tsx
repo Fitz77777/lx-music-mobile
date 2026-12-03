@@ -2,6 +2,7 @@ import { ScrollView, View } from 'react-native'
 
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import IOSBackdrop from '@/components/ios/Backdrop'
+import IOSText from '@/components/ios/Text'
 import Basic from '@/screens/Home/Views/Setting/settings/Basic'
 import Network from '@/screens/Home/Views/Setting/settings/Network'
 import Player from '@/screens/Home/Views/Setting/settings/Player'
@@ -15,7 +16,9 @@ import Other from '@/screens/Home/Views/Setting/settings/Other'
 import Version from '@/screens/Home/Views/Setting/settings/Version'
 import About from '@/screens/Home/Views/Setting/settings/About'
 import type { SettingScreenIds } from '@/screens/Home/Views/Setting/Main'
+import { findIOSSettingSection } from '@/screens/Home/Views/Setting/iosSections'
 import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
+import { useI18n } from '@/lang'
 
 interface Props {
   componentId: string
@@ -48,6 +51,8 @@ const SettingContent = ({ id }: { id: SettingScreenIds }) => {
 export default ({ componentId, id }: Props) => {
   const { colors } = useIOSTheme()
   const insets = useSafeAreaInsets()
+  const t = useI18n()
+  const section = findIOSSettingSection(id)
 
   return (
     <View style={{ flex: 1 }}>
@@ -58,12 +63,17 @@ export default ({ componentId, id }: Props) => {
       >
         <View style={{ flex: 1, backgroundColor: colors.canvas }}>
           <ScrollView
-            contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 40 }}
+            contentContainerStyle={{ paddingTop: insets.top + 4, paddingBottom: insets.bottom + 40 }}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             automaticallyAdjustKeyboardInsets
             contentInsetAdjustmentBehavior="never"
           >
+            <View style={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 14 }}>
+              <IOSText size={28} weight="700" numberOfLines={1} style={{ letterSpacing: -0.4 }}>
+                {section ? t(section.titleKey) : ''}
+              </IOSText>
+            </View>
             <SettingContent id={id} />
           </ScrollView>
         </View>

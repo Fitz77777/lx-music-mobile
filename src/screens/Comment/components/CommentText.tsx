@@ -37,17 +37,17 @@ export default memo(({ text }: { text: string }) => {
     length
       ? (
           <View>
-            <IOSText variant="subheadline" selectable style={{ marginTop: spacing.xs }}>
+            <IOSText size={15} selectable style={{ marginTop: 5, lineHeight: 22 }}>
               {show ? text : `${text.substring(0, length)}……`}
             </IOSText>
             <IOSText
-              variant="subheadline"
+              size={13}
               color={accent}
               onPress={() => { setShow(!show) }}
               style={{ marginTop: spacing.sm, alignSelf: 'flex-end' }}
             >{show ? t('comment_hide_text') : t('comment_show_text')}</IOSText>
           </View>
         )
-      : <IOSText variant="subheadline" selectable style={{ marginTop: spacing.xs }}>{text}</IOSText>
+      : <IOSText size={15} selectable style={{ marginTop: 5, lineHeight: 22 }}>{text}</IOSText>
   )
 })

@@ -6,6 +6,7 @@ import PageContent from '@/components/PageContent'
 import IOSIcon from '@/components/ios/Icon'
 import IOSText from '@/components/ios/Text'
 import CoverArt from '@/components/ios/CoverArt'
+import CoverGlow from '@/components/ios/CoverGlow'
 import MusicList from '@/screens/Home/Views/Mylist/MusicList'
 import { setActiveList } from '@/core/list'
 import { playList } from '@/core/player/player'
@@ -22,10 +23,13 @@ export interface ListDetailProps {
   title: string
 }
 
+/** 原型 .dhead .cover：120pt 方形、圆角 26 */
+const COVER_SIZE = 120
+
 /**
  * 本地歌单详情（我的 → 自建歌单 / 试听列表 / 我的收藏）。
- * 复用「我的音乐」页的列表逻辑，只隐藏顶部的歌单 chips，
- * 换成原型的封面 + 名称 + 数量 + 播放全部。
+ * 与在线歌单详情同一套版式：封面 120 + 标题 21 + 共 N 首 + 播放全部，
+ * 歌曲列表平铺（不再套卡片底色）。
  */
 export default ({ componentId, listId, title }: ListDetailProps) => {
   const t = useI18n()
@@ -49,51 +53,71 @@ export default ({ componentId, listId, title }: ListDetailProps) => {
   return (
     <PageContent safeArea={false}>
       <View style={{ flex: 1 }}>
-        <View style={{
-          paddingHorizontal: 20,
-          paddingTop: insets.top + 6,
-          paddingBottom: 12,
-          marginBottom: 10,
-        }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <CoverArt seed={cover.seed} size={72} radius={18}>
-              <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-                <Svg width={28} height={28} viewBox="0 0 24 24" fill="none">
-                  <Path d="M9 18V5l12-2v13" stroke={accent} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
-                  <Path d="M9 18a3 3 0 1 1-3-3M21 16a3 3 0 1 1-3-3" stroke={accent} strokeWidth={1.8} strokeLinecap="round" />
-                </Svg>
+        <CoverGlow seed={title} height={insets.top + 300} />
+        <View style={{ flex: 1 }}>
+          <View style={{ paddingTop: insets.top + 6 }}>
+            <View style={{ flexDirection: 'row', paddingHorizontal: 20, alignItems: 'center', gap: 16 }}>
+              <CoverArt seed={cover.seed} size={COVER_SIZE} radius={26}>
+                <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+                  <Svg width={38} height={38} viewBox="0 0 24 24" fill="none">
+                    <Path d="M9 18V5l12-2v13" stroke={accent} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+                    <Path d="M9 18a3 3 0 1 1-3-3M21 16a3 3 0 1 1-3-3" stroke={accent} strokeWidth={1.8} strokeLinecap="round" />
+                  </Svg>
+                </View>
+              </CoverArt>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <IOSText
+                  size={21}
+                  weight="700"
+                  numberOfLines={2}
+                  style={{ lineHeight: 27, letterSpacing: -0.2 }}
+                >{title}</IOSText>
+                <IOSText
+                  size={12}
+                  color={colors.tertiaryLabel}
+                  numberOfLines={1}
+                  allowFontScaling={false}
+                  style={{ marginTop: 6, lineHeight: 16 }}
+                >{t('list_song_count', { count: list.length })}</IOSText>
               </View>
-            </CoverArt>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <IOSText size={18} weight="700" numberOfLines={2} style={{ lineHeight: 23 }}>{title}</IOSText>
-              <IOSText size={11} color={colors.secondaryLabel} numberOfLines={1} allowFontScaling={false} style={{ marginTop: 4, lineHeight: 14 }}>
-                {t('list_song_count', { count: list.length })}
-              </IOSText>
+            </View>
+            <View style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingHorizontal: 20,
+              paddingTop: 20,
+              paddingBottom: 6,
+            }}>
               <Pressable
+                accessibilityRole="button"
                 onPress={handlePlayAll}
                 disabled={!list.length}
                 style={({ pressed }) => ({
-                  marginTop: 8,
-                  alignSelf: 'flex-start',
+                  height: 40,
+                  paddingHorizontal: 18,
+                  borderRadius: 999,
+                  backgroundColor: accent,
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 6,
-                  height: 36,
-                  paddingHorizontal: 16,
-                  borderRadius: 999,
-                  backgroundColor: accent,
-                  opacity: !list.length ? 0.4 : pressed ? 0.82 : 1,
+                  opacity: !list.length ? 0.4 : pressed ? 0.86 : 1,
+                  transform: [{ scale: pressed ? 0.96 : 1 }],
+                  shadowColor: accent,
+                  shadowOpacity: pressed ? 0.2 : 0.3,
+                  shadowRadius: 10,
+                  shadowOffset: { width: 0, height: 8 },
+                  elevation: pressed ? 0 : 6,
                 })}
               >
-                <IOSIcon name="play" size={13} color="#FFFFFF" />
-                <IOSText size={13} weight="600" color="#FFFFFF">{t('play_all')}</IOSText>
+                <IOSIcon name="play" size={14} color="#FFFFFF" />
+                <IOSText size={15} weight="600" color="#FFFFFF" numberOfLines={1}>{t('play_all')}</IOSText>
               </Pressable>
             </View>
           </View>
+          <BottomOverlayInsetProvider value={92}>
+            <MusicList showActiveList={false} showCover={false} listId={listId} startAtTop />
+          </BottomOverlayInsetProvider>
         </View>
-        <BottomOverlayInsetProvider value={92}>
-          <MusicList showActiveList={false} showCover={false} listId={listId} startAtTop />
-        </BottomOverlayInsetProvider>
       </View>
     </PageContent>
   )

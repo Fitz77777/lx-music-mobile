@@ -10,6 +10,7 @@ import {
   ALBUM_DETAIL_SCREEN,
   COMMENT_SCREEN,
   LIST_DETAIL_SCREEN,
+  RECOMMEND_DAILY_SCREEN,
   // SETTING_SCREEN,
 } from './screenNames'
 
@@ -154,6 +155,10 @@ export function pushAlbumDetailScreen(_componentId: string, albumInfo: AlbumInfo
 
 export function pushListDetailScreen(_componentId: string, listId: string, title: string) {
   requestAnimationFrame(() => { showOverlayScreen(LIST_DETAIL_SCREEN, { listId, title }) })
+}
+
+export function pushRecommendDailyScreen(_componentId: string, source: LX.OnlineSource) {
+  requestAnimationFrame(() => { showOverlayScreen(RECOMMEND_DAILY_SCREEN, { source }) })
 }
 
 export function pushCommentScreen(_componentId: string) {

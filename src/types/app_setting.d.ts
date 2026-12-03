@@ -23,10 +23,6 @@ declare global {
 
     interface AppSetting {
       version: string
-      /**
-       * 是否跟随系统切换亮暗主题
-       */
-      'common.isAutoTheme': boolean
 
       /**
        * 语言id
@@ -94,34 +90,14 @@ declare global {
       'common.alwaysKeepStatusbarHeight': boolean
 
       /**
-       * 主题id
+       * 外观模式：跟随系统 / 浅色 / 深色
        */
-      'theme.id': string
+      'theme.mode': 'system' | 'light' | 'dark'
 
       /**
-       * 亮色主题id
+       * 强调色 id（见 src/theme/accents.ts）
        */
-      'theme.lightId': string
-
-      /**
-       * 暗色主题id
-       */
-      'theme.darkId': string
-
-      /**
-       * 隐藏黑色主题背景
-       */
-      'theme.hideBgDark': boolean
-
-      /**
-       * 动态背景
-       */
-      'theme.dynamicBg': boolean
-
-      /**
-       * 字体阴影
-       */
-      'theme.fontShadow': boolean
+      'theme.accent': string
 
       /**
        * 启动时自动播放歌曲

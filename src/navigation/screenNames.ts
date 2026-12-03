@@ -10,5 +10,6 @@ export const SYNC_MODE_MODAL = 'lxm.SyncModeModal'
 // export const SETTING_SCREEN = 'lxm.SettingScreen'
 export const SETTING_SCREEN = 'lxm.SettingScreen'
 export const LIST_DETAIL_SCREEN = 'lxm.ListDetailScreen'
+export const RECOMMEND_DAILY_SCREEN = 'lxm.RecommendDailyScreen'
 // export const TOAST_SCREEN = 'lxm.ToastScreen'
 

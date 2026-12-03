@@ -1,16 +1,17 @@
-import { Appearance } from 'react-native'
 import { type Options } from 'react-native-navigation'
-import { getIOSColors, resolveIOSAccent } from '@/theme/ios/tokens'
-import { getSelectedThemePrimary } from '@/theme/themes'
+import { getIOSColors } from '@/theme/ios/tokens'
+import { getAccentColor } from '@/theme/accents'
+import settingState from '@/store/setting/state'
+import themeState from '@/store/theme/state'
 
 /**
  * iOS 原生导航栏选项：大标题 + 毛玻璃背景 + 系统返回按钮。
  * 只用于 iOS，Android 继续使用各页面现有的自定义头部。
- * 亮暗跟随系统外观，LX 主题只提供强调色。
+ * 亮暗与强调色来自「外观设置」。
  */
 export const getIOSNavigationOptions = (theme: LX.ActiveTheme, title?: string): Options => {
-  const isDark = Appearance.getColorScheme() == 'dark'
-  const accent = resolveIOSAccent(getSelectedThemePrimary() ?? theme['c-primary'], isDark)
+  const isDark = theme.isDark
+  const accent = getAccentColor(settingState.setting['theme.accent'])
   const colors = getIOSColors(isDark)
 
   return {
@@ -60,7 +61,7 @@ export const getIOSNavigationOptions = (theme: LX.ActiveTheme, title?: string): 
  * （隐藏导航栏时原生返回手势容易失效/被竖向滚动抢走）。
  */
 export const getIOSSettingSubpageOptions = (): Options => {
-  const isDark = Appearance.getColorScheme() == 'dark'
+  const isDark = themeState.theme.isDark
 
   return {
     overlay: {

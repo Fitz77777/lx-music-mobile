@@ -1,9 +1,7 @@
 import { memo, useEffect, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 import IOSText from '@/components/ios/Text'
-import IOSIcon from '@/components/ios/Icon'
-import { IOSHeart } from '@/components/ios'
 import { usePlayerMusicInfo, usePlayMusicInfo } from '@/store/player/hook'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { getSourceColor } from '@/components/ios/sourceColor'
@@ -13,9 +11,9 @@ import { collectMusic, uncollectMusic } from '@/core/player/player'
 import { navigations } from '@/navigation'
 import commonState from '@/store/common/state'
 import PlayMoreButton from './PlayMoreButton'
+import GlassIconButton from './GlassIconButton'
+import { PlayerComment, PlayerHeart } from './PlayerIcons'
 import { getMusicFormat } from '../../../format'
-
-const BTN = 40
 
 /** 当前歌曲是否已在我的收藏里 */
 const useIsLove = (musicId: string | null) => {
@@ -47,35 +45,7 @@ const useIsLove = (musicId: string | null) => {
   return isLove
 }
 
-const IconButton = ({ children, onPress, label }: {
-  children: React.ReactNode
-  onPress: () => void
-  label: string
-}) => {
-  const { colors } = useIOSTheme()
-  return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={4}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={({ pressed }) => ({
-        width: BTN,
-        height: BTN,
-        borderRadius: BTN / 2,
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: colors.glass,
-        borderWidth: 1,
-        borderColor: colors.glassBorder,
-        opacity: pressed ? 0.75 : 1,
-        transform: [{ scale: pressed ? 0.94 : 1 }],
-      })}
-    >
-      {children}
-    </Pressable>
-  )
-}
+const IconButton = GlassIconButton
 
 /** 播放页底部歌曲信息（原型 .pc-top）：标题 + 歌手 + 音源/音质 + 收藏/评论/更多。 */
 export default memo(() => {
@@ -105,10 +75,10 @@ export default memo(() => {
           <View style={{
             paddingHorizontal: 5,
             paddingVertical: 1,
-            borderRadius: 4,
+            borderRadius: 5,
             backgroundColor: color + '1F',
           }}>
-            <IOSText size={9.5} weight="700" color={color} numberOfLines={1}>
+            <IOSText size={10} weight="700" color={color} numberOfLines={1}>
               {(source || '').toUpperCase()}
             </IOSText>
           </View>
@@ -117,24 +87,22 @@ export default memo(() => {
                 <View style={{
                   paddingHorizontal: 5,
                   paddingVertical: 1,
-                  borderRadius: 4,
+                  borderRadius: 5,
                   borderWidth: 1,
                   borderColor: colors.tertiaryLabel,
                 }}>
-                  <IOSText size={9.5} weight="700" color={colors.tertiaryLabel} numberOfLines={1}>{format}</IOSText>
+                  <IOSText size={10} weight="700" color={colors.tertiaryLabel} numberOfLines={1}>{format}</IOSText>
                 </View>
               )
             : null}
         </View>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <IconButton onPress={handleToggleLove} label="like">
-          {isLove
-            ? <IOSHeart size={20} color={accent} />
-            : <IOSIcon name="love" size={20} color={colors.secondaryLabel} />}
+          <PlayerHeart size={19} color={isLove ? accent : colors.label} filled={isLove} />
         </IconButton>
         <IconButton onPress={handleComment} label="comment">
-          <IOSIcon name="comment" size={19} color={colors.secondaryLabel} />
+          <PlayerComment size={19} color={colors.label} />
         </IconButton>
         <PlayMoreButton />
       </View>

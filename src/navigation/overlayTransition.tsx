@@ -32,8 +32,9 @@ type ChromeMode = 'both' | 'mini' | 'none'
 
 const OPEN_DURATION = 340
 const CLOSE_DURATION = 280
+/** 原型 .page 的圆角（62）：推入页在滑动/下拉时是一张圆角卡片 */
+const PAGE_RADIUS = 62
 const DISMISS_DISTANCE = 95
-const TOP_DRAG_AREA = 260
 
 /**
  * 把 RNN push 页改成 overlay 页，由 JS 控制整段转场：
@@ -52,6 +53,9 @@ export function withOverlayTransition<P extends { componentId: string }>(
     const activeId = useNavActiveId()
     const { width, height } = Dimensions.get('window')
     const progress = useRef(new Animated.Value(0)).current
+    // 圆角不能走 native driver，单独用一个 JS 值跟随 progress：
+    // 完全展开时 0（贴合屏幕），开始下拉/滑动时逐渐变成 62 的卡片
+    const radius = useRef(new Animated.Value(PAGE_RADIUS)).current
     const closingRef = useRef(false)
     const isVertical = mode == 'vertical'
 
@@ -67,6 +71,12 @@ export function withOverlayTransition<P extends { componentId: string }>(
       }).start(() => {
         void Navigation.dismissOverlay(componentId)
       })
+      Animated.timing(radius, {
+        toValue: PAGE_RADIUS,
+        duration: CLOSE_DURATION,
+        easing: Easing.in(Easing.cubic),
+        useNativeDriver: false,
+      }).start()
       if (closers.size == 0) {
         Animated.timing(overlayUnderlay, {
           toValue: 0,
@@ -75,7 +85,7 @@ export function withOverlayTransition<P extends { componentId: string }>(
           useNativeDriver: false,
         }).start()
       }
-    }, [componentId, progress])
+    }, [componentId, progress, radius])
 
     useEffect(() => {
       closers.set(componentId, close)
@@ -84,6 +94,12 @@ export function withOverlayTransition<P extends { componentId: string }>(
         duration: OPEN_DURATION,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
+      }).start()
+      Animated.timing(radius, {
+        toValue: 0,
+        duration: OPEN_DURATION,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: false,
       }).start()
       Animated.timing(overlayUnderlay, {
         toValue: 1,
@@ -100,16 +116,19 @@ export function withOverlayTransition<P extends { componentId: string }>(
         closers.delete(componentId)
         if (!closingRef.current && closers.size == 0) overlayUnderlay.setValue(0)
       }
-    }, [close, componentId, progress])
+    }, [close, componentId, progress, radius])
 
     const pan = useMemo(() => PanResponder.create({
+      // 横向推入页在 capture 阶段接管右滑，避免被列表的水平手势吃掉；
+      // 纵向播放页走冒泡阶段，让歌词列表 / 进度条等可滚动子视图优先处理，
+      // 空白区域和封面上的下拉再交给页面收起，做到「任意位置都能下拉」。
       onMoveShouldSetPanResponderCapture: (_evt, gesture) => {
-        if (closingRef.current) return false
-        if (isVertical) {
-          if (gesture.y0 > TOP_DRAG_AREA) return false
-          return gesture.dy > 10 && gesture.dy > Math.abs(gesture.dx) * 1.4
-        }
+        if (closingRef.current || isVertical) return false
         return gesture.dx > 12 && gesture.dx > Math.abs(gesture.dy) * 1.4
+      },
+      onMoveShouldSetPanResponder: (_evt, gesture) => {
+        if (closingRef.current || !isVertical) return false
+        return gesture.dy > 10 && gesture.dy > Math.abs(gesture.dx) * 1.4
       },
       onPanResponderTerminationRequest: () => false,
       onPanResponderMove: (_evt, gesture) => {
@@ -118,6 +137,7 @@ export function withOverlayTransition<P extends { componentId: string }>(
         const next = Math.max(0, Math.min(1, 1 - delta / size))
         progress.setValue(next)
         overlayUnderlay.setValue(next)
+        radius.setValue(PAGE_RADIUS * (1 - next))
       },
       onPanResponderRelease: (_evt, gesture) => {
         const delta = isVertical ? gesture.dy : gesture.dx
@@ -133,6 +153,12 @@ export function withOverlayTransition<P extends { componentId: string }>(
           stiffness: 240,
           mass: 0.9,
         }).start()
+        Animated.timing(radius, {
+          toValue: 0,
+          duration: 220,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: false,
+        }).start()
         Animated.spring(overlayUnderlay, {
           toValue: 1,
           useNativeDriver: false,
@@ -141,7 +167,7 @@ export function withOverlayTransition<P extends { componentId: string }>(
           mass: 0.9,
         }).start()
       },
-    }), [close, height, isVertical, progress, width])
+    }), [close, height, isVertical, progress, radius, width])
 
     const transform = isVertical
       ? [
@@ -151,21 +177,15 @@ export function withOverlayTransition<P extends { componentId: string }>(
       : [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [width, 0] }) }]
 
     return (
-      <View style={styles.root} {...(isVertical ? {} : pan.panHandlers)}>
+      <View style={styles.root} {...pan.panHandlers}>
         <Animated.View style={[styles.content, { transform }]}>
-          <OverlayProgressContext.Provider value={progress}>
-            <Component {...props} />
-          </OverlayProgressContext.Provider>
+          {/* 圆角单独一层：progress 走 native driver，borderRadius 只能 JS 驱动 */}
+          <Animated.View style={{ flex: 1, borderRadius: radius, overflow: 'hidden' }}>
+            <OverlayProgressContext.Provider value={progress}>
+              <Component {...props} />
+            </OverlayProgressContext.Provider>
+          </Animated.View>
         </Animated.View>
-        {isVertical
-          ? (
-              // 播放页只从顶部 grabber/状态栏区域下拉收起，避免抢走封面/歌词/进度条的触摸
-              <View
-                style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 120 }}
-                {...pan.panHandlers}
-              />
-            )
-          : null}
         {chrome != 'none'
           ? (
               <FloatingChrome

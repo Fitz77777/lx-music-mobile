@@ -26,7 +26,7 @@ const List = forwardRef<ListType, ListProps>(({
   onRefresh,
   onLoadMore,
 }, ref) => {
-  const { accent, spacing } = useIOSTheme()
+  const { accent } = useIOSTheme()
   const insets = useSafeAreaInsets()
   const flatListRef = useRef<FlatList>(null)
   const [currentList, setList] = useState<Comment[]>([])
@@ -49,7 +49,7 @@ const List = forwardRef<ListType, ListProps>(({
     onLoadMore()
   }
 
-  const renderItem: FlatListType['renderItem'] = ({ item }) => <CommentFloor comment={item} />
+  const renderItem: FlatListType['renderItem'] = ({ item, index }) => <CommentFloor comment={item} isFirst={index === 0} />
 
   const getkey: FlatListType['keyExtractor'] = item => item.id
 
@@ -85,7 +85,7 @@ const List = forwardRef<ListType, ListProps>(({
       ref={flatListRef}
       contentInsetAdjustmentBehavior="never"
       style={{ flexGrow: 1, flexShrink: 1 }}
-      contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: insets.bottom + 16 }}
+      contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
       data={currentList}
       onEndReachedThreshold={0.5}
       removeClippedSubviews={false}

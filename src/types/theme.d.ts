@@ -303,21 +303,5 @@ declare global {
         }
       }
     }
-
-    interface ThemeInfo {
-      themes: LX.Theme[]
-      userThemes: LX.Theme[]
-      dataPath: string
-    }
-
-    interface ThemeSetting {
-      shouldUseDarkColors: boolean
-      theme: {
-        id: string
-        name: string
-        isDark: boolean
-        colors: Record<string, string>
-      }
-    }
   }
 }

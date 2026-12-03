@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { Switch as RNSwitch } from 'react-native'
+import { Platform, Switch as RNSwitch } from 'react-native'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 
 export interface IOSSwitchProps {
@@ -18,6 +18,8 @@ export default memo(({ value, onValueChange, disabled }: IOSSwitchProps) => {
       disabled={disabled}
       onValueChange={onValueChange}
       trackColor={{ false: colors.switchTrackOff, true: accent }}
+      // iOS 的开关滑块固定是白色；Android 默认会把滑块染成强调色，这里统一成白色
+      thumbColor={Platform.OS == 'android' ? '#FFFFFF' : undefined}
       ios_backgroundColor={colors.switchTrackOff}
     />
   )

@@ -11,6 +11,7 @@ import {
   Comment,
   Setting,
   ListDetail,
+  RecommendDaily,
 } from '@/screens'
 import { Provider } from '@/store/Provider'
 import SafeAreaProbe from '@/components/ios/SafeAreaProbe'
@@ -28,6 +29,7 @@ import {
   SYNC_MODE_MODAL,
   SETTING_SCREEN,
   LIST_DETAIL_SCREEN,
+  RECOMMEND_DAILY_SCREEN,
 } from './screenNames'
 import VersionModal from './components/VersionModal'
 import PactModal from './components/PactModal'
@@ -61,6 +63,7 @@ export default () => {
   Navigation.registerComponent(SYNC_MODE_MODAL, () => WrappedComponent(SyncModeModal))
   Navigation.registerComponent(SETTING_SCREEN, () => WrappedComponent(withOverlayTransition(Setting, 'horizontal', 'none')))
   Navigation.registerComponent(LIST_DETAIL_SCREEN, () => WrappedComponent(withOverlayTransition(ListDetail, 'horizontal', 'both')))
+  Navigation.registerComponent(RECOMMEND_DAILY_SCREEN, () => WrappedComponent(withOverlayTransition(RecommendDaily, 'horizontal', 'both')))
 
   console.info('All screens have been registered...')
 }

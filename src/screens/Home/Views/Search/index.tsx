@@ -1,5 +1,5 @@
-import { useRef, useEffect } from 'react'
-import { Keyboard, type LayoutChangeEvent, View } from 'react-native'
+import { useCallback, useMemo, useRef, useEffect } from 'react'
+import { Animated, Easing, Keyboard, PanResponder, type LayoutChangeEvent, View } from 'react-native'
 
 // import music from '@/utils/musicSdk'
 // import InsetShadow from 'react-native-inset-shadow'
@@ -15,6 +15,7 @@ import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import TipList, { type TipListType } from './TipList'
 import List, { type ListType } from './List'
 import { addHistoryWord } from '@/core/search/search'
+import { setNavActiveId } from '@/core/common'
 
 
 interface SearchInfo {
@@ -139,14 +140,53 @@ export default () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // 搜索浮层下拉收起：顶部标题/搜索条/类型栏都能拖，结果列表仍保持自己的滚动
+  const dragY = useRef(new Animated.Value(0)).current
+  const closeSearch = useCallback(() => {
+    Keyboard.dismiss()
+    Animated.timing(dragY, {
+      toValue: 520,
+      duration: 180,
+      easing: Easing.in(Easing.quad),
+      useNativeDriver: true,
+    }).start(() => {
+      setNavActiveId('nav_recommend')
+      dragY.setValue(0)
+    })
+  }, [dragY])
+  const dragPan = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponder: (_evt, gesture) => {
+      return gesture.dy > 12 && gesture.dy > Math.abs(gesture.dx) * 1.4
+    },
+    onPanResponderMove: (_evt, gesture) => {
+      dragY.setValue(Math.max(0, gesture.dy))
+    },
+    onPanResponderRelease: (_evt, gesture) => {
+      if (gesture.dy > 80 || gesture.vy > 0.5) {
+        closeSearch()
+        return
+      }
+      Animated.spring(dragY, {
+        toValue: 0,
+        useNativeDriver: true,
+        damping: 20,
+        stiffness: 240,
+      }).start()
+    },
+  }), [closeSearch, dragY])
+
   return (
-    <View style={[styles.container, {
-      marginTop: 44,
-      borderTopLeftRadius: 40,
-      borderTopRightRadius: 40,
-      overflow: 'hidden',
-      backgroundColor: colors.sheetBackground,
-    }]}>
+    <Animated.View
+      style={[styles.container, {
+        marginTop: 44,
+        borderTopLeftRadius: 40,
+        borderTopRightRadius: 40,
+        overflow: 'hidden',
+        backgroundColor: colors.sheetBackground,
+        transform: [{ translateY: dragY }],
+      }]}
+      {...dragPan.panHandlers}
+    >
       <HeaderBar
         ref={headerBarRef}
         onSourceChange={handleSourceChange}
@@ -154,6 +194,7 @@ export default () => {
         onSearch={handleSearch}
         onHideTipList={handleHideTipList}
         onShowTipList={handleShowTipList}
+        onPullDown={closeSearch}
       />
       <View
         style={styles.content}
@@ -167,7 +208,7 @@ export default () => {
         <TipList ref={searchTipListRef} onSearch={handleSearch} />
         <List ref={listRef} onSearch={handleSearch} />
       </View>
-    </View>
+    </Animated.View>
   )
 }
 

@@ -119,6 +119,7 @@ export default forwardRef<MusicListType, MusicListProps>(({ componentId }, ref) 
     onLoadMore={handleLoadMore}
     ListHeaderComponent={header}
     showCover={false}
+    carded
     // progressViewOffset={}
    />
 })

@@ -276,13 +276,14 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
     return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }
   }
 
+  // 歌曲行合并进同一个圆角卡片：10pt 页边距、18pt 圆角，行高 52
   const listCardStyle = currentList.length
     ? {
-        marginHorizontal: 16,
-        marginTop: 8,
-        borderRadius: 12,
+        marginHorizontal: 10,
+        borderRadius: 18,
         overflow: 'hidden' as const,
-        backgroundColor: iosTheme.colors.secondaryGroupedBackground,
+        backgroundColor: iosTheme.colors.cardBackground,
+        marginBottom: bottomInset,
       }
     : null
 
@@ -303,7 +304,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
       keyExtractor={getkey}
       extraData={activeIndex}
       getItemLayout={getItemLayout}
-      contentContainerStyle={{ paddingBottom: bottomInset }}
+      contentContainerStyle={{ paddingBottom: 8 }}
     />
   )
 })

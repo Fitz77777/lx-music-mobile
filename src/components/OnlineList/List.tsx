@@ -35,6 +35,8 @@ export interface ListProps {
   checkHomePagerIdle: boolean
   rowType?: RowInfoType
   showCover?: boolean
+  /** 歌曲行合并进同一个圆角卡片（歌单详情） */
+  carded?: boolean
 }
 export interface ListType {
   setList: (list: LX.Music.MusicInfoOnline[], isAppend: boolean, showSource: boolean) => void
@@ -61,6 +63,7 @@ const List = forwardRef<ListType, ListProps>(({
   checkHomePagerIdle,
   rowType,
   showCover,
+  carded = false,
 }, ref) => {
   // const t = useI18n()
   const theme = useTheme()
@@ -197,7 +200,9 @@ const List = forwardRef<ListType, ListProps>(({
       rowInfo={rowInfo.current}
       isShowAlbumName={isShowAlbumName}
       isShowInterval={isShowInterval}
+      isFirst={index == 0}
       isLast={index == currentList.length - 1}
+      carded={carded}
     />
   )
   const getkey: FlatListType['keyExtractor'] = item => item.id

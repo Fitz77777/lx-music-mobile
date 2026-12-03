@@ -22,6 +22,8 @@ export interface OnlineListProps {
   rowType?: RowInfoType
   /** 是否展示歌曲封面（歌单详情等接口无封面的列表传 false，改展示序号） */
   showCover?: boolean
+  /** 歌曲行合并进同一个圆角卡片（歌单详情） */
+  carded?: boolean
   /** 歌曲菜单「搜索」：传入后显示该菜单项 */
   onSearchMusic?: (musicInfo: LX.Music.MusicInfoOnline) => void
   /** 歌曲菜单「歌曲换源」：传入后显示该菜单项 */
@@ -41,6 +43,7 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
   checkHomePagerIdle = false,
   rowType,
   showCover,
+  carded,
   onSearchMusic,
   onToggleSource,
 }, ref) => {
@@ -123,6 +126,7 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
           progressViewOffset={progressViewOffset}
           ListHeaderComponent={ListHeaderComponent}
           showCover={showCover}
+          carded={carded}
           checkHomePagerIdle={checkHomePagerIdle}
           rowType={rowType}
         />

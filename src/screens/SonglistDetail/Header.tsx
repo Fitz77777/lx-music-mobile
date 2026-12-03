@@ -7,7 +7,7 @@ import IOSBottomSheet from '@/components/ios/BottomSheet'
 import IOSIcon from '@/components/ios/Icon'
 import IOSText from '@/components/ios/Text'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import { getIOSStatusBarHeight } from '@/theme/ios/insets'
+import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import { useI18n } from '@/lang'
 import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 import { useNavigationComponentDidAppear } from '@/navigation'
@@ -16,7 +16,7 @@ import { useAnimateOnecNumber } from '@/utils/hooks/useAnimateNumber'
 import { cleanDesc } from '@/utils'
 import ActionBar from './ActionBar'
 
-const PIC_SIZE = 120
+const PIC_SIZE = 96
 /** 播放量行恒定占位高（caption1 一行，上下留白居中） */
 const COUNT_ROW_H = 20
 /** 封面列总高恒定：封面 + 间距 + 播放量行，右侧文字列与其对齐，加载时不跳动 */
@@ -26,7 +26,7 @@ const MAX_DESC_LINES = 2
 const DESC_LINE_H = 18
 const DESC_MAX_H = MAX_DESC_LINES * DESC_LINE_H
 /** 右侧文字列恒定高：歌名 2 行 + 间距 + 简介 4 行 */
-const TEXT_COLUMN_H = 26 * 2 + 6 + DESC_MAX_H
+const TEXT_COLUMN_H = 24 * 2 + 6 + DESC_MAX_H
 
 /** CJK / 全角字符按 1em 估算，其余按 0.56em（略偏大，宁可少显示也不溢出） */
 const CJK_CHAR_RE = /[\u1100-\u11ff\u2e80-\ua4cf\ua960-\ua97f\uac00-\ud7ff\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]/
@@ -127,7 +127,7 @@ const Pic = ({ componentId, playCount, imgUrl }: {
       <View style={{
         width: PIC_SIZE,
         height: PIC_SIZE,
-        borderRadius: 26,
+        borderRadius: 22,
         overflow: 'hidden',
         backgroundColor: colors.tertiaryFill,
       }}>
@@ -162,6 +162,7 @@ export interface DetailInfo {
 /** iOS 歌单详情头部：返回 + 封面/简介 + 操作按钮 */
 export default forwardRef<HeaderType, HeaderProps>(({ componentId }, ref) => {
   const { colors, accent, spacing, typography } = useIOSTheme()
+  const insets = useSafeAreaInsets()
   const t = useI18n()
   const info = useListInfo()
   const [detailInfo, setDetailInfo] = useState<DetailInfo>({ name: '', desc: '', playCount: '', imgUrl: info.img })
@@ -182,8 +183,12 @@ export default forwardRef<HeaderType, HeaderProps>(({ componentId }, ref) => {
   }), [])
 
   return (
-    /* 二级页里 RN SafeAreaView 拿不到安全区，用原生状态栏高度显式下移 */
-    <View style={{ paddingTop: getIOSStatusBarHeight() }}>
+    /* 二级页由页面自己管理安全区：顶部只加一次 insets.top + 6 */
+    <View style={{
+      paddingTop: insets.top + 6,
+      paddingBottom: 12,
+      marginBottom: 10,
+    }}>
         {/* 封面取色光晕：模糊封面 + 页面底色蒙版，顶部整块渐变到列表处消失 */}
         <View pointerEvents="none" style={{ position: 'absolute', left: -50, right: -50, top: -80, height: 360, opacity: 0.38 }}>
           <ImageBackground
@@ -211,7 +216,7 @@ export default forwardRef<HeaderType, HeaderProps>(({ componentId }, ref) => {
             style={{ flex: 1, marginLeft: spacing.lg, height: TEXT_COLUMN_H, overflow: 'hidden' }}
             nativeID={NAV_SHEAR_NATIVE_IDS.songlistDetail_title}
           >
-            <IOSText size={21} weight="700" numberOfLines={2} style={{ letterSpacing: -0.2 }}>{detailInfo.name}</IOSText>
+            <IOSText size={18} weight="700" numberOfLines={2} style={{ letterSpacing: -0.2 }}>{detailInfo.name}</IOSText>
             <View
               style={{ height: DESC_MAX_H, marginTop: spacing.xs, overflow: 'hidden' }}
               onLayout={e => {

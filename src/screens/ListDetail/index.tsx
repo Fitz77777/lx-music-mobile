@@ -13,7 +13,8 @@ import { playList } from '@/core/player/player'
 import { useIOSPanBack } from '@/navigation/iosGestures'
 import { useMusicList } from '@/store/list/hook'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import { getIOSStatusBarHeight } from '@/theme/ios/insets'
+import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
+import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 import { useI18n } from '@/lang'
 
 export interface ListDetailProps {
@@ -32,6 +33,7 @@ export default ({ componentId, listId, title }: ListDetailProps) => {
   const { colors, accent } = useIOSTheme()
   const panBack = useIOSPanBack(componentId)
   const list = useMusicList()
+  const insets = useSafeAreaInsets()
 
   useEffect(() => {
     setActiveList(listId)
@@ -50,9 +52,14 @@ export default ({ componentId, listId, title }: ListDetailProps) => {
   }
 
   return (
-    <PageContent>
+    <PageContent safeArea={false}>
       <View style={{ flex: 1 }} {...panBack.panHandlers}>
-        <View style={{ paddingHorizontal: 20, paddingTop: getIOSStatusBarHeight() + 4, paddingBottom: 8 }}>
+        <View style={{
+          paddingHorizontal: 20,
+          paddingTop: insets.top + 6,
+          paddingBottom: 12,
+          marginBottom: 10,
+        }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Pressable
               onPress={handleBack}
@@ -74,23 +81,23 @@ export default ({ componentId, listId, title }: ListDetailProps) => {
             <IOSText size={17} weight="600" numberOfLines={1} style={{ flex: 1 }}>{title}</IOSText>
           </View>
 
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 18, gap: 16 }}>
-            <CoverArt seed={cover.seed} size={92} radius={22} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6, gap: 14 }}>
+            <CoverArt seed={cover.seed} size={72} radius={18} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <IOSText size={21} weight="700" numberOfLines={2}>{title}</IOSText>
-              <IOSText size={13} color={colors.secondaryLabel} style={{ marginTop: 6 }}>
+              <IOSText size={18} weight="700" numberOfLines={2} style={{ lineHeight: 23 }}>{title}</IOSText>
+              <IOSText size={11} color={colors.secondaryLabel} numberOfLines={1} allowFontScaling={false} style={{ marginTop: 4, lineHeight: 14 }}>
                 {t('list_song_count', { count: list.length })}
               </IOSText>
               <Pressable
                 onPress={handlePlayAll}
                 disabled={!list.length}
                 style={({ pressed }) => ({
-                  marginTop: 12,
+                  marginTop: 8,
                   alignSelf: 'flex-start',
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 6,
-                  height: 34,
+                  height: 36,
                   paddingHorizontal: 16,
                   borderRadius: 999,
                   backgroundColor: accent,
@@ -98,13 +105,17 @@ export default ({ componentId, listId, title }: ListDetailProps) => {
                 })}
               >
                 <IOSIcon name="play" size={13} color="#FFFFFF" />
-                <IOSText size={14} weight="600" color="#FFFFFF">{t('play_all')}</IOSText>
+                <IOSText size={13} weight="600" color="#FFFFFF">{t('play_all')}</IOSText>
               </Pressable>
             </View>
           </View>
         </View>
-        <MusicList showActiveList={false} />
-        <PlayerBar />
+        <BottomOverlayInsetProvider value={insets.bottom + 68}>
+          <MusicList showActiveList={false} />
+        </BottomOverlayInsetProvider>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: insets.bottom }}>
+          <PlayerBar />
+        </View>
       </View>
     </PageContent>
   )

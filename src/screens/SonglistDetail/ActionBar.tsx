@@ -29,23 +29,27 @@ export default memo(() => {
   return (
     <View style={{
       flexDirection: 'row',
+      alignItems: 'center',
+      height: 36,
       paddingHorizontal: spacing.lg,
-      marginTop: spacing.lg,
+      marginBottom: 8,
       gap: spacing.md,
     }}>
       <IOSButton
+        size="small"
         title={t('play_all')}
         icon="play"
         variant="filled"
         onPress={handlePlayAll}
-        style={{ flex: 1 }}
+        style={{ flex: 1, height: 36 }}
       />
       <IOSButton
+        size="small"
         title={collected ? t('car_collected') : t('collect_songlist')}
         icon="love"
         variant="tinted"
         onPress={handleCollection}
-        style={{ flex: 1 }}
+        style={{ flex: 1, height: 36 }}
       />
     </View>
   )

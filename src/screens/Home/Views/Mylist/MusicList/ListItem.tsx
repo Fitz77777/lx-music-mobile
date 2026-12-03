@@ -11,9 +11,9 @@ import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import type { RowInfo } from '@/utils/tools'
 
 /** iOS 音乐行高（pt，原型 68pt / 封面 44pt） */
-export const ITEM_HEIGHT = 68
-const PIC_SIZE = 44
-const ROW_PADDING = 14
+export const ITEM_HEIGHT = 52
+const PIC_SIZE = 38
+const ROW_PADDING = 16
 const TEXT_GAP = 12
 /** 分隔线内缩到文字起点 */
 const SEPARATOR_INSET = ROW_PADDING + PIC_SIZE + TEXT_GAP
@@ -22,7 +22,7 @@ const SEPARATOR_INSET = ROW_PADDING + PIC_SIZE + TEXT_GAP
  * iOS「我的列表」歌曲行：封面 + 标题 + 音源/歌手 + 时长 + 更多。
  * 与 Android 版共用 props 与 memo 比较逻辑。
  */
-export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPress, selectedList, rowInfo, isShowAlbumName, isShowInterval, isLast = false, onToggleSource }: {
+export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPress, selectedList, rowInfo, isShowAlbumName, isShowInterval, isFirst = false, isLast = false, carded = false, onToggleSource }: {
   item: LX.Music.MusicInfo
   index: number
   activeIndex: number
@@ -33,7 +33,10 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
   rowInfo: RowInfo
   isShowAlbumName: boolean
   isShowInterval: boolean
+  isFirst?: boolean
   isLast?: boolean
+  /** 行合并进一个圆角大卡片（我的歌单详情） */
+  carded?: boolean
   /** 点击音源标签换源 */
   onToggleSource?: (item: LX.Music.MusicInfo) => void
 }) => {
@@ -57,15 +60,23 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
 
   return (
     <View style={{
-      width: rowInfo.rowWidth,
+      width: carded ? undefined : rowInfo.rowWidth,
+      alignSelf: carded ? 'stretch' : 'auto',
       height: ITEM_HEIGHT,
+      marginHorizontal: carded ? 10 : 0,
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: isSelected ? withAlpha(accent, 0.12) : 'transparent',
+      backgroundColor: isSelected
+        ? withAlpha(accent, 0.12)
+        : carded ? colors.cardBackground : 'transparent',
       opacity: isSupported ? 1 : 0.5,
+      borderTopLeftRadius: carded && isFirst ? 18 : 0,
+      borderTopRightRadius: carded && isFirst ? 18 : 0,
+      borderBottomLeftRadius: carded && isLast ? 18 : 0,
+      borderBottomRightRadius: carded && isLast ? 18 : 0,
     }}>
       <TouchableOpacity
-        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: ROW_PADDING }}
+        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: ROW_PADDING, paddingRight: ROW_PADDING }}
         activeOpacity={0.6}
         onPress={() => { onPress(item, index) }}
         onLongPress={() => { onLongPress(item, index) }}
@@ -81,11 +92,14 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
         />
         <View style={{ flex: 1, marginLeft: TEXT_GAP, justifyContent: 'center' }}>
           <IOSText
+            size={14}
             weight="500"
             color={active ? accent : colors.label}
             numberOfLines={1}
+            allowFontScaling={false}
+            style={{ lineHeight: 18 }}
           >{item.name}</IOSText>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4, gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2, gap: 5 }}>
             <TouchableOpacity
               disabled={!onToggleSource}
               onPress={() => { onToggleSource?.(item) }}
@@ -95,16 +109,17 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
               <IOSBadge variant="source">{item.source.toUpperCase()}</IOSBadge>
             </TouchableOpacity>
             <IOSText
-              variant="footnote"
+              size={11}
               color={colors.secondaryLabel}
               numberOfLines={1}
-              style={{ flexShrink: 1 }}
+              allowFontScaling={false}
+              style={{ flexShrink: 1, lineHeight: 14 }}
             >{singer}</IOSText>
           </View>
         </View>
         {
           isShowInterval
-            ? <IOSText variant="subheadline" color={colors.secondaryLabel} numberOfLines={1}>{item.interval}</IOSText>
+            ? <IOSText size={11} color={colors.secondaryLabel} numberOfLines={1} allowFontScaling={false} style={{ lineHeight: 14 }}>{item.interval}</IOSText>
             : null
         }
       </TouchableOpacity>
@@ -113,22 +128,22 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
         ref={moreButtonRef}
         hitSlop={6}
         style={{
-          width: 32,
-          height: 32,
+          width: 28,
+          height: 28,
           borderRadius: radius.pill,
-          marginHorizontal: 6,
+          marginRight: 6,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Icon name="dots-vertical" color={colors.secondaryLabel} rawSize={20} />
+        <Icon name="dots-vertical" color={colors.secondaryLabel} rawSize={17} />
       </TouchableOpacity>
       {!isLast
         ? (
             <View style={{
               position: 'absolute',
-              left: SEPARATOR_INSET,
-              right: 0,
+              left: carded ? 16 : SEPARATOR_INSET,
+              right: carded ? 16 : 0,
               bottom: 0,
               height: hairline,
               backgroundColor: colors.rowSeparator,
@@ -142,7 +157,9 @@ export default memo(({ item, index, activeIndex, onPress, onShowMenu, onLongPres
     prevProps.index === nextProps.index &&
     prevProps.isShowAlbumName === nextProps.isShowAlbumName &&
     prevProps.isShowInterval === nextProps.isShowInterval &&
+    prevProps.isFirst === nextProps.isFirst &&
     prevProps.isLast === nextProps.isLast &&
+    prevProps.carded === nextProps.carded &&
     prevProps.activeIndex != nextProps.index &&
     nextProps.activeIndex != nextProps.index &&
     nextProps.selectedList.includes(nextProps.item) == prevProps.selectedList.includes(prevProps.item)

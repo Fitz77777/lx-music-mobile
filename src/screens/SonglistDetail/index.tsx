@@ -10,12 +10,15 @@ import { type ListInfoItem } from '@/store/songlist/state'
 import { useIOSPanBack } from '@/navigation/iosGestures'
 import PlayerBar from '@/components/player/PlayerBar'
 import { ListInfoContext } from './state'
+import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
+import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 
 
 export default ({ componentId, info }: { componentId: string, info: ListInfoItem }) => {
   const musicListRef = useRef<MusicListType>(null)
   const isUnmountedRef = useRef(false)
   const panBack = useIOSPanBack(componentId)
+  const insets = useSafeAreaInsets()
 
   useEffect(() => {
     setComponentId(COMPONENT_IDS.songlistDetail, componentId)
@@ -33,13 +36,17 @@ export default ({ componentId, info }: { componentId: string, info: ListInfoItem
 
 
   return (
-    <PageContent>
+    <PageContent safeArea={false}>
       <StatusBar />
       <View style={{ flex: 1 }} {...panBack.panHandlers}>
-        <ListInfoContext.Provider value={info}>
-          <MusicList ref={musicListRef} componentId={componentId} />
-        </ListInfoContext.Provider>
-        <PlayerBar />
+        <BottomOverlayInsetProvider value={insets.bottom + 68}>
+          <ListInfoContext.Provider value={info}>
+            <MusicList ref={musicListRef} componentId={componentId} />
+          </ListInfoContext.Provider>
+        </BottomOverlayInsetProvider>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: insets.bottom }}>
+          <PlayerBar />
+        </View>
       </View>
     </PageContent>
   )

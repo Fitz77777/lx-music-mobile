@@ -7,7 +7,6 @@ import StatusBar from '@/components/common/StatusBar'
 import { setComponentId } from '@/core/common'
 import { COMPONENT_IDS } from '@/config/constant'
 import { type ListInfoItem } from '@/store/songlist/state'
-import { useIOSPanBack } from '@/navigation/iosGestures'
 import PlayerBar from '@/components/player/PlayerBar'
 import { ListInfoContext } from './state'
 import CoverGlow from '@/components/ios/CoverGlow'
@@ -18,7 +17,6 @@ import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayIns
 export default ({ componentId, info }: { componentId: string, info: ListInfoItem }) => {
   const musicListRef = useRef<MusicListType>(null)
   const isUnmountedRef = useRef(false)
-  const panBack = useIOSPanBack(componentId)
   const insets = useSafeAreaInsets()
 
   useEffect(() => {
@@ -39,7 +37,7 @@ export default ({ componentId, info }: { componentId: string, info: ListInfoItem
   return (
     <PageContent safeArea={false}>
       <StatusBar />
-      <View style={{ flex: 1 }} {...panBack.panHandlers}>
+      <View style={{ flex: 1 }}>
         <CoverGlow uri={info.img} height={insets.top + 300} />
         <BottomOverlayInsetProvider value={insets.bottom + 68}>
           <ListInfoContext.Provider value={info}>

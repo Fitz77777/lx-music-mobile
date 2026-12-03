@@ -1,4 +1,4 @@
-import { Platform, SafeAreaView, View } from 'react-native'
+import { Animated, Platform, SafeAreaView, StyleSheet, View } from 'react-native'
 import { useState } from 'react'
 import { useI18n } from '@/lang'
 import { NAV_MENUS } from '@/config/constant'
@@ -12,6 +12,7 @@ import IOSToast from '@/components/ios/Toast'
 import SizeView from '@/components/SizeView'
 import StatusBar from '@/components/common/StatusBar'
 import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
+import { overlayUnderlay } from '@/navigation/overlayTransition'
 import PlayerBar from '@/components/player/PlayerBar'
 import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 import Main from '../Vertical/Main'
@@ -56,24 +57,43 @@ export default () => {
       <IOSBackdrop />
       <StatusBar />
       <SizeView />
-      {
-        Platform.OS == 'ios'
-          ? (
-              <SafeAreaView style={{ backgroundColor: 'transparent' }}>
-                <Header />
-              </SafeAreaView>
-            )
-          : (
-              <View style={{ paddingTop: statusBarHeight }}>
-                <Header />
-              </View>
-            )
-      }
-      <View style={{ flex: 1 }}>
-        <BottomOverlayInsetProvider value={showBottomOverlay ? overlayHeight : insets.bottom}>
-          <Main />
-        </BottomOverlayInsetProvider>
-      </View>
+      <Animated.View style={{
+        flex: 1,
+        overflow: 'hidden',
+        borderRadius: overlayUnderlay.interpolate({ inputRange: [0, 1], outputRange: [0, 24] }),
+        transform: [
+          { scale: overlayUnderlay.interpolate({ inputRange: [0, 1], outputRange: [1, 0.945] }) },
+          { translateX: overlayUnderlay.interpolate({ inputRange: [0, 1], outputRange: [0, -12] }) },
+        ],
+      }}>
+        {
+          Platform.OS == 'ios'
+            ? (
+                <SafeAreaView style={{ backgroundColor: 'transparent' }}>
+                  <Header />
+                </SafeAreaView>
+              )
+            : (
+                <View style={{ paddingTop: statusBarHeight }}>
+                  <Header />
+                </View>
+              )
+        }
+        <View style={{ flex: 1 }}>
+          <BottomOverlayInsetProvider value={showBottomOverlay ? overlayHeight : insets.bottom}>
+            <Main />
+          </BottomOverlayInsetProvider>
+        </View>
+        {/* 推入页打开时主页面压暗，形成景深 */}
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            ...StyleSheet.absoluteFillObject,
+            backgroundColor: '#000000',
+            opacity: overlayUnderlay.interpolate({ inputRange: [0, 1], outputRange: [0, 0.05] }),
+          }}
+        />
+      </Animated.View>
       {showBottomOverlay
         ? (
           <View
@@ -86,12 +106,21 @@ export default () => {
               bottom: 0,
             }}
           >
-        <PlayerBar isHome />
-        <SafeAreaView style={{ backgroundColor: 'transparent' }}>
-          <View style={{ paddingHorizontal: 21, paddingBottom: Platform.OS == 'ios' ? 6 : 14 }}>
-            <IOSTabBar items={items} activeId={tabActiveId} onChange={handleChange} />
-          </View>
-        </SafeAreaView>
+        <View style={{ zIndex: 2 }}><PlayerBar isHome /></View>
+        <Animated.View style={{
+          zIndex: 1,
+          opacity: overlayUnderlay.interpolate({ inputRange: [0, 1], outputRange: [1, 0.15] }),
+          transform: [
+            { translateY: overlayUnderlay.interpolate({ inputRange: [0, 1], outputRange: [0, 24] }) },
+            { scale: overlayUnderlay.interpolate({ inputRange: [0, 1], outputRange: [1, 0.94] }) },
+          ],
+        }}>
+          <SafeAreaView style={{ backgroundColor: 'transparent' }}>
+            <View style={{ paddingHorizontal: 21, paddingBottom: Platform.OS == 'ios' ? 6 : 14 }}>
+              <IOSTabBar items={items} activeId={tabActiveId} onChange={handleChange} />
+            </View>
+          </SafeAreaView>
+        </Animated.View>
           </View>
           )
         : null}

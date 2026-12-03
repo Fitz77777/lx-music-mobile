@@ -5,8 +5,6 @@ import StatusBar from '@/components/common/StatusBar'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
-import commonState from '@/store/common/state'
-import { useIOSDismissPan } from '@/navigation/iosGestures'
 
 /** 头部高度（pt），Pic 用它计算封面尺寸 */
 export const HEADER_HEIGHT = 32
@@ -16,7 +14,6 @@ export const HEADER_HEIGHT = 32
  * 不再放标题、关闭按钮和更多菜单，避免与底部歌曲信息重复。
  */
 export default memo(() => {
-  const panDismiss = useIOSDismissPan(commonState.componentIds.playDetail)
   const insets = useSafeAreaInsets()
   const { colors } = useIOSTheme()
 
@@ -24,7 +21,6 @@ export default memo(() => {
     <View
       nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_header}
       style={{ paddingTop: insets.top }}
-      {...panDismiss.panHandlers}
     >
       <StatusBar />
       <View style={{

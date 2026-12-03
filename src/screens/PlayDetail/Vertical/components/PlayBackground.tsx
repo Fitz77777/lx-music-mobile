@@ -32,6 +32,18 @@ export default memo(() => {
 
   const drift1 = useRef(new Animated.Value(0)).current
   const drift2 = useRef(new Animated.Value(0)).current
+  const colorFade = useRef(new Animated.Value(1)).current
+
+  // 切换音源时让新的品牌色氛围淡入，避免颜色硬切
+  useEffect(() => {
+    colorFade.setValue(0)
+    Animated.timing(colorFade, {
+      toValue: 1,
+      duration: 480,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start()
+  }, [source, colorFade])
 
   useEffect(() => {
     const loop1 = Animated.loop(Animated.sequence([
@@ -58,7 +70,7 @@ export default memo(() => {
     top,
     width: BLOB_SIZE,
     height: BLOB_SIZE,
-    opacity: value.interpolate({ inputRange: [0, 1], outputRange: [opacity * 0.82, opacity] }),
+    opacity: Animated.multiply(value.interpolate({ inputRange: [0, 1], outputRange: [opacity * 0.82, opacity] }), colorFade),
     transform: [
       { scale: value.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }) },
       { translateX: value.interpolate({ inputRange: [0, 1], outputRange: [0, 16] }) },

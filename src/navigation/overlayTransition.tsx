@@ -1,0 +1,171 @@
+import { useCallback, useEffect, useMemo, useRef } from 'react'
+import {
+  Animated,
+  BackHandler,
+  Dimensions,
+  Easing,
+  PanResponder,
+  StyleSheet,
+  View,
+} from 'react-native'
+import { Navigation } from 'react-native-navigation'
+
+/** 底层主页面的景深进度：0 = 正常，1 = 被推入页覆盖 */
+export const overlayUnderlay = new Animated.Value(0)
+
+const closers = new Map<string, () => void>()
+
+export const closeOverlay = (componentId: string) => {
+  const close = closers.get(componentId)
+  if (close) close()
+  else void Navigation.dismissOverlay(componentId)
+}
+
+type TransitionMode = 'horizontal' | 'vertical'
+
+const OPEN_DURATION = 340
+const CLOSE_DURATION = 280
+const DISMISS_DISTANCE = 95
+const TOP_DRAG_AREA = 260
+
+/**
+ * 把 RNN push 页改成 overlay 页，由 JS 控制整段转场：
+ * - 横向：页面从右侧滑入，主页面同步缩小/左移/压暗，右滑 1:1 跟手返回
+ * - 纵向（播放页）：页面从底部滑入，顶部区域下拉 1:1 位移并微缩
+ *
+ * overlay 的原生背景必须透明，内容整体移动后左侧/顶部会露出下层主页面。
+ */
+export function withOverlayTransition<P extends { componentId: string }>(
+  Component: React.ComponentType<P>,
+  mode: TransitionMode,
+) {
+  return function OverlayTransition(props: P) {
+    const { componentId } = props
+    const { width, height } = Dimensions.get('window')
+    const progress = useRef(new Animated.Value(0)).current
+    const closingRef = useRef(false)
+    const isVertical = mode == 'vertical'
+
+    const close = useCallback(() => {
+      if (closingRef.current) return
+      closingRef.current = true
+      closers.delete(componentId)
+      Animated.timing(progress, {
+        toValue: 0,
+        duration: CLOSE_DURATION,
+        easing: Easing.in(Easing.cubic),
+        useNativeDriver: true,
+      }).start(() => {
+        void Navigation.dismissOverlay(componentId)
+      })
+      if (closers.size == 0) {
+        Animated.timing(overlayUnderlay, {
+          toValue: 0,
+          duration: CLOSE_DURATION,
+          easing: Easing.in(Easing.cubic),
+          useNativeDriver: false,
+        }).start()
+      }
+    }, [componentId, progress])
+
+    useEffect(() => {
+      closers.set(componentId, close)
+      Animated.timing(progress, {
+        toValue: 1,
+        duration: OPEN_DURATION,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start()
+      Animated.timing(overlayUnderlay, {
+        toValue: 1,
+        duration: OPEN_DURATION,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: false,
+      }).start()
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        close()
+        return true
+      })
+      return () => {
+        sub.remove()
+        closers.delete(componentId)
+        if (!closingRef.current && closers.size == 0) overlayUnderlay.setValue(0)
+      }
+    }, [close, componentId, progress])
+
+    const pan = useMemo(() => PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_evt, gesture) => {
+        if (closingRef.current) return false
+        if (isVertical) {
+          if (gesture.y0 > TOP_DRAG_AREA) return false
+          return gesture.dy > 10 && gesture.dy > Math.abs(gesture.dx) * 1.4
+        }
+        return gesture.dx > 12 && gesture.dx > Math.abs(gesture.dy) * 1.4
+      },
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderMove: (_evt, gesture) => {
+        const delta = isVertical ? gesture.dy : gesture.dx
+        const size = isVertical ? height : width
+        const next = Math.max(0, Math.min(1, 1 - delta / size))
+        progress.setValue(next)
+        overlayUnderlay.setValue(next)
+      },
+      onPanResponderRelease: (_evt, gesture) => {
+        const delta = isVertical ? gesture.dy : gesture.dx
+        const velocity = isVertical ? gesture.vy : gesture.vx
+        if (delta > DISMISS_DISTANCE || velocity > 0.5) {
+          close()
+          return
+        }
+        Animated.spring(progress, {
+          toValue: 1,
+          useNativeDriver: true,
+          damping: 20,
+          stiffness: 240,
+          mass: 0.9,
+        }).start()
+        Animated.spring(overlayUnderlay, {
+          toValue: 1,
+          useNativeDriver: false,
+          damping: 20,
+          stiffness: 240,
+          mass: 0.9,
+        }).start()
+      },
+    }), [close, height, isVertical, progress, width])
+
+    const transform = isVertical
+      ? [
+          { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) },
+          { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1] }) },
+        ]
+      : [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [width, 0] }) }]
+
+    return (
+      <View style={styles.root} {...(isVertical ? {} : pan.panHandlers)}>
+        <Animated.View style={[styles.content, { transform }]}>
+          <Component {...props} />
+        </Animated.View>
+        {isVertical
+          ? (
+              // 播放页只从顶部 grabber/状态栏区域下拉收起，避免抢走封面/歌词/进度条的触摸
+              <View
+                style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 120 }}
+                {...pan.panHandlers}
+              />
+            )
+          : null}
+      </View>
+    )
+  }
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: 'transparent',
+  },
+  content: {
+    flex: 1,
+  },
+})

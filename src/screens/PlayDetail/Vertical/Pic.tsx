@@ -6,7 +6,6 @@ import { useLrcPlay, useLrcSet } from '@/plugins/lyric'
 import { useWindowSize } from '@/utils/hooks'
 import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 import { useNavigationComponentDidAppear } from '@/navigation'
-import { useIOSDismissPan } from '@/navigation/iosGestures'
 import { HEADER_HEIGHT } from './components/Header'
 import Image from '@/components/common/Image'
 import { useStatusbarHeight } from '@/store/common/hook'
@@ -36,7 +35,6 @@ export default ({ componentId, onShowLyrics }: { componentId: string, onShowLyri
   const nextLine = lyricLines[line + 1]?.text ?? ''
   const { width: winWidth, height: winHeight } = useWindowSize()
   const statusBarHeight = useStatusbarHeight()
-  const panDismiss = useIOSDismissPan(componentId)
   const { colors } = useIOSTheme()
   const t = useI18n()
 
@@ -70,7 +68,7 @@ export default ({ componentId, onShowLyrics }: { componentId: string, onShowLyri
   }, [statusBarHeight, winHeight, winWidth])
 
   return (
-    <View style={{ flexGrow: 1, flexShrink: 1, justifyContent: 'center', alignItems: 'center' }} {...panDismiss.panHandlers}>
+    <View style={{ flexGrow: 1, flexShrink: 1, justifyContent: 'center', alignItems: 'center' }}>
       <Pressable
         onPress={onShowLyrics}
         style={({ pressed }) => ({ opacity: pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}

@@ -10,7 +10,6 @@ import PlayerBar from '@/components/player/PlayerBar'
 import MusicList from '@/screens/Home/Views/Mylist/MusicList'
 import { setActiveList } from '@/core/list'
 import { playList } from '@/core/player/player'
-import { useIOSPanBack } from '@/navigation/iosGestures'
 import { useMusicList } from '@/store/list/hook'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
@@ -32,7 +31,6 @@ export interface ListDetailProps {
 export default ({ componentId, listId, title }: ListDetailProps) => {
   const t = useI18n()
   const { colors, accent } = useIOSTheme()
-  const panBack = useIOSPanBack(componentId)
   const list = useMusicList()
   const insets = useSafeAreaInsets()
 
@@ -51,7 +49,7 @@ export default ({ componentId, listId, title }: ListDetailProps) => {
 
   return (
     <PageContent safeArea={false}>
-      <View style={{ flex: 1 }} {...panBack.panHandlers}>
+      <View style={{ flex: 1 }}>
         <View style={{
           paddingHorizontal: 20,
           paddingTop: insets.top + 6,

@@ -2,7 +2,6 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 
 import PageContent from '@/components/PageContent'
-import { useIOSPanBack } from '@/navigation/iosGestures'
 import Header from './Header'
 import SongList from './SongList'
 import wyApi from '@/utils/musicSdk/wy/artist'
@@ -59,7 +58,6 @@ interface AlbumsState {
 }
 
 export default memo(({ componentId, artistInfo }: { componentId: string, artistInfo: ArtistInfo }) => {
-  const panBack = useIOSPanBack(componentId)
   const insets = useSafeAreaInsets()
   const [artistDetail, setArtistDetail] = useState<any>(null)
   const [songs, setSongs] = useState<SongsState>({ list: [], hasMore: true, page: 1, loading: false, sort: 'hot', error: false })
@@ -176,7 +174,7 @@ export default memo(({ componentId, artistInfo }: { componentId: string, artistI
   const artistPic = displayArtist?.picUrl || displayArtist?.img1v1Url || displayArtist?.img
   return (
     <PageContent safeArea={false}>
-      <View style={styles.container} {...panBack.panHandlers}>
+      <View style={styles.container}>
         <CoverGlow uri={artistPic} height={insets.top + 260} />
         <Header artist={displayArtist} componentId={componentId} />
         <BottomOverlayInsetProvider value={insets.bottom + 68}>

@@ -13,6 +13,7 @@ import {
   ListDetail,
 } from '@/screens'
 import { Provider } from '@/store/Provider'
+import { withOverlayTransition } from './overlayTransition'
 
 import {
   HOME_SCREEN,
@@ -47,16 +48,16 @@ function WrappedComponent(Component: any) {
 
 export default () => {
   Navigation.registerComponent(HOME_SCREEN, () => WrappedComponent(Home))
-  Navigation.registerComponent(PLAY_DETAIL_SCREEN, () => WrappedComponent(PlayDetail))
-  Navigation.registerComponent(SONGLIST_DETAIL_SCREEN, () => WrappedComponent(SonglistDetail))
-  Navigation.registerComponent(ARTIST_DETAIL_SCREEN, () => WrappedComponent(ArtistDetail))
-  Navigation.registerComponent(ALBUM_DETAIL_SCREEN, () => WrappedComponent(AlbumDetail))
-  Navigation.registerComponent(COMMENT_SCREEN, () => WrappedComponent(Comment))
+  Navigation.registerComponent(PLAY_DETAIL_SCREEN, () => WrappedComponent(withOverlayTransition(PlayDetail, 'vertical')))
+  Navigation.registerComponent(SONGLIST_DETAIL_SCREEN, () => WrappedComponent(withOverlayTransition(SonglistDetail, 'horizontal')))
+  Navigation.registerComponent(ARTIST_DETAIL_SCREEN, () => WrappedComponent(withOverlayTransition(ArtistDetail, 'horizontal')))
+  Navigation.registerComponent(ALBUM_DETAIL_SCREEN, () => WrappedComponent(withOverlayTransition(AlbumDetail, 'horizontal')))
+  Navigation.registerComponent(COMMENT_SCREEN, () => WrappedComponent(withOverlayTransition(Comment, 'horizontal')))
   Navigation.registerComponent(VERSION_MODAL, () => WrappedComponent(VersionModal))
   Navigation.registerComponent(PACT_MODAL, () => WrappedComponent(PactModal))
   Navigation.registerComponent(SYNC_MODE_MODAL, () => WrappedComponent(SyncModeModal))
-  Navigation.registerComponent(SETTING_SCREEN, () => WrappedComponent(Setting))
-  Navigation.registerComponent(LIST_DETAIL_SCREEN, () => WrappedComponent(ListDetail))
+  Navigation.registerComponent(SETTING_SCREEN, () => WrappedComponent(withOverlayTransition(Setting, 'horizontal')))
+  Navigation.registerComponent(LIST_DETAIL_SCREEN, () => WrappedComponent(withOverlayTransition(ListDetail, 'horizontal')))
 
   console.info('All screens have been registered...')
 }

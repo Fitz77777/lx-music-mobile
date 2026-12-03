@@ -2,7 +2,6 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 
 import PageContent from '@/components/PageContent'
-import { useIOSPanBack } from '@/navigation/iosGestures'
 import Header from './Header'
 import OnlineList, { type OnlineListType } from '@/components/OnlineList'
 import wyApi from '@/utils/musicSdk/wy/album'
@@ -43,7 +42,6 @@ const getApi = (source?: string) => {
 }
 
 export default memo(({ componentId, albumInfo }: { componentId: string, albumInfo: AlbumInfo }) => {
-  const panBack = useIOSPanBack(componentId)
   const insets = useSafeAreaInsets()
   const [albumDetail, setAlbumDetail] = useState<{ info: any, list: LX.Music.MusicInfoOnline[] }>({ info: null, list: [] })
   const listRef = useRef<OnlineListType>(null)
@@ -82,7 +80,7 @@ export default memo(({ componentId, albumInfo }: { componentId: string, albumInf
 
   return (
     <PageContent safeArea={false}>
-      <View style={styles.container} {...panBack.panHandlers}>
+      <View style={styles.container}>
         <CoverGlow
           uri={(albumDetail.info || albumInfo).picUrl ?? (albumDetail.info || albumInfo).img}
           height={insets.top + 280}

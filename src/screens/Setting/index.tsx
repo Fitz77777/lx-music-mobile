@@ -1,7 +1,6 @@
 import { ScrollView, View } from 'react-native'
 
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import { useIOSPanBack } from '@/navigation/iosGestures'
 import IOSBackdrop from '@/components/ios/Backdrop'
 import Basic from '@/screens/Home/Views/Setting/settings/Basic'
 import Network from '@/screens/Home/Views/Setting/settings/Network'
@@ -48,7 +47,6 @@ const SettingContent = ({ id }: { id: SettingScreenIds }) => {
  */
 export default ({ componentId, id }: Props) => {
   const { colors } = useIOSTheme()
-  const panBack = useIOSPanBack(componentId)
   const insets = useSafeAreaInsets()
 
   return (
@@ -56,7 +54,7 @@ export default ({ componentId, id }: Props) => {
       <IOSBackdrop />
       <View
         style={{ flex: 1, backgroundColor: colors.canvas }}
-        {...panBack.panHandlers}
+
       >
         <View style={{ flex: 1, backgroundColor: colors.canvas }}>
           <ScrollView

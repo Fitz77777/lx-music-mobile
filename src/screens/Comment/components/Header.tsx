@@ -1,6 +1,5 @@
 import { memo } from 'react'
 import { Pressable, View } from 'react-native'
-import { Navigation } from 'react-native-navigation'
 
 import IOSIcon from '@/components/ios/Icon'
 import IOSText from '@/components/ios/Text'
@@ -8,6 +7,7 @@ import StatusBar from '@/components/common/StatusBar'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import { useI18n } from '@/lang'
+import { closeOverlay } from '@/navigation/overlayTransition'
 
 /** iOS 26 评论页头部：返回按钮 + 居中标题 + 评论数 */
 export default memo(({ componentId, count }: {
@@ -19,7 +19,7 @@ export default memo(({ componentId, count }: {
   const insets = useSafeAreaInsets()
 
   const handleBack = () => {
-    void Navigation.pop(componentId)
+    closeOverlay(componentId)
   }
 
   return (

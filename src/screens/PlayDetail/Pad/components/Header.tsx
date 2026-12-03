@@ -13,7 +13,6 @@ import { useStatusbarHeight } from '@/store/common/hook'
 import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 import { pop } from '@/navigation'
 import commonState from '@/store/common/state'
-import { useIOSDismissPan } from '@/navigation/iosGestures'
 import SettingPopup, { type SettingPopupType } from '../../components/SettingPopup'
 import SoundEffectPopup, { type SoundEffectPopupType } from '../../components/SoundEffectPopup'
 import { useSetting } from '@/store/setting/hook'
@@ -31,7 +30,6 @@ const BUTTON_SIZE = 32
  */
 export default memo(() => {
   const t = useI18n()
-  const panDismiss = useIOSDismissPan(commonState.componentIds.playDetail)
   const popupRef = useRef<SettingPopupType>(null)
   const soundEffectPopupRef = useRef<SoundEffectPopupType>(null)
   const timeoutModalRef = useRef<TimeoutExitEditModalType>(null)
@@ -81,7 +79,7 @@ export default memo(() => {
   }
 
   return (
-    <View nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_header} style={{ paddingTop: statusBarPadding }} {...panDismiss.panHandlers}>
+    <View nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_header} style={{ paddingTop: statusBarPadding }}>
       <StatusBar />
       <View style={{
         height: HEADER_HEIGHT,

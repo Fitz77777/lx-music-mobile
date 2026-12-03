@@ -14,7 +14,6 @@ import { useI18n } from '@/lang'
 import { COMPONENT_IDS } from '@/config/constant'
 import { setComponentId } from '@/core/common'
 import PageContent from '@/components/PageContent'
-import { useIOSPanBack } from '@/navigation/iosGestures'
 import playerState from '@/store/player/state'
 import CoverArt from '@/components/ios/CoverArt'
 import { getSourceColor } from '@/components/ios/sourceColor'
@@ -124,7 +123,6 @@ export default memo(({ componentId, embedded = false, onClose }: {
   embedded?: boolean
   onClose?: () => void
 }) => {
-  const panBack = useIOSPanBack(embedded ? null : componentId, 40)
   const pagerViewRef = useRef<PagerView>(null)
   const [activeId, setActiveId] = useState<ActiveId>('hot')
   const [musicInfo, setMusicInfo] = useState<LX.Music.MusicInfo | null>(getMusicInfo(playerState.playMusicInfo.musicInfo))
@@ -220,7 +218,7 @@ export default memo(({ componentId, embedded = false, onClose }: {
 
   return (
     <PageContent safeArea={false}>
-      <View style={{ flex: 1 }} {...panBack.panHandlers}>
+      <View style={{ flex: 1 }}>
       {
         musicInfo == null
           ? null

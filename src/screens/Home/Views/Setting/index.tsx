@@ -1,5 +1,5 @@
 import { memo, useMemo } from 'react'
-import { ScrollView } from 'react-native'
+import { ScrollView, View } from 'react-native'
 import { Navigation } from 'react-native-navigation'
 
 import { useI18n } from '@/lang'
@@ -13,9 +13,18 @@ import { getIOSSettingGroups, type IOSSettingSection } from './iosSections'
 export type { SettingScreenIds } from './Main'
 
 const IconTile = memo(({ section }: { section: IOSSettingSection }) => {
-  const { colors } = useIOSTheme()
-  // 无底色：纯图标与文字同灰度，视觉更扁平统一
-  return <IOSIcon name={section.icon} size={20} color={colors.secondaryLabel} />
+  return (
+    <View style={{
+      width: 30,
+      height: 30,
+      borderRadius: 8,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: section.color,
+    }}>
+      <IOSIcon name={section.icon} size={18} color="#FFFFFF" />
+    </View>
+  )
 })
 
 /**

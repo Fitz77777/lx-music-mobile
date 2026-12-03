@@ -84,7 +84,7 @@ export default memo(({ componentId, albumInfo }: { componentId: string, albumInf
           uri={(albumDetail.info || albumInfo).picUrl ?? (albumDetail.info || albumInfo).img}
           height={insets.top + 280}
         />
-        <BottomOverlayInsetProvider value={insets.bottom + 68}>
+        <BottomOverlayInsetProvider value={92}>
           <OnlineList
             ref={listRef}
             onPlayList={handlePlayList}

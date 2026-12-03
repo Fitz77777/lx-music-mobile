@@ -1,8 +1,7 @@
-import { Animated, Platform, SafeAreaView, View, type LayoutChangeEvent } from 'react-native'
+import { Animated, View, type LayoutChangeEvent } from 'react-native'
 
 import { NAV_MENUS } from '@/config/constant'
 import { useI18n } from '@/lang'
-import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import IOSTabBar, { type TabBarItem } from '@/components/ios/TabBar'
 import PlayerBar from '@/components/player/PlayerBar'
 
@@ -11,6 +10,8 @@ const TABBAR_HEIGHT = 62
 const MINI_HEIGHT = 54
 const MINI_PADDING = 10
 const CHROME_GAP = 8
+const CHROME_BOTTOM = 21
+const MINI_BOTTOM = CHROME_BOTTOM + TABBAR_HEIGHT + CHROME_GAP
 
 export interface FloatingChromeProps {
   /** 0 = 首页状态，1 = 推入页完全展开 */
@@ -41,8 +42,6 @@ export default ({
   onLayout,
 }: FloatingChromeProps) => {
   const t = useI18n()
-  const insets = useSafeAreaInsets()
-  const safeBottom = insets.bottom
 
   const tabActiveId = activeId == 'nav_search' ? 'nav_recommend' : activeId
   const items: TabBarItem[] = NAV_MENUS
@@ -55,7 +54,7 @@ export default ({
 
   if (!showMini && !showTabbar) return null
 
-  const chromeHeight = safeBottom + CHROME_GAP + MINI_HEIGHT + MINI_PADDING + TABBAR_HEIGHT
+  const chromeHeight = MINI_BOTTOM + MINI_HEIGHT + MINI_PADDING
 
   return (
     <View
@@ -69,11 +68,11 @@ export default ({
               position: 'absolute',
               left: 0,
               right: 0,
-              bottom: safeBottom + CHROME_GAP + TABBAR_HEIGHT,
+              bottom: MINI_BOTTOM,
               zIndex: 2,
               transform: [
                 // 首页时在 Tabbar 上方；推入页下沉到安全区上方
-                { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, -TABBAR_HEIGHT] }) },
+                { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, MINI_BOTTOM - CHROME_BOTTOM] }) },
                 { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.98] }) },
               ],
             }}>
@@ -89,20 +88,18 @@ export default ({
                 position: 'absolute',
                 left: 0,
                 right: 0,
-                bottom: 0,
+                bottom: CHROME_BOTTOM,
                 zIndex: 1,
                 opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
                 transform: [
-                  { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, 90] }) },
+                  { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, 120] }) },
                   { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.94] }) },
                 ],
               }}
             >
-              <SafeAreaView style={{ backgroundColor: 'transparent' }}>
-                <View style={{ paddingHorizontal: 21, paddingBottom: Platform.OS == 'ios' ? 6 : 14 }}>
-                  <IOSTabBar items={items} activeId={tabActiveId} onChange={onChange} />
-                </View>
-              </SafeAreaView>
+              <View style={{ paddingHorizontal: 21 }}>
+                <IOSTabBar items={items} activeId={tabActiveId} onChange={onChange} />
+              </View>
             </Animated.View>
           )
         : null}

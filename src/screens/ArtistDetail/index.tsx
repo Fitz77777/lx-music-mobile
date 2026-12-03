@@ -176,7 +176,7 @@ export default memo(({ componentId, artistInfo }: { componentId: string, artistI
       <View style={styles.container}>
         <CoverGlow uri={artistPic} height={insets.top + 260} />
         <Header artist={displayArtist} componentId={componentId} />
-        <BottomOverlayInsetProvider value={insets.bottom + 68}>
+        <BottomOverlayInsetProvider value={92}>
           <SongList
             componentId={componentId}
             songs={songs}

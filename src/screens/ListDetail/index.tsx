@@ -91,7 +91,7 @@ export default ({ componentId, listId, title }: ListDetailProps) => {
             </View>
           </View>
         </View>
-        <BottomOverlayInsetProvider value={insets.bottom + 68}>
+        <BottomOverlayInsetProvider value={92}>
           <MusicList showActiveList={false} showCover={false} listId={listId} startAtTop />
         </BottomOverlayInsetProvider>
       </View>

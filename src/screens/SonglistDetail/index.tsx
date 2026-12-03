@@ -38,7 +38,7 @@ export default ({ componentId, info }: { componentId: string, info: ListInfoItem
       <StatusBar />
       <View style={{ flex: 1 }}>
         <CoverGlow uri={info.img} height={insets.top + 300} />
-        <BottomOverlayInsetProvider value={insets.bottom + 68}>
+        <BottomOverlayInsetProvider value={92}>
           <ListInfoContext.Provider value={info}>
             <MusicList ref={musicListRef} componentId={componentId} />
           </ListInfoContext.Provider>

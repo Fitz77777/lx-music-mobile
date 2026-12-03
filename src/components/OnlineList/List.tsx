@@ -251,6 +251,7 @@ const List = forwardRef<ListType, ListProps>(({
   return (
     <FlatList
       ref={flatListRef}
+      contentInsetAdjustmentBehavior="never"
       style={styles.list}
       data={currentList}
       numColumns={rowInfo.current.rowNum}

@@ -298,6 +298,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
   return (
     <FlatList
       ref={flatListRef}
+      contentInsetAdjustmentBehavior="never"
       onScroll={handleScroll}
       style={[styles.list, listCardStyle]}
       data={currentList}

@@ -379,6 +379,7 @@ export default () => {
         renderItem={renderItem}
         keyExtractor={getkey}
         style={styles.container}
+        contentInsetAdjustmentBehavior="never"
         ref={flatListRef}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={spaceComponent}

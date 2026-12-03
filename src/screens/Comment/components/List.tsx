@@ -83,6 +83,7 @@ const List = forwardRef<ListType, ListProps>(({
   return (
     <FlatList
       ref={flatListRef}
+      contentInsetAdjustmentBehavior="never"
       style={{ flexGrow: 1, flexShrink: 1 }}
       contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: insets.bottom + 16 }}
       data={currentList}

@@ -116,12 +116,9 @@ export default memo(({ isHome = false }: { isHome?: boolean }) => {
             alignItems: 'center',
             justifyContent: 'center',
             marginHorizontal: 2,
-            backgroundColor: colors.glassThin,
-            borderWidth: 1,
-            borderColor: colors.glassHighlight,
           }}
         >
-          <IOSIcon name={isPlay ? 'pause' : 'play'} size={17} color={colors.label} />
+          <IOSIcon name={isPlay ? 'pause' : 'play'} size={18} color={colors.label} />
         </Pressable>
         <Pressable
           onPress={() => { markTimeoutExitInteraction(); void playNext() }}

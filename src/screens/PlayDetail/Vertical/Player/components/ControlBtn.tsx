@@ -10,7 +10,7 @@ import { markTimeoutExitInteraction } from '@/core/player/timeoutExit'
 import PlayModeBtn from './MoreBtn/PlayModeBtn'
 
 const PREV_NEXT_ICON_SIZE = 26
-const PLAY_ICON_SIZE = 30
+const PLAY_ICON_SIZE = 34
 const SIDE_BTN_SIZE = 44
 const PLAY_BTN_SIZE = 72
 
@@ -93,10 +93,7 @@ const TogglePlayBtn = () => {
         borderRadius: PLAY_BTN_SIZE / 2,
         justifyContent: 'center',
         alignItems: 'center',
-        backgroundColor: colors.glass,
-        borderWidth: 1,
-        borderColor: colors.glassBorder,
-        opacity: pressed ? 0.75 : 1,
+        opacity: pressed ? 0.6 : 1,
         transform: [{ scale: pressed ? 0.94 : 1 }],
       })}
       onPress={() => {

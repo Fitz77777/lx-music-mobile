@@ -296,6 +296,7 @@
   "setting_backup_part_import_setting_desc": "Choose a setting backup file",
   "setting_basic": "General",
   "setting_appearance": "Appearance",
+  "source_local": "Local",
   "appearance_mode": "Appearance Mode",
   "appearance_system": "System",
   "appearance_light": "Light",

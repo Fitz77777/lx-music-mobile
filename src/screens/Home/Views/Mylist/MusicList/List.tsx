@@ -14,7 +14,6 @@ import type { Position } from './ListMenu'
 import type { SelectMode } from './MultipleModeBar'
 import { useActiveListId } from '@/store/list/hook'
 import { useSettingValue } from '@/store/setting/hook'
-import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useIOSHomeBottomInset } from '@/theme/ios/useIOSBottomInset'
 
 type FlatListType = FlatListProps<LX.Music.MusicInfo>
@@ -56,7 +55,6 @@ const usePlayIndex = () => {
 const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, onSelectAll, onToggleSource, showCover = true, listId, startAtTop = false }, ref) => {
   // const t = useI18n()
   const flatListRef = useRef<FlatList>(null)
-  const iosTheme = useIOSTheme()
   const bottomInset = useIOSHomeBottomInset()
   const [currentList, setList] = useState<LX.List.ListMusics>([])
   const listFirstScrollRef = useRef(false)
@@ -284,23 +282,12 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
     return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }
   }
 
-  // 歌曲行合并进同一个圆角卡片：10pt 页边距、18pt 圆角，行高 52
-  const listCardStyle = currentList.length
-    ? {
-        marginHorizontal: 10,
-        borderRadius: 18,
-        overflow: 'hidden' as const,
-        backgroundColor: iosTheme.colors.cardBackground,
-        marginBottom: bottomInset,
-      }
-    : null
-
   return (
     <FlatList
       ref={flatListRef}
       contentInsetAdjustmentBehavior="never"
       onScroll={handleScroll}
-      style={[styles.list, listCardStyle]}
+      style={styles.list}
       data={currentList}
       maxToRenderPerBatch={4}
       numColumns={rowInfo.current.rowNum}
@@ -313,7 +300,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
       keyExtractor={getkey}
       extraData={activeIndex}
       getItemLayout={getItemLayout}
-      contentContainerStyle={{ paddingBottom: 8 }}
+      contentContainerStyle={{ paddingTop: 4, paddingBottom: bottomInset + 8 }}
     />
   )
 })

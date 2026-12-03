@@ -85,48 +85,53 @@ export default memo(({
       }}>
         <GlassBlur radius={radius} android={androidBlur} tint={androidBlur ? fill : undefined} />
         {contentStyle ? <View style={contentStyle}>{children}</View> : children}
-        {highlight && ready
-          ? (
-              <Svg
-                pointerEvents="none"
-                style={{ position: 'absolute', left: 0, right: 0, top: 0, height: highlightHeight }}
-                width={box.width}
-                height={highlightHeight}
-              >
-                <Defs>
-                  <LinearGradient id={`${id}-hl`} x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.34} />
-                    <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-                  </LinearGradient>
-                </Defs>
-                <Rect x={0} y={0} width={box.width} height={highlightHeight} fill={`url(#${id}-hl)`} />
-              </Svg>
-            )
-          : null}
-        {border && ready
-          ? (
-              <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width={box.width} height={box.height}>
-                <Defs>
-                  <LinearGradient id={`${id}-bd`} x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0" stopColor={colors.glassHighlight} stopOpacity={0.95} />
-                    <Stop offset="0.45" stopColor={colors.glassBorder} stopOpacity={0.35} />
-                    <Stop offset="1" stopColor={colors.glassBorder} stopOpacity={0.75} />
-                  </LinearGradient>
-                </Defs>
-                <Rect
-                  x={0.5}
-                  y={0.5}
-                  width={Math.max(0, box.width - 1)}
-                  height={Math.max(0, box.height - 1)}
-                  rx={svgRadius}
-                  ry={svgRadius}
-                  fill="none"
-                  stroke={`url(#${id}-bd)`}
-                  strokeWidth={1}
-                />
-              </Svg>
-            )
-          : null}
+        {/* 高光/描边必须是「不接收触摸」的：react-native-svg 的 Svg 在 iOS 上
+            仍是可命中的视图，直接盖在内容上会让玻璃里的按钮/行全部点不动
+            （设置分组、迷你播放器、音源胶囊都是这种结构），
+            所以统一包一层 RN 的 View 来吃 pointerEvents。 */}
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          {highlight && ready
+            ? (
+                <Svg
+                  style={{ position: 'absolute', left: 0, right: 0, top: 0, height: highlightHeight }}
+                  width={box.width}
+                  height={highlightHeight}
+                >
+                  <Defs>
+                    <LinearGradient id={`${id}-hl`} x1="0" y1="0" x2="0" y2="1">
+                      <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.34} />
+                      <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+                    </LinearGradient>
+                  </Defs>
+                  <Rect x={0} y={0} width={box.width} height={highlightHeight} fill={`url(#${id}-hl)`} />
+                </Svg>
+              )
+            : null}
+          {border && ready
+            ? (
+                <Svg style={StyleSheet.absoluteFill} width={box.width} height={box.height}>
+                  <Defs>
+                    <LinearGradient id={`${id}-bd`} x1="0" y1="0" x2="0" y2="1">
+                      <Stop offset="0" stopColor={colors.glassHighlight} stopOpacity={0.95} />
+                      <Stop offset="0.45" stopColor={colors.glassBorder} stopOpacity={0.35} />
+                      <Stop offset="1" stopColor={colors.glassBorder} stopOpacity={0.75} />
+                    </LinearGradient>
+                  </Defs>
+                  <Rect
+                    x={0.5}
+                    y={0.5}
+                    width={Math.max(0, box.width - 1)}
+                    height={Math.max(0, box.height - 1)}
+                    rx={svgRadius}
+                    ry={svgRadius}
+                    fill="none"
+                    stroke={`url(#${id}-bd)`}
+                    strokeWidth={1}
+                  />
+                </Svg>
+              )
+            : null}
+        </View>
       </View>
     </View>
   )

@@ -13,6 +13,7 @@ import {
   ListDetail,
 } from '@/screens'
 import { Provider } from '@/store/Provider'
+import SafeAreaProbe from '@/components/ios/SafeAreaProbe'
 import { withOverlayTransition } from './overlayTransition'
 
 import {
@@ -36,6 +37,8 @@ function WrappedComponent(Component: any) {
   return function inject(props: Record<string, any>) {
     const EnhancedComponent = () => (
       <Provider>
+        {/* iOS 顶部安全区探针：自管安全区的推入页靠它拿到真实状态栏高度 */}
+        <SafeAreaProbe />
         <Component
           {...props}
         />

@@ -1,5 +1,5 @@
-import { memo, useId } from 'react'
-import { View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native'
+import { memo, useId, useState } from 'react'
+import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewProps, type ViewStyle } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
@@ -11,7 +11,7 @@ export interface GlassSurfaceProps extends ViewProps {
   children?: React.ReactNode
   style?: StyleProp<ViewStyle>
   contentStyle?: StyleProp<ViewStyle>
-  /** 圆角，默认 22（卡片） */
+  /** 圆角，默认 22（卡片）；传 999 表示胶囊 */
   radius?: number
   intensity?: GlassIntensity
   /** 是否绘制边缘高光描边 */
@@ -31,6 +31,9 @@ export interface GlassSurfaceProps extends ViewProps {
  *
  * 项目没有原生模糊库，这里用「半透明底色 + 渐变边缘 + 顶部镜面高光 + 轻投影」
  * 近似 Liquid Glass 的材质。所有参数走 iOS 26 设计令牌，亮暗两套自动切换。
+ *
+ * 描边 / 镜面高光用 SVG 画在实测尺寸上：圆角必须按实际宽高收敛，
+ * 直接把 999 这类「胶囊半径」塞给 SVG 时，部分平台会把描边画成椭圆。
  */
 export default memo(({
   children,
@@ -43,10 +46,12 @@ export default memo(({
   shadow = 'float',
   fill: fillOverride,
   androidBlur = false,
+  onLayout: onLayoutProp,
   ...props
 }: GlassSurfaceProps) => {
   const { colors, shadow: shadows } = useIOSTheme()
   const id = useId().replace(/:/g, '')
+  const [box, setBox] = useState({ width: 0, height: 0 })
   const fill = fillOverride ?? (intensity == 'strong'
     ? colors.glassStrong
     : intensity == 'thin'
@@ -54,8 +59,23 @@ export default memo(({
       : colors.glass)
   const shadowStyle = shadow == 'none' ? null : shadows[shadow]
 
+  const handleLayout = (event: LayoutChangeEvent) => {
+    onLayoutProp?.(event)
+    const { width, height } = event.nativeEvent.layout
+    setBox(prev => (
+      Math.abs(width - prev.width) > 0.5 || Math.abs(height - prev.height) > 0.5
+        ? { width, height }
+        : prev
+    ))
+  }
+
+  const ready = box.width > 0 && box.height > 0
+  // 胶囊半径到实际尺寸后收敛，避免 SVG 描边被画成椭圆
+  const svgRadius = Math.max(0, Math.min(radius, box.width / 2, box.height / 2) - 0.5)
+  const highlightHeight = box.height * 0.46
+
   return (
-    <View style={[{ borderRadius: radius }, shadowStyle, style]} {...props}>
+    <View style={[{ borderRadius: radius }, shadowStyle, style]} onLayout={handleLayout} {...props}>
       <View style={{
         flex: 1,
         borderRadius: radius,
@@ -65,24 +85,27 @@ export default memo(({
       }}>
         <GlassBlur radius={radius} android={androidBlur} tint={androidBlur ? fill : undefined} />
         {contentStyle ? <View style={contentStyle}>{children}</View> : children}
-        {highlight
+        {highlight && ready
           ? (
-              <Svg pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '46%' }}
-                width="100%" height="46%">
+              <Svg
+                pointerEvents="none"
+                style={{ position: 'absolute', left: 0, right: 0, top: 0, height: highlightHeight }}
+                width={box.width}
+                height={highlightHeight}
+              >
                 <Defs>
                   <LinearGradient id={`${id}-hl`} x1="0" y1="0" x2="0" y2="1">
                     <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.34} />
                     <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
                   </LinearGradient>
                 </Defs>
-                <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id}-hl)`} />
+                <Rect x={0} y={0} width={box.width} height={highlightHeight} fill={`url(#${id}-hl)`} />
               </Svg>
             )
           : null}
-        {border
+        {border && ready
           ? (
-              <Svg pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
-                width="100%" height="100%">
+              <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width={box.width} height={box.height}>
                 <Defs>
                   <LinearGradient id={`${id}-bd`} x1="0" y1="0" x2="0" y2="1">
                     <Stop offset="0" stopColor={colors.glassHighlight} stopOpacity={0.95} />
@@ -93,10 +116,10 @@ export default memo(({
                 <Rect
                   x={0.5}
                   y={0.5}
-                  width="99%"
-                  height="99%"
-                  rx={Math.max(0, radius - 0.5)}
-                  ry={Math.max(0, radius - 0.5)}
+                  width={Math.max(0, box.width - 1)}
+                  height={Math.max(0, box.height - 1)}
+                  rx={svgRadius}
+                  ry={svgRadius}
                   fill="none"
                   stroke={`url(#${id}-bd)`}
                   strokeWidth={1}

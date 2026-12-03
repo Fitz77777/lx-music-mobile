@@ -12,7 +12,6 @@ import { Navigation } from 'react-native-navigation'
 import FloatingChrome from '@/components/player/FloatingChrome'
 import { useNavActiveId } from '@/store/common/hook'
 import { setNavActiveId } from '@/core/common'
-import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 
 /** 底层主页面的景深进度：0 = 正常，1 = 被推入页覆盖 */
 export const overlayUnderlay = new Animated.Value(0)
@@ -51,7 +50,6 @@ export function withOverlayTransition<P extends { componentId: string }>(
   return function OverlayTransition(props: P) {
     const { componentId } = props
     const activeId = useNavActiveId()
-    const insets = useSafeAreaInsets()
     const { width, height } = Dimensions.get('window')
     const progress = useRef(new Animated.Value(0)).current
     const closingRef = useRef(false)
@@ -178,7 +176,6 @@ export function withOverlayTransition<P extends { componentId: string }>(
                 showTabbar={chrome == 'both'}
                 miniIsHome={false}
                 interactiveTabbar={false}
-                bottomInset={insets.bottom}
               />
             )
           : null}

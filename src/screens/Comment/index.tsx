@@ -1,6 +1,5 @@
 import { memo, useMemo, useEffect, useRef, useState, useCallback } from 'react'
-import { Pressable, View } from 'react-native'
-import PagerView, { type PagerViewOnPageSelectedEvent } from 'react-native-pager-view'
+import { Pressable, StyleSheet, View } from 'react-native'
 import Header from './components/Header'
 import TabBar from './components/TabBar'
 import CommentHot from './CommentHot'
@@ -126,7 +125,6 @@ export default memo(({ componentId, embedded = false, onClose }: {
   embedded?: boolean
   onClose?: () => void
 }) => {
-  const pagerViewRef = useRef<PagerView>(null)
   const [activeId, setActiveId] = useState<ActiveId>('hot')
   const [musicInfo, setMusicInfo] = useState<LX.Music.MusicInfo | null>(getMusicInfo(playerState.playMusicInfo.musicInfo))
   const t = useI18n()
@@ -148,11 +146,6 @@ export default memo(({ componentId, embedded = false, onClose }: {
 
   const toggleTab = useCallback((id: ActiveId) => {
     setActiveId(id)
-    pagerViewRef.current?.setPage(TABS.findIndex(tab => tab == id))
-  }, [])
-
-  const onPageSelected = useCallback(({ nativeEvent }: PagerViewOnPageSelectedEvent) => {
-    setActiveId(TABS[nativeEvent.position])
   }, [])
 
   const refreshComment = useCallback(() => {
@@ -183,22 +176,23 @@ export default memo(({ componentId, embedded = false, onClose }: {
           onTabChange={toggleTab}
           onRefresh={refreshComment}
         />
-        <PagerView
-          ref={pagerViewRef}
-          onPageSelected={onPageSelected}
-          // onPageScrollStateChanged={onPageScrollStateChanged}
-          style={styles.pagerView}
-        >
-          <View collapsable={false} style={styles.pageStyle}>
+        <View style={{ flex: 1 }}>
+          <View
+            style={[StyleSheet.absoluteFill, { opacity: activeId == 'hot' ? 1 : 0 }]}
+            pointerEvents={activeId == 'hot' ? 'auto' : 'none'}
+          >
             <HotCommentPage activeId={activeId} musicInfo={musicInfo as LX.Music.MusicInfoOnline} onUpdateTotal={setHotTotal} />
           </View>
-          <View collapsable={false} style={styles.pageStyle}>
+          <View
+            style={[StyleSheet.absoluteFill, { opacity: activeId == 'new' ? 1 : 0 }]}
+            pointerEvents={activeId == 'new' ? 'auto' : 'none'}
+          >
             <NewCommentPage activeId={activeId} musicInfo={musicInfo as LX.Music.MusicInfoOnline} onUpdateTotal={setNewTotal} />
           </View>
-        </PagerView>
+        </View>
       </View>
     )
-  }, [activeId, musicInfo, onPageSelected, refreshComment, setHotTotal, setNewTotal, tabs, toggleTab])
+  }, [activeId, musicInfo, refreshComment, setHotTotal, setNewTotal, tabs, toggleTab])
 
   if (embedded) {
     return (
@@ -247,11 +241,5 @@ export default memo(({ componentId, embedded = false, onClose }: {
 const styles = createStyle({
   container: {
     flex: 1,
-  },
-  pagerView: {
-    flex: 1,
-  },
-  pageStyle: {
-    overflow: 'hidden',
   },
 })

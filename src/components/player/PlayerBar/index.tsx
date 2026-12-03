@@ -25,7 +25,7 @@ const CARD_HEIGHT = 54
  * 左右 21pt、高 54pt、全圆角液态玻璃，封面 + 歌名/歌手 + 上一曲/播放/下一曲。
  * 点击封面或信息区进入全屏播放页；长按跳转到当前播放列表位置。
  */
-export default memo(({ isHome = false }: { isHome?: boolean }) => {
+export default memo(({ isHome = false, flush = false }: { isHome?: boolean, /** 底部不再留 10pt（悬浮 Chrome 里由外层控制间距） */ flush?: boolean }) => {
   const { colors } = useIOSTheme()
   const musicInfo = usePlayerMusicInfo()
   const isPlay = useIsPlay()
@@ -60,7 +60,7 @@ export default memo(({ isHome = false }: { isHome?: boolean }) => {
     <Animated.View
       pointerEvents="box-none"
       style={[
-        { paddingHorizontal: 21, paddingBottom: 10 },
+        { paddingHorizontal: 21, paddingBottom: flush ? 0 : 10 },
         overlayProgress
           ? {
               opacity: overlayProgress.interpolate({ inputRange: [0.8, 1], outputRange: [0, 1], extrapolate: 'clamp' }),

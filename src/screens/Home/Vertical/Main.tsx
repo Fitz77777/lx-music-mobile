@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
-import { Animated, Easing, View } from 'react-native'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Animated, Easing, StyleSheet, View } from 'react-native'
 import Search from '../Views/Search'
 import Recommend from '../Views/Recommend'
 import SongList from '../Views/SongList'
@@ -10,7 +10,6 @@ import commonState, { type InitState as CommonState } from '@/store/common/state
 import { useNavActiveId } from '@/store/common/hook'
 import { createStyle } from '@/utils/tools'
 import { useBackHandler } from '@/utils/hooks/useBackHandler'
-import PagerView, { type PageScrollStateChangedNativeEvent, type PagerViewOnPageSelectedEvent } from 'react-native-pager-view'
 import { setNavActiveId } from '@/core/common'
 
 const hideKeys = [
@@ -215,15 +214,7 @@ const SettingPage = () => {
   return visible ? component : null
 }
 
-const viewMap = {
-  nav_recommend: 0,
-  nav_songlist: 1,
-  nav_top: 2,
-  nav_love: 3,
-  nav_setting: 4,
-  nav_search: 5,
-}
-const indexMap = [
+const PAGE_IDS = [
   'nav_recommend',
   'nav_songlist',
   'nav_top',
@@ -232,38 +223,47 @@ const indexMap = [
   'nav_search',
 ] as const
 
+/** 原型 .tabpage：透明度 + 0.985→1 的轻微放大，280ms cubic-bezier(.32,.72,0,1) */
+const TAB_TRANSITION_MS = 280
+const tabEase = Easing.bezier(0.32, 0.72, 0, 1)
+
+const createPageAnims = () => {
+  const anims: Record<string, Animated.Value> = {}
+  for (const id of PAGE_IDS) {
+    anims[id] = new Animated.Value(commonState.navActiveId == id ? 1 : 0)
+  }
+  return anims
+}
+
 const Main = () => {
-  const pagerViewRef = useRef<ComponentRef<typeof PagerView>>(null)
   const activeId = useNavActiveId()
-  const contentAnim = useRef(new Animated.Value(1)).current
-  const firstSwitchRef = useRef(true)
-  let activeIndexRef = useRef(viewMap[commonState.navActiveId])
-  // 标签栏外壳不提供左右滑动切页，分页滑动固定关闭（与 iOS 一致）
-  const scrollEnabled = false
-  // const isScrollingRef = useRef(false)
-  // const scrollPositionRef = useRef(-1)
+  const pageAnims = useRef(createPageAnims()).current
+  const prevActiveIdRef = useRef(commonState.navActiveId)
 
-  // const handlePageScroll = useCallback(({ nativeEvent }) => {
-  //   console.log(nativeEvent.offset, activeIndexRef.current)
-  //   // if (activeIndexRef.current == -1) return
-  //   // if (nativeEvent.offset == 0) {
-  //   //   isScrollingRef.current = false
+  // 标签页始终挂载（与原型一致）：旧页淡出、新页淡入并轻微放大，滚动位置得以保留
+  useEffect(() => {
+    const prevId = prevActiveIdRef.current
+    if (prevId == activeId) return
+    prevActiveIdRef.current = activeId
+    Animated.parallel([
+      Animated.timing(pageAnims[activeId], {
+        toValue: 1,
+        duration: TAB_TRANSITION_MS,
+        easing: tabEase,
+        useNativeDriver: true,
+      }),
+      Animated.timing(pageAnims[prevId], {
+        toValue: 0,
+        duration: TAB_TRANSITION_MS,
+        easing: tabEase,
+        useNativeDriver: true,
+      }),
+    ]).start()
+  }, [activeId, pageAnims])
 
-  //   //   const index = nativeEvent.position
-  //   //   if (activeIndexRef.current == index) return
-  //   //   activeIndexRef.current = index
-  //   //   setNavActiveIndex(index)
-  //   // } else if (!isScrollingRef.current) {
-  //   //   isScrollingRef.current = true
-  //   // }
-  // }, [setNavActiveIndex])
-
-  const onPageSelected = useCallback(({ nativeEvent }: PagerViewOnPageSelectedEvent) => {
-    // console.log(nativeEvent)
-    activeIndexRef.current = nativeEvent.position
-    if (activeIndexRef.current != viewMap[commonState.navActiveId]) {
-      setNavActiveId(indexMap[activeIndexRef.current])
-    }
+  // 不再使用 PagerView 的横向滑动，列表点击无需等待分页停止
+  useEffect(() => {
+    global.lx.homePagerIdle = true
   }, [])
 
   // 系统返回键：搜索页返回推荐页，其余交给系统
@@ -275,129 +275,46 @@ const Main = () => {
     return false
   }, []))
 
-  const onPageScrollStateChanged = useCallback(({ nativeEvent }: PageScrollStateChangedNativeEvent) => {
-    // console.log(nativeEvent)
-    const idle = nativeEvent.pageScrollState == 'idle'
-    if (global.lx.homePagerIdle != idle) global.lx.homePagerIdle = idle
-    // if (nativeEvent.pageScrollState != 'idle') return
-    // if (scrollPositionRef.current != commonState.navActiveIndex) {
-    //   setNavActiveIndex(scrollPositionRef.current)
-    // }
-    // if (activeIndexRef.current == -1) return
-    // if (nativeEvent.offset == 0) {
-    //   isScrollingRef.current = false
-
-    //   const index = nativeEvent.position
-    //   if (activeIndexRef.current == index) return
-    //   activeIndexRef.current = index
-    //   setNavActiveIndex(index)
-    // } else if (!isScrollingRef.current) {
-    //   isScrollingRef.current = true
-    // }
-  }, [])
-
-  // 切 Tab 时内容轻微上浮淡入（250ms ease-out，原型 1.1）
-  useEffect(() => {
-    if (firstSwitchRef.current) {
-      firstSwitchRef.current = false
-      return
-    }
-    contentAnim.setValue(0)
-    Animated.timing(contentAnim, {
-      toValue: 1,
-      duration: 250,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start()
-  }, [activeId, contentAnim])
-
-  useEffect(() => {
-    const handleUpdate = (id: CommonState['navActiveId']) => {
-      const index = viewMap[id]
-      if (activeIndexRef.current == index) return
-      activeIndexRef.current = index
-      pagerViewRef.current?.setPageWithoutAnimation(index)
-    }
-    // window.requestAnimationFrame(() => pagerViewRef.current && pagerViewRef.current.setPage(activeIndexRef.current))
-    global.state_event.on('navActiveIdUpdated', handleUpdate)
-    return () => {
-      global.state_event.off('navActiveIdUpdated', handleUpdate)
-    }
-  }, [])
-
-
-  const component = useMemo(() => (
-    <PagerView ref={pagerViewRef}
-      initialPage={activeIndexRef.current}
-      // onPageScroll={handlePageScroll}
-      offscreenPageLimit={1}
-      onPageSelected={onPageSelected}
-      onPageScrollStateChanged={onPageScrollStateChanged}
-      scrollEnabled={scrollEnabled}
-      style={styles.pagerView}
-    >
-      <View collapsable={false} key="nav_recommend" style={styles.pageStyle}>
-        <RecommendPage />
-      </View>
-      <View collapsable={false} key="nav_songlist" style={styles.pageStyle}>
-        <SongListPage />
-      </View>
-      <View collapsable={false} key="nav_top" style={styles.pageStyle}>
-        <LeaderboardPage />
-      </View>
-      <View collapsable={false} key="nav_love" style={styles.pageStyle}>
-        <MylistPage />
-      </View>
-      <View collapsable={false} key="nav_setting" style={styles.pageStyle}>
-        <SettingPage />
-      </View>
-      <View collapsable={false} key="nav_search" style={styles.pageStyle}>
-        <SearchPage />
-      </View>
-      {/* <View collapsable={false} key="nav_search" style={styles.pageStyle}>
-        <Search />
-      </View>
-      <View collapsable={false} key="nav_songlist" style={styles.pageStyle}>
-        <SongList />
-      </View>
-      <View collapsable={false} key="nav_top" style={styles.pageStyle}>
-        <Leaderboard />
-      </View>
-      <View collapsable={false} key="nav_love" style={styles.pageStyle}>
-        <Mylist />
-      </View>
-      <View collapsable={false} key="nav_setting" style={styles.pageStyle}>
-        <Setting />
-      </View> */}
-    </PagerView>
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  ), [onPageScrollStateChanged, onPageSelected])
-
   return (
-    <Animated.View style={{
-      flex: 1,
-      opacity: contentAnim,
-      transform: [{
-        translateY: contentAnim.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }),
-      }],
-    }}>
-      {component}
-    </Animated.View>
+    <View style={styles.container}>
+      {PAGE_IDS.map(id => {
+        const anim = pageAnims[id]
+        const isActive = id == activeId
+        return (
+          <Animated.View
+            key={id}
+            collapsable={false}
+            pointerEvents={isActive ? 'auto' : 'none'}
+            style={{
+              ...StyleSheet.absoluteFillObject,
+              zIndex: isActive ? 2 : 1,
+              opacity: anim,
+              transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [0.985, 1] }) }],
+            }}
+          >
+            {id == 'nav_recommend'
+              ? <RecommendPage />
+              : id == 'nav_songlist'
+                ? <SongListPage />
+                : id == 'nav_top'
+                  ? <LeaderboardPage />
+                  : id == 'nav_love'
+                    ? <MylistPage />
+                    : id == 'nav_setting'
+                      ? <SettingPage />
+                      : <SearchPage />}
+          </Animated.View>
+        )
+      })}
+    </View>
   )
 }
 
 const styles = createStyle({
-  pagerView: {
+  container: {
     flex: 1,
-    overflow: 'hidden',
-  },
-  pageStyle: {
-    flex: 1,
-    width: '100%',
     overflow: 'hidden',
   },
 })
 
-
 export default Main
-

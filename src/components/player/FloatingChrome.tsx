@@ -10,7 +10,7 @@ import { getFloatingChromeHidden, subscribeFloatingChromeHidden } from './chrome
 const TAB_IDS = ['nav_recommend', 'nav_songlist', 'nav_top', 'nav_love'] as const
 const TABBAR_HEIGHT = 62
 const MINI_HEIGHT = 54
-const MINI_PADDING = 10
+/** 原型：迷你播放器 bottom 91、标签栏 top 83 → 间距 8 */
 const CHROME_GAP = 8
 const CHROME_BOTTOM = 21
 const MINI_BOTTOM = CHROME_BOTTOM + TABBAR_HEIGHT + CHROME_GAP
@@ -67,7 +67,7 @@ export default ({
 
   if (!showMini && !showTabbar) return null
 
-  const chromeHeight = MINI_BOTTOM + MINI_HEIGHT + MINI_PADDING
+  const chromeHeight = MINI_BOTTOM + MINI_HEIGHT
 
   return (
     <View
@@ -98,7 +98,7 @@ export default ({
                   { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.98] }) },
                 ],
               }}>
-                <PlayerBar isHome={miniIsHome} />
+                <PlayerBar isHome={miniIsHome} flush />
               </Animated.View>
             )
           : null}

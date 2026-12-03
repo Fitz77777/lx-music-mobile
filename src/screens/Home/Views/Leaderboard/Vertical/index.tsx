@@ -98,8 +98,8 @@ const BoardsSheet = forwardRef<BoardsSheetType, BoardsSheetProps>(({ onSelect, o
 
   const handleLongPress = (item: BoardItem, index: number, rowRef: RefObject<ViewType>) => {
     setLongPressIndex(index)
-    rowRef.current?.measure((fx, fy, w, h, px, py) => {
-      const position: Position = { x: Math.ceil(px), y: Math.ceil(py), w: Math.ceil(w), h: Math.ceil(h) }
+    rowRef.current?.measureInWindow((x, y, w, h) => {
+      const position: Position = { x: Math.ceil(x), y: Math.ceil(y), w: Math.ceil(w), h: Math.ceil(h) }
       listMenuRef.current?.show({ listId: item.id, name: item.name, index }, position)
     })
   }

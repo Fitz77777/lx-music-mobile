@@ -96,7 +96,6 @@ const MineListRow = ({ list, count, onPress, onMore }: {
       >
         <IOSIcon name="dots-vertical" size={18} color={colors.tertiaryLabel} />
       </Pressable>
-      <IOSIcon name="chevron-right" size={15} color={colors.tertiaryLabel} />
     </Pressable>
   )
 }
@@ -170,8 +169,8 @@ export default () => {
   }
 
   const showMenu = (listInfo: LX.List.MyListInfo, index: number, rowRef: React.RefObject<ViewType>) => {
-    rowRef.current?.measure((fx, fy, w, h, px, py) => {
-      const position: Position = { x: Math.ceil(px), y: Math.ceil(py), w: Math.ceil(w), h: Math.ceil(h) }
+    rowRef.current?.measureInWindow((x, y, w, h) => {
+      const position: Position = { x: Math.ceil(x), y: Math.ceil(y), w: Math.ceil(w), h: Math.ceil(h) }
       listMenuRef.current?.show({ listInfo, index }, position)
     })
   }

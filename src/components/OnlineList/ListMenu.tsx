@@ -1,4 +1,4 @@
-import { useRef, useImperativeHandle, forwardRef, useState } from 'react'
+import { useRef, useImperativeHandle, forwardRef, useEffect, useState } from 'react'
 import { useI18n } from '@/lang'
 import Menu, { type Menus, type MenuType, type Position } from '@/components/common/Menu'
 import { hasDislike } from '@/core/dislikeList'
@@ -40,6 +40,7 @@ export default forwardRef<ListMenuType, ListMenuProps>((props: ListMenuProps, re
   const [visible, setVisible] = useState(false)
   const menuRef = useRef<MenuType>(null)
   const selectInfoRef = useRef<SelectInfo>(initSelectInfo as SelectInfo)
+  const pendingPositionRef = useRef<Position | null>(null)
   const [menus, setMenus] = useState<Menus>([])
 
   useImperativeHandle(ref, () => ({
@@ -48,13 +49,21 @@ export default forwardRef<ListMenuType, ListMenuProps>((props: ListMenuProps, re
       handleSetMenu(selectInfo.musicInfo)
       if (visible) menuRef.current?.show(position)
       else {
+        pendingPositionRef.current = position
         setVisible(true)
-        requestAnimationFrame(() => {
-          menuRef.current?.show(position)
-        })
       }
     },
   }))
+
+  // iOS 上首次打开时 requestAnimationFrame 可能早于 Menu 挂载，导致菜单不出现；
+  // 改为等 Menu 渲染完成后再用记录的位置打开。
+  useEffect(() => {
+    if (!visible) return
+    const position = pendingPositionRef.current
+    if (!position) return
+    pendingPositionRef.current = null
+    menuRef.current?.show(position)
+  }, [visible])
 
   const handleSetMenu = (musicInfo: LX.Music.MusicInfo) => {
     let has_url_cache = false

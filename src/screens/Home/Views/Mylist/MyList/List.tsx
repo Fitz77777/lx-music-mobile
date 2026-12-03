@@ -115,8 +115,8 @@ const ListItem = memo(({ item, index, activeId, sortMode, isDragging, ctlRef, on
   const fixed = index < FIXED_COUNT
 
   const handleShowMenu = () => {
-    moreButtonRef.current?.measure((fx, fy, width, height, px, py) => {
-      onShowMenu(item, index, { x: Math.ceil(px), y: Math.ceil(py), w: Math.ceil(width), h: Math.ceil(height) })
+    moreButtonRef.current?.measureInWindow((x, y, width, height) => {
+      onShowMenu(item, index, { x: Math.ceil(x), y: Math.ceil(y), w: Math.ceil(width), h: Math.ceil(height) })
     })
   }
 

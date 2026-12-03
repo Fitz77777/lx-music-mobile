@@ -4,7 +4,7 @@ import { View, FlatList, type FlatListProps, type LayoutChangeEvent, type Native
 import { type Line, useLrcPlay, useLrcSet } from '@/plugins/lyric'
 import { createStyle } from '@/utils/tools'
 // import { useComponentIds } from '@/store/common/hook'
-import { useTheme } from '@/store/theme/hook'
+import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useSettingValue } from '@/store/setting/hook'
 import useIsPad from '@/utils/hooks/useIsPad'
 import Text, { AnimatedColorText } from '@/components/common/Text'
@@ -69,7 +69,7 @@ interface LineProps {
   onLayout: (lineNum: number, height: number, width: number) => void
 }
 const LrcLine = memo(({ line, lineNum, activeLine, activeWordIndex, activeWordProgress, onLayout }: LineProps) => {
-  const theme = useTheme()
+  const { accent, colors: iosColors } = useIOSTheme()
   const lrcFontSize = useSettingValue('playDetail.vertical.style.lrcFontSize')
   const textAlign = useSettingValue('playDetail.style.align')
   const isPad = useIsPad()
@@ -86,15 +86,15 @@ const LrcLine = memo(({ line, lineNum, activeLine, activeWordIndex, activeWordPr
   const colors = useMemo(() => {
     const active = activeLine == lineNum
     return active ? [
-      theme['c-primary-dark-200'],
-      theme['c-450'],
+      accent,
+      iosColors.secondaryLabel,
       1,
     ] as const : [
-      theme['c-450'],
-      theme['c-450'],
+      iosColors.secondaryLabel,
+      iosColors.secondaryLabel,
       0.6,
     ] as const
-  }, [activeLine, lineNum, theme])
+  }, [activeLine, lineNum, accent, iosColors])
 
   const handleLayout = ({ nativeEvent }: LayoutChangeEvent) => {
     onLayout(lineNum, nativeEvent.layout.height, nativeEvent.layout.width)

@@ -48,10 +48,10 @@ export default memo(() => {
     top,
     width: BLOB_SIZE,
     height: BLOB_SIZE,
-    opacity: value.interpolate({ inputRange: [0, 1], outputRange: [0.32, 0.58] }),
+    opacity: value.interpolate({ inputRange: [0, 1], outputRange: [0.14, 0.28] }),
     transform: [
-      { scale: value.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) },
-      { translateY: value.interpolate({ inputRange: [0, 1], outputRange: [0, 22] }) },
+      { scale: value.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) },
+      { translateY: value.interpolate({ inputRange: [0, 1], outputRange: [0, 14] }) },
     ],
   })
 
@@ -76,7 +76,7 @@ export default memo(() => {
       <View style={{
         ...StyleSheet.absoluteFillObject,
         backgroundColor: colors.canvas,
-        opacity: isDark ? 0.72 : 0.78,
+        opacity: isDark ? 0.82 : 0.86,
       }} />
       <View style={{
         ...StyleSheet.absoluteFillObject,

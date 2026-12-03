@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Animated, Pressable, View } from 'react-native'
 
 import { useIsPlay, usePlayerMusicInfo } from '@/store/player/hook'
+import { useLrcPlay, useLrcSet } from '@/plugins/lyric'
 import { useWindowSize } from '@/utils/hooks'
 import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 import { useNavigationComponentDidAppear } from '@/navigation'
@@ -29,6 +30,10 @@ export default ({ componentId, onShowLyrics }: { componentId: string, onShowLyri
   const musicInfo = usePlayerMusicInfo()
   const isPlay = useIsPlay()
   const coverScale = useRef(new Animated.Value(1)).current
+  const lyricLines = useLrcSet()
+  const { line } = useLrcPlay()
+  const currentLine = lyricLines[line]?.text ?? ''
+  const nextLine = lyricLines[line + 1]?.text ?? ''
   const { width: winWidth, height: winHeight } = useWindowSize()
   const statusBarHeight = useStatusbarHeight()
   const panDismiss = useIOSDismissPan(componentId)
@@ -96,6 +101,32 @@ export default ({ componentId, onShowLyrics }: { componentId: string, onShowLyri
       <IOSText size={12} color={colors.tertiaryLabel} style={{ marginTop: 18 }}>
         {t('play_detail_tap_cover')}
       </IOSText>
+      {currentLine
+        ? (
+            <View style={{ marginTop: 30, maxWidth: 330, alignItems: 'center', paddingHorizontal: 20 }}>
+              <IOSText
+                size={20}
+                weight="700"
+                align="center"
+                numberOfLines={1}
+                allowFontScaling={false}
+                style={{ lineHeight: 26 }}
+              >{currentLine}</IOSText>
+              {nextLine
+                ? (
+                    <IOSText
+                      size={15}
+                      color={colors.secondaryLabel}
+                      align="center"
+                      numberOfLines={1}
+                      allowFontScaling={false}
+                      style={{ marginTop: 6, lineHeight: 20 }}
+                    >{nextLine}</IOSText>
+                  )
+                : null}
+            </View>
+          )
+        : null}
     </View>
   )
 }

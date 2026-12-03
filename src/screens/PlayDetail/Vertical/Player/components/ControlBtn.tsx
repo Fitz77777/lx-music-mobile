@@ -1,33 +1,34 @@
+import { useRef } from 'react'
 import { Pressable, View } from 'react-native'
 
 import IOSIcon from '@/components/ios/Icon'
+import PlayQueueModal, { type PlayQueueModalType } from '@/components/player/PlayQueueModal'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { playNext, playPrev, togglePlay } from '@/core/player/player'
 import { useIsPlay } from '@/store/player/hook'
 import { markTimeoutExitInteraction } from '@/core/player/timeoutExit'
+import PlayModeBtn from './MoreBtn/PlayModeBtn'
 
-const PREV_NEXT_ICON_SIZE = 32
-const PLAY_ICON_SIZE = 54
-const SIDE_BTN_SIZE = 48
-const PLAY_BTN_SIZE = 64
+const PREV_NEXT_ICON_SIZE = 30
+const PLAY_ICON_SIZE = 40
+const SIDE_BTN_SIZE = 44
+const PLAY_BTN_SIZE = 68
 
 const PrevBtn = () => {
   const { colors } = useIOSTheme()
-  const handlePlayPrev = () => {
-    markTimeoutExitInteraction()
-    void playPrev()
-  }
   return (
     <Pressable
       accessibilityRole="button"
       style={({ pressed }) => ({
         width: SIDE_BTN_SIZE,
         height: SIDE_BTN_SIZE,
+        borderRadius: SIDE_BTN_SIZE / 2,
         justifyContent: 'center',
         alignItems: 'center',
         opacity: pressed ? 0.6 : 1,
+        transform: [{ scale: pressed ? 0.92 : 1 }],
       })}
-      onPress={handlePlayPrev}
+      onPress={() => { markTimeoutExitInteraction(); void playPrev() }}
     >
       <IOSIcon name="prevMusic" size={PREV_NEXT_ICON_SIZE} color={colors.label} />
     </Pressable>
@@ -36,24 +37,47 @@ const PrevBtn = () => {
 
 const NextBtn = () => {
   const { colors } = useIOSTheme()
-  const handlePlayNext = () => {
-    markTimeoutExitInteraction()
-    void playNext()
-  }
   return (
     <Pressable
       accessibilityRole="button"
       style={({ pressed }) => ({
         width: SIDE_BTN_SIZE,
         height: SIDE_BTN_SIZE,
+        borderRadius: SIDE_BTN_SIZE / 2,
         justifyContent: 'center',
         alignItems: 'center',
         opacity: pressed ? 0.6 : 1,
+        transform: [{ scale: pressed ? 0.92 : 1 }],
       })}
-      onPress={handlePlayNext}
+      onPress={() => { markTimeoutExitInteraction(); void playNext() }}
     >
       <IOSIcon name="nextMusic" size={PREV_NEXT_ICON_SIZE} color={colors.label} />
     </Pressable>
+  )
+}
+
+const QueueBtn = () => {
+  const { colors } = useIOSTheme()
+  const queueRef = useRef<PlayQueueModalType>(null)
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        style={({ pressed }) => ({
+          width: SIDE_BTN_SIZE,
+          height: SIDE_BTN_SIZE,
+          borderRadius: SIDE_BTN_SIZE / 2,
+          justifyContent: 'center',
+          alignItems: 'center',
+          opacity: pressed ? 0.6 : 1,
+          transform: [{ scale: pressed ? 0.92 : 1 }],
+        })}
+        onPress={() => { queueRef.current?.show() }}
+      >
+        <IOSIcon name="list-order" size={24} color={colors.label} />
+      </Pressable>
+      <PlayQueueModal ref={queueRef} />
+    </>
   )
 }
 
@@ -72,7 +96,8 @@ const TogglePlayBtn = () => {
         backgroundColor: colors.glass,
         borderWidth: 1,
         borderColor: colors.glassBorder,
-        opacity: pressed ? 0.72 : 1,
+        opacity: pressed ? 0.75 : 1,
+        transform: [{ scale: pressed ? 0.94 : 1 }],
       })}
       onPress={() => {
         markTimeoutExitInteraction()
@@ -84,19 +109,21 @@ const TogglePlayBtn = () => {
   )
 }
 
-/** iOS 播放控制（原型 .controls）：上一首 / 播放暂停 / 下一首 */
+/** 播放控制（原型 .ctrls）：播放模式 / 上一首 / 播放暂停 / 下一首 / 播放队列 */
 export default () => {
   return (
     <View style={{
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingHorizontal: 24,
-      paddingTop: 20,
+      paddingHorizontal: 16,
+      paddingTop: 14,
     }}>
+      <PlayModeBtn />
       <PrevBtn />
       <TogglePlayBtn />
       <NextBtn />
+      <QueueBtn />
     </View>
   )
 }

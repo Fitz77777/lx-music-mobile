@@ -1,6 +1,5 @@
 import { forwardRef, memo, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
-import { Animated, ImageBackground, LayoutAnimation, Platform, Pressable, Text, UIManager, View } from 'react-native'
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
+import { Animated, LayoutAnimation, Platform, Pressable, Text, UIManager, View } from 'react-native'
 
 import Image from '@/components/common/Image'
 import IOSIcon from '@/components/ios/Icon'
@@ -195,27 +194,6 @@ export default forwardRef<HeaderType, HeaderProps>(({ componentId }, ref) => {
       paddingBottom: 12,
       marginBottom: 10,
     }}>
-        {/* 封面取色光晕：模糊封面 + 页面底色蒙版，顶部整块渐变到列表处消失 */}
-        <View pointerEvents="none" style={{ position: 'absolute', left: -50, right: -50, top: -80, height: 360, opacity: 0.38 }}>
-          <ImageBackground
-            source={detailInfo.imgUrl ? { uri: detailInfo.imgUrl } : undefined}
-            resizeMode="cover"
-            blurRadius={60}
-            style={{ flex: 1 }}
-          >
-            <View style={{ flex: 1, backgroundColor: colors.canvas, opacity: 0.5 }} />
-          </ImageBackground>
-        </View>
-        {/* 光晕底部渐隐到页面底色，避免在歌曲列表处出现一条硬边 */}
-        <Svg pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 150, height: 170 }} width="100%" height={170}>
-          <Defs>
-            <LinearGradient id="songlist-glow-fade" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={colors.canvas} stopOpacity={0} />
-              <Stop offset="1" stopColor={colors.canvas} stopOpacity={1} />
-            </LinearGradient>
-          </Defs>
-          <Rect x="0" y="0" width="100%" height="100%" fill="url(#songlist-glow-fade)" />
-        </Svg>
         <View style={{ flexDirection: 'row', paddingHorizontal: 20, alignItems: 'center' }}>
           <Pic componentId={componentId} playCount={detailInfo.playCount} imgUrl={detailInfo.imgUrl} />
           <View

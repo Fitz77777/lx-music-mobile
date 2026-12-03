@@ -20,6 +20,13 @@ import { getIOSColors } from '@/theme/ios/tokens'
 import { windowSizeTools } from '@/utils/windowSizeTools'
 import { type ListInfoItem } from '@/store/songlist/state'
 
+/** 推入页原生底色：iOS 用舞台渐变起点，避免状态栏/回弹区露出白底或主题色 */
+const getPageBackground = () => {
+  if (Platform.OS == 'ios') return getIOSColors(Appearance.getColorScheme() == 'dark').stageA
+  return themeState.theme['c-content-background']
+}
+
+
 // const store = getStore()
 // const getTheme = () => getter('common', 'theme')(store.getState())
 
@@ -82,9 +89,7 @@ export async function pushHomeScreen() {
               },
               layout: {
                 // iOS 页面底色是分组灰，组件背景保持同色，避免底部安全区/回弹时露出 LX 主题底色
-                componentBackgroundColor: Platform.OS == 'ios'
-                  ? getIOSColors(theme.isDark).groupedBackground
-                  : theme['c-content-background'],
+                componentBackgroundColor: getPageBackground(),
               },
             },
           },
@@ -131,7 +136,7 @@ export function pushPlayDetailScreen(componentId: string, skipAnimation = false)
     // iOS 播放页使用系统语义色背景与状态栏，强调色仍由 LX 主题提供
     const isIOS = Platform.OS == 'ios'
     const iosIsDark = Appearance.getColorScheme() == 'dark'
-    const contentBackgroundColor = isIOS ? getIOSColors(iosIsDark).groupedBackground : theme['c-content-background']
+    const contentBackgroundColor = isIOS ? getIOSColors(iosIsDark).stageA : theme['c-content-background']
 
     void Navigation.push(componentId, {
       component: {
@@ -246,10 +251,10 @@ export function pushSonglistDetailScreen(componentId: string, info: ListInfoItem
           },
           navigationBar: {
             // visible: false,
-            backgroundColor: theme['c-content-background'],
+            backgroundColor: getPageBackground(),
           },
           layout: {
-            componentBackgroundColor: theme['c-content-background'],
+            componentBackgroundColor: getPageBackground(),
           },
           animations: {
             push: {
@@ -355,10 +360,10 @@ const pushDetailOptions = (): Options => {
     },
     navigationBar: {
       // visible: false,
-      backgroundColor: theme['c-content-background'],
+      backgroundColor: getPageBackground(),
     },
     layout: {
-      componentBackgroundColor: theme['c-content-background'],
+      componentBackgroundColor: getPageBackground(),
     },
     animations: {
       push: {
@@ -473,10 +478,10 @@ export function pushCommentScreen(componentId: string) {
           },
           navigationBar: {
             // visible: false,
-            backgroundColor: theme['c-content-background'],
+            backgroundColor: getPageBackground(),
           },
           layout: {
-            componentBackgroundColor: theme['c-content-background'],
+            componentBackgroundColor: getPageBackground(),
           },
           animations: {
             push: {

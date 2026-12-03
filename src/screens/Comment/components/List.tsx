@@ -6,6 +6,7 @@ import IOSText from '@/components/ios/Text'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useI18n } from '@/lang'
 import { type Comment } from '../utils'
+import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 
 type FlatListType = FlatListProps<Comment>
 
@@ -26,6 +27,7 @@ const List = forwardRef<ListType, ListProps>(({
   onLoadMore,
 }, ref) => {
   const { accent, spacing } = useIOSTheme()
+  const insets = useSafeAreaInsets()
   const flatListRef = useRef<FlatList>(null)
   const [currentList, setList] = useState<Comment[]>([])
   const [status, setStatus] = useState<Status>('idle')
@@ -82,7 +84,7 @@ const List = forwardRef<ListType, ListProps>(({
     <FlatList
       ref={flatListRef}
       style={{ flexGrow: 1, flexShrink: 1 }}
-      contentContainerStyle={{ paddingHorizontal: spacing.lg }}
+      contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: insets.bottom + 16 }}
       data={currentList}
       onEndReachedThreshold={0.5}
       removeClippedSubviews={false}

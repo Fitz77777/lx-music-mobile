@@ -1,5 +1,5 @@
 import { memo, useMemo, useRef, useState } from 'react'
-import { Platform, Pressable, View, type View as ViewType } from 'react-native'
+import { Pressable, View, type View as ViewType } from 'react-native'
 
 import StatusBar from '@/components/common/StatusBar'
 import TimeoutExitEditModal, { type TimeoutExitEditModalType, useTimeInfo } from '@/components/TimeoutExitEditModal'
@@ -8,7 +8,7 @@ import IOSPopover from '@/components/ios/Popover'
 import IOSText from '@/components/ios/Text'
 import { useI18n } from '@/lang'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import { getIOSStatusBarHeight } from '@/theme/ios/insets'
+import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import { usePlayerMusicInfo } from '@/store/player/hook'
 import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 import commonState from '@/store/common/state'
@@ -35,7 +35,7 @@ export default memo(() => {
   const handleClose = () => {
     void pop(commonState.componentIds.playDetail!)
   }
-  const topInset = Platform.OS == 'android' ? getIOSStatusBarHeight() : 0
+  const insets = useSafeAreaInsets()
   const popupRef = useRef<SettingPopupType>(null)
   const soundEffectPopupRef = useRef<SoundEffectPopupType>(null)
   const timeoutModalRef = useRef<TimeoutExitEditModalType>(null)
@@ -81,7 +81,7 @@ export default memo(() => {
   return (
     <View
       nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_header}
-      style={{ paddingTop: topInset }}
+      style={{ paddingTop: insets.top }}
       {...panDismiss.panHandlers}
     >
       <StatusBar />

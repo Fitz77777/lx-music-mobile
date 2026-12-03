@@ -1,4 +1,4 @@
-import { SafeAreaView, ScrollView, View } from 'react-native'
+import { ScrollView, View } from 'react-native'
 
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useIOSPanBack } from '@/navigation/iosGestures'
@@ -16,6 +16,7 @@ import Other from '@/screens/Home/Views/Setting/settings/Other'
 import Version from '@/screens/Home/Views/Setting/settings/Version'
 import About from '@/screens/Home/Views/Setting/settings/About'
 import type { SettingScreenIds } from '@/screens/Home/Views/Setting/Main'
+import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 
 interface Props {
   componentId: string
@@ -48,17 +49,18 @@ const SettingContent = ({ id }: { id: SettingScreenIds }) => {
 export default ({ componentId, id }: Props) => {
   const { colors } = useIOSTheme()
   const panBack = useIOSPanBack(componentId)
+  const insets = useSafeAreaInsets()
 
   return (
     <View style={{ flex: 1 }}>
       <IOSBackdrop />
-      <SafeAreaView
+      <View
         style={{ flex: 1, backgroundColor: colors.canvas }}
         {...panBack.panHandlers}
       >
         <View style={{ flex: 1, backgroundColor: colors.canvas }}>
           <ScrollView
-            contentContainerStyle={{ paddingTop: 12, paddingBottom: 40 }}
+            contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 40 }}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             automaticallyAdjustKeyboardInsets
@@ -67,7 +69,7 @@ export default ({ componentId, id }: Props) => {
             <SettingContent id={id} />
           </ScrollView>
         </View>
-      </SafeAreaView>
+      </View>
     </View>
   )
 }

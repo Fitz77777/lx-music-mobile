@@ -1,12 +1,12 @@
 import { memo } from 'react'
-import { Pressable, Platform, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { Navigation } from 'react-native-navigation'
 
 import IOSIcon from '@/components/ios/Icon'
 import IOSText from '@/components/ios/Text'
 import StatusBar from '@/components/common/StatusBar'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import { getIOSStatusBarHeight } from '@/theme/ios/insets'
+import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import { useI18n } from '@/lang'
 
 /** iOS 26 评论页头部：返回按钮 + 居中标题 + 评论数 */
@@ -16,14 +16,14 @@ export default memo(({ componentId, count }: {
 }) => {
   const t = useI18n()
   const { colors, spacing, hairline } = useIOSTheme()
-  const topInset = Platform.OS == 'android' ? getIOSStatusBarHeight() : 0
+  const insets = useSafeAreaInsets()
 
   const handleBack = () => {
     void Navigation.pop(componentId)
   }
 
   return (
-    <View style={{ paddingTop: topInset }}>
+    <View style={{ paddingTop: insets.top }}>
       <StatusBar />
       <View style={{
         height: 48,

@@ -74,11 +74,11 @@ export const getIOSSettingSubpageOptions = (): Options => {
     statusBar: {
       style: isDark ? 'light' : 'dark',
       animate: true,
-      drawBehind: false,
+      drawBehind: true,
       backgroundColor: 'transparent',
     },
     layout: {
-      componentBackgroundColor: colors.groupedBackground,
+      componentBackgroundColor: colors.stageA,
     },
   }
 }

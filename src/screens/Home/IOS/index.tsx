@@ -10,6 +10,7 @@ import IOSTabBar from '@/components/ios/TabBar'
 import IOSBackdrop from '@/components/ios/Backdrop'
 import IOSToast from '@/components/ios/Toast'
 import SizeView from '@/components/SizeView'
+import StatusBar from '@/components/common/StatusBar'
 import PlayerBar from '@/components/player/PlayerBar'
 import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 import Main from '../Vertical/Main'
@@ -49,6 +50,7 @@ export default () => {
   return (
     <View style={{ flex: 1, backgroundColor: colors.stageA }}>
       <IOSBackdrop />
+      <StatusBar />
       <SizeView />
       {
         Platform.OS == 'ios'

@@ -219,7 +219,7 @@ export default memo(({ componentId, embedded = false, onClose }: {
   }
 
   return (
-    <PageContent>
+    <PageContent safeArea={false}>
       <View style={{ flex: 1 }} {...panBack.panHandlers}>
       {
         musicInfo == null

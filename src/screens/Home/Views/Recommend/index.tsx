@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Pressable, View, type View as ViewType } from 'react-native'
+import { Pressable, ScrollView, View, type View as ViewType } from 'react-native'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
 
 import OnlineList, { type OnlineListType, type OnlineListProps } from '@/components/OnlineList'
@@ -14,6 +14,7 @@ import GlassSurface from '@/components/ios/Glass'
 import CoverArt from '@/components/ios/CoverArt'
 import { withAlpha } from '@/theme/ios/tokens'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
+import { useIOSHomeBottomInset } from '@/theme/ios/useIOSBottomInset'
 import IOSPopover from '@/components/ios/Popover'
 import { getSourceColor } from '@/components/ios/sourceColor'
 import { useAccounts } from '@/store/account'
@@ -61,6 +62,7 @@ export default memo(() => {
   const sourceListId = `recommend__${source}__${dateKey}`
   const collected = useIsCollected([sourceListId])
   const [recommendPlaylists, setRecommendPlaylists] = useState<ListInfoItem[]>([])
+  const bottomInset = useIOSHomeBottomInset()
 
   const sourceItems = useMemo(() => supportedAccountSources.map(item => {
     const api = getAccountApi(item)
@@ -373,7 +375,12 @@ export default memo(() => {
       {
         !account
           ? (
-              <>
+              <ScrollView
+                style={{ flex: 1 }}
+                contentContainerStyle={{ paddingBottom: bottomInset + 24 }}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+              >
                 {header}
                 <View style={styles.loginBox}>
                   <Text size={18} style={styles.loginTitle}>{t('account_login_required_title', { name: accountApi?.name ?? '' })}</Text>
@@ -384,7 +391,7 @@ export default memo(() => {
                     onPress={() => { setLoginSource(source) }}
                   />
                 </View>
-              </>
+              </ScrollView>
             )
           : (
               <OnlineList
@@ -512,10 +519,11 @@ const styles = createStyle({
     flex: 1,
   },
   loginBox: {
-    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 40,
+    paddingTop: 52,
+    paddingBottom: 20,
   },
   loginTitle: {
     textAlign: 'center',

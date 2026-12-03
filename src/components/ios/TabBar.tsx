@@ -5,6 +5,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import IOSIcon from './Icon'
 import IOSText from './Text'
+import GlassBlur from './GlassBlur'
 
 export interface TabBarItem {
   id: string
@@ -92,6 +93,7 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
       style={[{
         height: barHeight,
         borderRadius: 999,
+        overflow: 'hidden',
         padding: 4,
         flexDirection: 'row',
         backgroundColor: colors.tabBarBackground,
@@ -99,6 +101,7 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
         borderColor: colors.glassBorder,
       }, style]}
     >
+      <GlassBlur radius={999} />
       {itemWidth > 0
         ? (
             <Animated.View

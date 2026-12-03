@@ -3,6 +3,7 @@ import { View, type StyleProp, type ViewProps, type ViewStyle } from 'react-nati
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
+import GlassBlur from './GlassBlur'
 
 export type GlassIntensity = 'thin' | 'regular' | 'strong'
 
@@ -55,6 +56,7 @@ export default memo(({
         overflow: 'hidden',
         backgroundColor: fill,
       }}>
+        <GlassBlur radius={radius} />
         {contentStyle ? <View style={contentStyle}>{children}</View> : children}
         {highlight
           ? (

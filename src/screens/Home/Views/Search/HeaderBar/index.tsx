@@ -1,10 +1,11 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState } from 'react'
-import { Pressable, View, type View as ViewType } from 'react-native'
+import { PanResponder, Pressable, View, type View as ViewType } from 'react-native'
 
 import IOSPopover from '@/components/ios/Popover'
-import IOSSourcePill from '@/components/ios/SourcePill'
 import IOSSearchBar, { type SearchBarType } from '@/components/ios/SearchBar'
 import IOSText from '@/components/ios/Text'
+import IOSIcon from '@/components/ios/Icon'
+import { withAlpha } from '@/theme/ios/tokens'
 import { getSourceColor } from '@/components/ios/sourceColor'
 import { useSourceListI18n } from '@/components/SourceSelector'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
@@ -22,6 +23,8 @@ export interface HeaderBarProps {
   onSearch: (text: string) => void
   onHideTipList: () => void
   onShowTipList: () => void
+  /** 在头部下拉时收起搜索浮层 */
+  onPullDown?: () => void
 }
 
 export interface HeaderBarType {
@@ -40,6 +43,7 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({
   onSearch,
   onHideTipList,
   onShowTipList,
+  onPullDown,
 }, ref) => {
   const { colors, accent, spacing } = useIOSTheme()
   const t = useI18n()
@@ -89,8 +93,17 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({
     }))
   }, [sourceList, source])
 
+  const pullPan = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_evt, gesture) => {
+      return gesture.dy > 12 && gesture.dy > Math.abs(gesture.dx) * 1.4
+    },
+    onPanResponderRelease: (_evt, gesture) => {
+      if (gesture.dy > 70 || gesture.vy > 0.4) onPullDown?.()
+    },
+  }), [onPullDown])
+
   return (
-    <View style={{ backgroundColor: 'transparent' }}>
+    <View style={{ backgroundColor: 'transparent' }} {...pullPan.panHandlers}>
       <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: colors.tertiaryLabel, opacity: 0.4, alignSelf: 'center', marginTop: 8, marginBottom: 10 }} />
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.xl, marginBottom: 14 }}>
         <IOSText size={30} weight="700" style={{ flex: 1, letterSpacing: -0.3 }}>{t('nav_search')}</IOSText>
@@ -118,15 +131,44 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({
           onFocus={onShowTipList}
           onBlur={onHideTipList}
           style={{ flex: 1 }}
-        />
-        <IOSSourcePill
-          source={source}
-          label={activeSourceLabel}
-          anchorRef={sourceAnchorRef}
-          onPress={handleShowSourceMenu}
-          disabled={!sourceList.length}
-          open={popoverVisible}
-          style={{ marginLeft: 10 }}
+          rightAccessoryWidth={108}
+          rightAccessory={
+            sourceList.length
+              ? (
+                  <Pressable
+                    ref={sourceAnchorRef}
+                    onPress={handleShowSourceMenu}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    style={({ pressed }) => ({
+                      height: 24,
+                      paddingHorizontal: 8,
+                      borderRadius: 7,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 4,
+                      backgroundColor: withAlpha(getSourceColor(source), 0.12),
+                      opacity: pressed ? 0.65 : 1,
+                    })}
+                  >
+                    <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: getSourceColor(source) }} />
+                    <IOSText
+                      size={10.5}
+                      weight="600"
+                      color={getSourceColor(source)}
+                      numberOfLines={1}
+                      style={{ maxWidth: 66 }}
+                    >{activeSourceLabel}</IOSText>
+                    <IOSIcon
+                      name="chevron-right"
+                      size={10}
+                      color={getSourceColor(source)}
+                      style={{ transform: [{ rotate: '90deg' }] }}
+                    />
+                  </Pressable>
+                )
+              : null
+          }
         />
         <IOSPopover
           visible={popoverVisible}

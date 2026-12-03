@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useRef } from 'react'
+import { forwardRef, useImperativeHandle, useRef, type ReactNode } from 'react'
 import { Platform, Pressable, TextInput, View, type StyleProp, type ViewStyle } from 'react-native'
 import { useI18n } from '@/lang'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
@@ -20,6 +20,10 @@ export interface SearchBarProps {
   autoFocus?: boolean
   editable?: boolean
   style?: StyleProp<ViewStyle>
+  /** 输入框内部右侧的自定义控件（音源切换） */
+  rightAccessory?: ReactNode
+  /** 右侧控件占用的宽度（pt），用于给输入文字留空间 */
+  rightAccessoryWidth?: number
 }
 
 /** iOS 搜索框（UISearchBar 风格），带原生清除按钮 */
@@ -33,6 +37,8 @@ export default forwardRef<SearchBarType, SearchBarProps>(({
   autoFocus = false,
   editable = true,
   style,
+  rightAccessory,
+  rightAccessoryWidth = 0,
 }, ref) => {
   const t = useI18n()
   const { colors, radius, typography, hairline } = useIOSTheme()
@@ -57,8 +63,10 @@ export default forwardRef<SearchBarType, SearchBarProps>(({
     onBlur?.()
   }
 
-  // iOS 用原生的 clearButtonMode，Android 需要自己画清除按钮
-  const showClear = Platform.OS == 'android' && editable && !!value
+  // 带右侧控件时统一自己画清除按钮，避免 iOS 原生清除按钮和音源标签重叠
+  const accessorySpace = rightAccessory ? rightAccessoryWidth + 8 : 0
+  const showClear = editable && !!value && (Platform.OS == 'android' || !!rightAccessory)
+  const clearSpace = showClear ? 28 : 0
   const handleClear = () => {
     onChangeText('')
   }
@@ -76,7 +84,7 @@ export default forwardRef<SearchBarType, SearchBarProps>(({
           autoFocus={autoFocus}
           autoCorrect={false}
           autoCapitalize="none"
-          clearButtonMode="while-editing"
+          clearButtonMode={rightAccessory ? 'never' : 'while-editing'}
           returnKeyType="search"
           placeholder={placeholder ?? t('search_input_placeholder')}
           placeholderTextColor={colors.placeholderText}
@@ -88,7 +96,7 @@ export default forwardRef<SearchBarType, SearchBarProps>(({
             height: 38,
             borderRadius: radius.control,
             paddingLeft: 35,
-            paddingRight: showClear ? 30 : 11,
+            paddingRight: 11 + accessorySpace + clearSpace,
             paddingVertical: 0,
             borderWidth: hairline,
             borderColor: colors.rowSeparator,
@@ -98,6 +106,15 @@ export default forwardRef<SearchBarType, SearchBarProps>(({
           }}
         />
         {
+          rightAccessory
+            ? (
+                <View style={{ position: 'absolute', right: 6, top: 0, bottom: 0, justifyContent: 'center' }}>
+                  {rightAccessory}
+                </View>
+              )
+            : null
+        }
+        {
           showClear
             ? (
                 <Pressable
@@ -105,7 +122,14 @@ export default forwardRef<SearchBarType, SearchBarProps>(({
                   hitSlop={8}
                   accessibilityRole="button"
                   accessibilityLabel={t('close')}
-                  style={{ position: 'absolute', right: 6, top: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: 4 }}
+                  style={{
+                    position: 'absolute',
+                    right: 6 + accessorySpace,
+                    top: 0,
+                    bottom: 0,
+                    justifyContent: 'center',
+                    paddingHorizontal: 4,
+                  }}
                 >
                   <IOSIcon name="close" size={14} color={colors.secondaryLabel} />
                 </Pressable>

@@ -7,7 +7,6 @@ import StatusBar from '@/components/common/StatusBar'
 import { setComponentId } from '@/core/common'
 import { COMPONENT_IDS } from '@/config/constant'
 import { type ListInfoItem } from '@/store/songlist/state'
-import PlayerBar from '@/components/player/PlayerBar'
 import { ListInfoContext } from './state'
 import CoverGlow from '@/components/ios/CoverGlow'
 import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
@@ -44,9 +43,6 @@ export default ({ componentId, info }: { componentId: string, info: ListInfoItem
             <MusicList ref={musicListRef} componentId={componentId} />
           </ListInfoContext.Provider>
         </BottomOverlayInsetProvider>
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: insets.bottom }}>
-          <PlayerBar />
-        </View>
       </View>
     </PageContent>
   )

@@ -11,7 +11,6 @@ import txApi from '@/utils/musicSdk/tx/artist'
 import mgApi from '@/utils/musicSdk/mg/artist'
 import { createStyle, toast } from '@/utils/tools'
 import { setComponentId } from '@/core/common'
-import PlayerBar from '@/components/player/PlayerBar'
 import { COMPONENT_IDS, LIST_IDS } from '@/config/constant'
 import { setTempList } from '@/core/list'
 import { playList } from '@/core/player/player'
@@ -191,9 +190,6 @@ export default memo(({ componentId, artistInfo }: { componentId: string, artistI
             onPlayList={handlePlayList}
           />
         </BottomOverlayInsetProvider>
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: insets.bottom }}>
-          <PlayerBar />
-        </View>
       </View>
     </PageContent>
   )

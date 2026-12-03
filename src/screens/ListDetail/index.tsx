@@ -6,7 +6,6 @@ import PageContent from '@/components/PageContent'
 import IOSIcon from '@/components/ios/Icon'
 import IOSText from '@/components/ios/Text'
 import CoverArt from '@/components/ios/CoverArt'
-import PlayerBar from '@/components/player/PlayerBar'
 import MusicList from '@/screens/Home/Views/Mylist/MusicList'
 import { setActiveList } from '@/core/list'
 import { playList } from '@/core/player/player'
@@ -95,9 +94,6 @@ export default ({ componentId, listId, title }: ListDetailProps) => {
         <BottomOverlayInsetProvider value={insets.bottom + 68}>
           <MusicList showActiveList={false} showCover={false} listId={listId} startAtTop />
         </BottomOverlayInsetProvider>
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: insets.bottom }}>
-          <PlayerBar />
-        </View>
       </View>
     </PageContent>
   )

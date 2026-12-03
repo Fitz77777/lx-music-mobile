@@ -9,6 +9,10 @@ import {
   View,
 } from 'react-native'
 import { Navigation } from 'react-native-navigation'
+import FloatingChrome from '@/components/player/FloatingChrome'
+import { useNavActiveId } from '@/store/common/hook'
+import { setNavActiveId } from '@/core/common'
+import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 
 /** 底层主页面的景深进度：0 = 正常，1 = 被推入页覆盖 */
 export const overlayUnderlay = new Animated.Value(0)
@@ -25,6 +29,7 @@ export const closeOverlay = (componentId: string) => {
 }
 
 type TransitionMode = 'horizontal' | 'vertical'
+type ChromeMode = 'both' | 'mini' | 'none'
 
 const OPEN_DURATION = 340
 const CLOSE_DURATION = 280
@@ -41,9 +46,12 @@ const TOP_DRAG_AREA = 260
 export function withOverlayTransition<P extends { componentId: string }>(
   Component: React.ComponentType<P>,
   mode: TransitionMode,
+  chrome: ChromeMode = 'none',
 ) {
   return function OverlayTransition(props: P) {
     const { componentId } = props
+    const activeId = useNavActiveId()
+    const insets = useSafeAreaInsets()
     const { width, height } = Dimensions.get('window')
     const progress = useRef(new Animated.Value(0)).current
     const closingRef = useRef(false)
@@ -157,6 +165,20 @@ export function withOverlayTransition<P extends { componentId: string }>(
               <View
                 style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 120 }}
                 {...pan.panHandlers}
+              />
+            )
+          : null}
+        {chrome != 'none'
+          ? (
+              <FloatingChrome
+                progress={progress}
+                activeId={activeId}
+                onChange={id => { setNavActiveId(id as Parameters<typeof setNavActiveId>[0]) }}
+                showMini
+                showTabbar={chrome == 'both'}
+                miniIsHome={false}
+                interactiveTabbar={false}
+                bottomInset={insets.bottom}
               />
             )
           : null}

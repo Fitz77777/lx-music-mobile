@@ -10,6 +10,8 @@ import { type Source } from '@/store/songlist/state'
 import Tag, { type TagType, type TagProps } from './Tag'
 import OpenList, { type OpenListType } from './OpenList'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
+import IOSText from '@/components/ios/Text'
+import { useI18n } from '@/lang'
 
 export interface HeaderBarProps {
   onSortChange: SortTabProps['onSortChange']
@@ -24,6 +26,7 @@ export interface HeaderBarType {
 /** iOS 歌单广场工具条：标签筛选 + 排序胶囊 + 音源链接（打开歌单入口在导航栏） */
 export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSortChange, onTagChange, onSourceChange }, ref) => {
   const { spacing } = useIOSTheme()
+  const t = useI18n()
   const sortTabRef = useRef<SortTabType>(null)
   const tagRef = useRef<TagType>(null)
   const openListRef = useRef<OpenListType>(null)
@@ -48,19 +51,25 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSortChange, onTagC
   }, [])
 
   return (
-    <View style={{
-      flexDirection: 'row',
-      alignItems: 'center',
-      height: 48,
-      paddingLeft: spacing.xl,
-      paddingRight: spacing.xl,
-      backgroundColor: 'transparent',
-    }}>
-      <SortTab ref={sortTabRef} onSortChange={onSortChange} />
-      <View style={{ width: spacing.sm }} />
-      <Tag ref={tagRef} onTagChange={onTagChange} />
-      <View style={{ width: spacing.sm }} />
-      <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} />
+    <View style={{ paddingTop: 4, paddingBottom: 8 }}>
+      <View style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: spacing.xl,
+      }}>
+        <IOSText size={34} weight="700" style={{ flex: 1, letterSpacing: -0.4 }}>{t('nav_songlist')}</IOSText>
+        <SourceSelector ref={sourceSelectorRef} onSourceChange={onSourceChange} />
+      </View>
+      <View style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingHorizontal: spacing.xl,
+        marginTop: 12,
+      }}>
+        <SortTab ref={sortTabRef} onSortChange={onSortChange} />
+        <View style={{ width: spacing.sm }} />
+        <Tag ref={tagRef} onTagChange={onTagChange} />
+      </View>
       <OpenList ref={openListRef} hideButton />
     </View>
   )

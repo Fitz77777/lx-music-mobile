@@ -29,6 +29,7 @@ const GlassIconButton = forwardRef<View, GlassIconButtonProps>(({ onPress, label
         radius={20}
         intensity="regular"
         shadow="chip"
+        border={false}
         style={{ width: 40, height: 40 }}
         contentStyle={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
       >

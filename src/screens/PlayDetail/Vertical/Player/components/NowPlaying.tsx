@@ -2,8 +2,6 @@ import { memo, useEffect, useState } from 'react'
 import { View } from 'react-native'
 
 import IOSText from '@/components/ios/Text'
-import IOSIcon from '@/components/ios/Icon'
-import { IOSHeart } from '@/components/ios'
 import { usePlayerMusicInfo, usePlayMusicInfo } from '@/store/player/hook'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { getSourceColor } from '@/components/ios/sourceColor'
@@ -14,6 +12,7 @@ import { navigations } from '@/navigation'
 import commonState from '@/store/common/state'
 import PlayMoreButton from './PlayMoreButton'
 import GlassIconButton from './GlassIconButton'
+import { PlayerComment, PlayerHeart } from './PlayerIcons'
 import { getMusicFormat } from '../../../format'
 
 /** 当前歌曲是否已在我的收藏里 */
@@ -100,12 +99,10 @@ export default memo(() => {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <IconButton onPress={handleToggleLove} label="like">
-          {isLove
-            ? <IOSHeart size={19} color={accent} />
-            : <IOSIcon name="love" size={19} color={colors.label} />}
+          <PlayerHeart size={19} color={isLove ? accent : colors.label} filled={isLove} />
         </IconButton>
         <IconButton onPress={handleComment} label="comment">
-          <IOSIcon name="comment" size={19} color={colors.label} />
+          <PlayerComment size={19} color={colors.label} />
         </IconButton>
         <PlayMoreButton />
       </View>

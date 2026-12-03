@@ -19,9 +19,9 @@ import commonState, { type InitState as CommonState } from '@/store/common/state
 import { createStyle } from '@/utils/tools'
 // import { useTheme } from '@/store/theme/hook'
 
-const LyricPage = ({ activeIndex }: { activeIndex: number }) => {
+const LyricPage = ({ activeIndex, componentId }: { activeIndex: number, componentId: string }) => {
   const initedRef = useRef(false)
-  const lyric = useMemo(() => <Lyric />, [])
+  const lyric = useMemo(() => <Lyric componentId={componentId} />, [componentId])
   switch (activeIndex) {
     // case 3:
     case 1:
@@ -114,7 +114,7 @@ export default memo(({ componentId }: { componentId: string }) => {
             <Pic componentId={componentId} onShowLyrics={() => { switchView(1) }} />
           </View>
           <View collapsable={false}>
-            <LyricPage activeIndex={pageIndex} />
+            <LyricPage activeIndex={pageIndex} componentId={componentId} />
             {pageIndex == 1
               ? (
                   <View

@@ -1,5 +1,5 @@
 import { memo, useMemo, useEffect, useRef, useCallback } from 'react'
-import { Animated, View, FlatList, type FlatListProps, type LayoutChangeEvent, type NativeSyntheticEvent, type NativeScrollEvent } from 'react-native'
+import { Animated, View, FlatList, type FlatListProps, type GestureResponderEvent, type LayoutChangeEvent, type NativeSyntheticEvent, type NativeScrollEvent } from 'react-native'
 // import { useLayout } from '@/utils/hooks'
 import { type Line, useLrcPlay, useLrcSet } from '@/plugins/lyric'
 import { createStyle } from '@/utils/tools'
@@ -16,6 +16,7 @@ import PlayLine, { type PlayLineType } from '../components/PlayLine'
 import KaraokeLine from '../components/KaraokeLine'
 import { normalizeExtendedLyricText } from '../components/lyricText'
 import { markTimeoutExitInteraction } from '@/core/player/timeoutExit'
+import { closeOverlay } from '@/navigation/overlayTransition'
 // import { screenkeepAwake } from '@/utils/nativeModules/utils'
 // import { log } from '@/utils/log'
 // import { toast } from '@/utils/tools'
@@ -177,7 +178,7 @@ const LrcLine = memo(({ line, lineNum, activeLine, activeWordIndex, activeWordPr
 })
 const wait = async() => new Promise(resolve => setTimeout(resolve, 100))
 
-export default () => {
+export default ({ componentId }: { componentId?: string }) => {
   const lyricLines = useLrcSet()
   const { line, wordIndex, wordProgress } = useLrcPlay()
   const flatListRef = useRef<FlatList>(null)
@@ -188,9 +189,15 @@ export default () => {
   const lineRef = useRef({ line: 0, prevLine: 0 })
   const isFirstSetLrc = useRef(true)
   const scrollInfoRef = useRef<NativeSyntheticEvent<NativeScrollEvent>['nativeEvent'] | null>(null)
+  const hasManualScrolledRef = useRef(false)
+  const isDraggingRef = useRef(false)
+  const dragStartYRef = useRef(0)
+  const touchStartYRef = useRef(0)
+  const touchStartXRef = useRef(0)
   const listLayoutInfoRef = useRef<{ spaceHeight: number, lineHeights: number[] }>({ spaceHeight: 0, lineHeights: [] })
   const scrollCancelRef = useRef<(() => void) | null>(null)
   const isShowLyricProgressSetting = useSettingValue('playDetail.isShowLyricProgressSetting')
+
   // useLock()
   // const [imgUrl, setImgUrl] = useState(null)
   // const theme = useGetter('common', 'theme')
@@ -236,12 +243,27 @@ export default () => {
   }
 
   const handleScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = nativeEvent.contentOffset.y
     scrollInfoRef.current = nativeEvent
+    // contentOffset 变小 = 手指向下拖：歌词页首次向下拖动时直接收起播放页。
+    // 用户已经手动向上翻过歌词后，向下拖动优先用于滚回顶部；回到顶部后重新允许下拉收起。
+    if (isDraggingRef.current && componentId) {
+      const dragged = y - dragStartYRef.current
+      if (dragged < -8 && !hasManualScrolledRef.current) {
+        hasManualScrolledRef.current = true
+        closeOverlay(componentId)
+        return
+      }
+      if (dragged > 8) hasManualScrolledRef.current = true
+      if (y <= 1) hasManualScrolledRef.current = false
+    }
     if (isPauseScrollRef.current) {
       playLineRef.current?.updateScrollInfo(nativeEvent)
     }
   }
   const handleScrollBeginDrag = () => {
+    isDraggingRef.current = true
+    dragStartYRef.current = scrollInfoRef.current?.contentOffset.y ?? 0
     isPauseScrollRef.current = true
     playLineRef.current?.setVisible(true)
     if (delayScrollTimeout.current) {
@@ -259,6 +281,7 @@ export default () => {
   }
 
   const onScrollEndDrag = () => {
+    isDraggingRef.current = false
     if (!isPauseScrollRef.current) return
     if (scrollTimoutRef.current) clearTimeout(scrollTimoutRef.current)
     scrollTimoutRef.current = setTimeout(() => {
@@ -268,6 +291,23 @@ export default () => {
       if (!playerState.isPlay) return
       handleScrollToActive()
     }, 3000)
+  }
+
+  // 歌词已经在最顶部时，ScrollView 不会再产生 contentOffset 变化；
+  // 用原始触摸事件补上「在顶部继续下拉收起」这一种情况。
+  const handleTouchStart = (e: GestureResponderEvent) => {
+    touchStartYRef.current = e.nativeEvent.pageY
+    touchStartXRef.current = e.nativeEvent.pageX
+  }
+  const handleTouchMove = (e: GestureResponderEvent) => {
+    if (!componentId || hasManualScrolledRef.current) return
+    if ((scrollInfoRef.current?.contentOffset.y ?? 0) > 1) return
+    const dy = e.nativeEvent.pageY - touchStartYRef.current
+    const dx = Math.abs(e.nativeEvent.pageX - touchStartXRef.current)
+    if (dy > 12 && dy > dx * 1.4) {
+      hasManualScrolledRef.current = true
+      closeOverlay(componentId)
+    }
   }
 
 
@@ -286,6 +326,9 @@ export default () => {
 
   useEffect(() => {
     // linesRef.current = lyricLines
+    hasManualScrolledRef.current = false
+    isDraggingRef.current = false
+    dragStartYRef.current = 0
     listLayoutInfoRef.current.lineHeights = []
     lineRef.current.prevLine = 0
     lineRef.current.line = 0
@@ -373,7 +416,7 @@ export default () => {
   ), [handleSpaceLayout])
 
   return (
-    <>
+    <View style={{ flex: 1 }} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove}>
       <FlatList
         data={lyricLines}
         renderItem={renderItem}
@@ -392,7 +435,7 @@ export default () => {
         onScroll={handleScroll}
       />
       { isShowLyricProgressSetting ? <PlayLine ref={playLineRef} onPlayLine={handlePlayLine} /> : null }
-    </>
+    </View>
   )
 }
 

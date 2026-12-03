@@ -16,6 +16,8 @@ export interface IOSPopoverItem {
   selected?: boolean
   /** 该项之前插入一条分隔线 */
   dividerBefore?: boolean
+  /** 右侧线性图标（原型 .ctx-item），context 变体使用 */
+  icon?: string
 }
 
 export interface IOSPopoverProps {
@@ -28,6 +30,10 @@ export interface IOSPopoverProps {
   /** 自定义内容，传入时忽略 items */
   children?: ReactNode
   minWidth?: number
+  /** popover：带内边距的圆角气泡；context：原型 .ctx-menu 的窄面板（无内边距、通宽行、右侧图标） */
+  variant?: 'popover' | 'context'
+  /** 空间足够时优先向上弹出（播放页底部按钮） */
+  preferUp?: boolean
 }
 
 const MARGIN = 14
@@ -52,9 +58,12 @@ export default memo(({
   onSelect,
   children,
   minWidth = 164,
+  variant = 'popover',
+  preferUp = false,
 }: IOSPopoverProps) => {
   const { colors, accent, radius, hairline, shadow } = useIOSTheme()
   const { width: windowWidth, height: windowHeight } = useWindowDimensions()
+  const isContext = variant == 'context'
   const [mounted, setMounted] = useState(visible)
   const [anchor, setAnchor] = useState<Rect | null>(null)
   const [size, setSize] = useState<Size | null>(null)
@@ -108,10 +117,12 @@ export default memo(({
     if (left < MARGIN) left = Math.max(MARGIN, anchor.x)
     left = Math.min(left, windowWidth - popWidth - MARGIN)
 
-    // 垂直：默认贴在下方，放不下就向上翻
-    let top = anchor.y + anchor.height + ANCHOR_GAP
-    if (top + size.height > windowHeight - ARROW_SAFE_BOTTOM) {
-      top = Math.max(MARGIN, anchor.y - size.height - ANCHOR_GAP)
+    // 垂直：默认贴在下方，放不下就向上翻；preferUp 时空间足够就优先向上
+    const belowTop = anchor.y + anchor.height + ANCHOR_GAP
+    const aboveTop = anchor.y - size.height - ANCHOR_GAP
+    let top = belowTop
+    if (preferUp ? aboveTop >= MARGIN : belowTop + size.height > windowHeight - ARROW_SAFE_BOTTOM) {
+      top = Math.max(MARGIN, aboveTop)
     }
 
     setPosition({ left, top })
@@ -123,7 +134,7 @@ export default memo(({
       stiffness: 260,
       mass: 0.9,
     }).start()
-  }, [anchor, anim, size, visible, windowHeight, windowWidth])
+  }, [anchor, anim, preferUp, size, visible, windowHeight, windowWidth])
 
   if (!mounted) return null
 
@@ -159,10 +170,10 @@ export default memo(({
             minWidth,
             maxWidth: windowWidth - MARGIN * 2,
             maxHeight: windowHeight - MARGIN * 2 - ARROW_SAFE_BOTTOM,
-            padding: 7,
-            borderRadius: 26,
+            padding: isContext ? 0 : 7,
+            borderRadius: isContext ? 22 : 26,
             backgroundColor: colors.menuBackground,
-            borderWidth: hairline,
+            borderWidth: isContext ? 0 : hairline,
             borderColor: colors.rowSeparator,
             ...shadow.raised,
             opacity: anim,
@@ -175,7 +186,7 @@ export default memo(({
             bounces={false}
             keyboardShouldPersistTaps="handled"
           >
-            {children ?? items?.map(item => (
+            {children ?? items?.map((item, index) => (
               <Fragment key={item.key}>
                 {item.dividerBefore
                   ? (
@@ -191,13 +202,15 @@ export default memo(({
                   onPress={() => { onSelect?.(item.key) }}
                   accessibilityRole="button"
                   style={({ pressed }) => ({
-                    minHeight: ROW_HEIGHT,
+                    minHeight: isContext ? 46 : ROW_HEIGHT,
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: 9,
-                    paddingHorizontal: 10,
-                    paddingVertical: 6,
-                    borderRadius: radius.control,
+                    paddingHorizontal: isContext ? 16 : 10,
+                    paddingVertical: isContext ? 0 : 6,
+                    borderRadius: isContext ? 0 : radius.control,
+                    borderTopWidth: isContext && index > 0 ? hairline : 0,
+                    borderTopColor: colors.separator,
                     backgroundColor: pressed ? colors.tertiaryFill : 'transparent',
                   })}
                 >
@@ -222,9 +235,17 @@ export default memo(({
                         )
                       : null}
                   </View>
-                  {item.selected
-                    ? <IOSIcon name="checkbox-marked" size={15} color={accent} />
-                    : null}
+                  {isContext && item.icon
+                    ? (
+                        <IOSIcon
+                          name={item.icon}
+                          size={18}
+                          color={item.selected ? accent : colors.secondaryLabel}
+                        />
+                      )
+                    : item.selected && !isContext
+                      ? <IOSIcon name="checkbox-marked" size={15} color={accent} />
+                      : null}
                 </Pressable>
               </Fragment>
             ))}

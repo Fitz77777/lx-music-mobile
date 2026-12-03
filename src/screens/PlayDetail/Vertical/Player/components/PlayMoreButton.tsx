@@ -2,7 +2,6 @@ import { memo, useMemo, useRef, useState } from 'react'
 import { type View as ViewType } from 'react-native'
 
 import TimeoutExitEditModal, { type TimeoutExitEditModalType, useTimeInfo } from '@/components/TimeoutExitEditModal'
-import IOSIcon from '@/components/ios/Icon'
 import IOSPopover from '@/components/ios/Popover'
 import { useI18n } from '@/lang'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
@@ -11,6 +10,7 @@ import SoundEffectPopup, { type SoundEffectPopupType } from '../../../components
 import { useSetting } from '@/store/setting/hook'
 import { isSoundEffectActive } from '@/plugins/player/soundEffect'
 import GlassIconButton from './GlassIconButton'
+import { PlayerDots } from './PlayerIcons'
 
 /** 播放页「更多」：定时退出 / 音效 / 播放器设置，位于底部歌曲信息右侧（原型 .pc-top）。 */
 export default memo(() => {
@@ -29,13 +29,15 @@ export default memo(() => {
       key: 'timeout',
       label: timeInfo.active ? t('timeout_exit_btn_update') : t('timeout_exit_tip_off'),
       selected: timeInfo.active,
+      icon: 'music_time',
     },
     {
       key: 'soundEffect',
       label: t('setting_play_sound_effect'),
       selected: isSoundEffectActive(setting),
+      icon: 'slider',
     },
-    { key: 'setting', label: t('play_detail_setting_title') },
+    { key: 'setting', label: t('play_detail_setting_title'), icon: 'setting' },
   ], [setting, t, timeInfo.active])
 
   const handleSelect = (key: string) => {
@@ -58,12 +60,15 @@ export default memo(() => {
   return (
     <>
       <GlassIconButton ref={anchorRef} onPress={() => { setMenuVisible(true) }} label={t('play_detail_setting_title')}>
-        <IOSIcon name="dots-vertical" size={19} color={colors.label} />
+        <PlayerDots size={19} color={colors.label} />
       </GlassIconButton>
       <IOSPopover
         visible={menuVisible}
         anchorRef={anchorRef}
         items={items}
+        variant="context"
+        minWidth={230}
+        preferUp
         onClose={() => { setMenuVisible(false) }}
         onSelect={handleSelect}
       />

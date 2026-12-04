@@ -74,6 +74,7 @@ export default memo(({ isHome = false, flush = false }: { isHome?: boolean, /** 
         intensity="regular"
         fill={colors.miniBackground}
         androidBlur
+        blurMaterial="chrome"
         shadow="float"
         style={{ height: CARD_HEIGHT, elevation: 6 }}
         contentStyle={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 10, paddingRight: 6 }}

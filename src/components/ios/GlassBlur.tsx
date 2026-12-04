@@ -12,6 +12,8 @@ interface GlassBlurProps {
   android?: boolean
   /** Android 模糊层上方的着色（Android 的模糊会盖住父级底色，需要单独补一层） */
   tint?: string
+  /** iOS 材质：thin = 普通玻璃；chrome = 系统导航栏材质（更实、颜色更稳定） */
+  material?: 'thin' | 'chrome'
 }
 
 /**
@@ -22,9 +24,12 @@ interface GlassBlurProps {
  * 单独画在模糊层之上；开销也明显高于 iOS，默认关闭，只给标签栏、迷你播放器
  * 等少量悬浮层单独开启。
  */
-export default memo(({ radius = 22, amount = 22, android = false, tint }: GlassBlurProps) => {
+export default memo(({ radius = 22, amount = 22, android = false, tint, material = 'thin' }: GlassBlurProps) => {
   const { isDark, colors } = useIOSTheme()
   if (Platform.OS == 'ios') {
+    const blurType = material == 'chrome'
+      ? (isDark ? 'chromeMaterialDark' : 'chromeMaterialLight')
+      : (isDark ? 'ultraThinMaterialDark' : 'ultraThinMaterialLight')
     return (
       <View
         pointerEvents="none"
@@ -32,7 +37,7 @@ export default memo(({ radius = 22, amount = 22, android = false, tint }: GlassB
       >
         <BlurView
           style={StyleSheet.absoluteFill}
-          blurType={isDark ? 'ultraThinMaterialDark' : 'ultraThinMaterialLight'}
+          blurType={blurType}
           blurAmount={amount}
           reducedTransparencyFallbackColor={colors.glassStrong}
         />

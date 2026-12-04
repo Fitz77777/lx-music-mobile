@@ -124,7 +124,7 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
         elevation: Platform.OS == 'android' ? 4 : 0,
       }, style]}
     >
-      <GlassBlur radius={999} amount={18} android tint={colors.tabBarBackground} />
+      <GlassBlur radius={999} amount={18} android tint={colors.tabBarBackground} material="chrome" />
       {/* 顶部镜面高光：让玻璃看起来有厚度 */}
       <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%">
         <Defs>

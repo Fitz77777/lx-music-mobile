@@ -17,9 +17,14 @@ export interface IOSColors {
    */
   canvas: string
   /**
-   * 页面底色。亮色纯白 / 暗色纯黑（不铺分组灰，分层靠 hairline 分隔线）。
+   * 分组背景：渐变模式下页面画布的底色（半透明，让舞台渐变透出来）。
    */
   groupedBackground: string
+  /**
+   * 纯色模式页面底色（参考系统分组背景的柔和中性色）：
+   * 浅色 #FAFAFA（卡片仍为白色），深色 #161618（卡片 #242426）。
+   */
+  solidBackground: string
   /** 卡片底色（原型 --card） */
   secondaryGroupedBackground: string
   tertiaryGroupedBackground: string
@@ -116,6 +121,7 @@ export const iosColorsLight: IOSColors = {
   tertiaryBackground: '#FFFFFF',
   canvas: 'rgba(242, 242, 247, 0.62)',
   groupedBackground: 'rgba(242, 242, 247, 0.62)',
+  solidBackground: '#FAFAFA',
   secondaryGroupedBackground: 'rgba(255, 255, 255, 0.58)',
   tertiaryGroupedBackground: '#F2F2F7',
   cardPressed: 'rgba(60, 60, 67, 0.06)',
@@ -182,6 +188,7 @@ export const iosColorsDark: IOSColors = {
   tertiaryBackground: '#2C2C2E',
   canvas: 'rgba(7, 7, 9, 0.58)',
   groupedBackground: 'rgba(7, 7, 9, 0.58)',
+  solidBackground: '#161618',
   secondaryGroupedBackground: 'rgba(44, 44, 52, 0.55)',
   tertiaryGroupedBackground: '#2C2C2E',
   cardPressed: 'rgba(255, 255, 255, 0.07)',

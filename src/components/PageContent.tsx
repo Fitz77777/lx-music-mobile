@@ -15,8 +15,8 @@ interface Props {
  * 整屏（含上下安全区）使用同一个背景色，避免播放页/详情页出现上下色带。
  */
 export default ({ children, safeArea = true }: Props) => {
-  const { colors, solidBackground, isDark } = useIOSTheme()
-  const background = solidBackground ? (isDark ? '#000000' : '#FFFFFF') : colors.canvas
+  const { colors, solidBackground } = useIOSTheme()
+  const background = solidBackground ? colors.solidBackground : colors.canvas
 
   return (
     <View style={{ flex: 1, backgroundColor: background }}>

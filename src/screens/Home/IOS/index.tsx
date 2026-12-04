@@ -19,14 +19,14 @@ import Header from './Header'
  */
 export default () => {
   const activeId = useNavActiveId()
-  const { colors } = useIOSTheme()
+  const { colors, solidBackground } = useIOSTheme()
   const statusBarHeight = useStatusbarHeight()
   const insets = useSafeAreaInsets()
   // 设置页是推入式全屏页 / 设置标签页，隐藏底部标签栏与迷你播放器
   const showBottomOverlay = activeId != 'nav_setting'
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.stageA }}>
+    <View style={{ flex: 1, backgroundColor: solidBackground ? colors.solidBackground : colors.stageA }}>
       <IOSBackdrop />
       <StatusBar />
       <SizeView />

@@ -27,9 +27,10 @@ import type { InitState } from '@/store/common/state'
 export default () => {
   const t = useI18n()
   const activeId = useNavActiveId()
-  const { colors } = useIOSTheme()
+  const { colors, solidBackground } = useIOSTheme()
   // 搜索页不属于侧边栏页面，打开时仍高亮「推荐」
   const sidebarActiveId = activeId == 'nav_search' ? 'nav_recommend' : activeId
+  const pageBackground = solidBackground ? colors.solidBackground : colors.canvas
   // Android 的 SafeAreaView 不生效，状态栏高度需要手动留出（iOS 由 SafeAreaView 处理）
   const statusBarHeight = useStatusbarHeight()
   const statusBarPadding = Platform.OS == 'android' ? statusBarHeight : 0
@@ -58,7 +59,7 @@ export default () => {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.canvas }}>
+    <View style={{ flex: 1, backgroundColor: pageBackground }}>
       <IOSBackdrop />
       <SizeView />
       <View style={{ flex: 1, flexDirection: 'row', paddingTop: statusBarPadding }}>
@@ -70,7 +71,7 @@ export default () => {
             onChange={handleChange}
           />
         </View>
-        <View style={{ flex: 1, backgroundColor: colors.canvas }}>
+        <View style={{ flex: 1, backgroundColor: pageBackground }}>
           <SafeAreaView>
             <Header />
           </SafeAreaView>
@@ -78,7 +79,7 @@ export default () => {
           <View style={{
             flex: 1,
             width: '100%',
-            backgroundColor: colors.canvas,
+            backgroundColor: pageBackground,
           }}>
             <BottomOverlayInsetProvider value={miniPlayerHeight}>
               <Main />

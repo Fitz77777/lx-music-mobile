@@ -19,7 +19,7 @@ export default memo(() => {
     return (
       <View
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? '#000000' : '#FFFFFF' }]}
+        style={[StyleSheet.absoluteFill, { backgroundColor: colors.solidBackground }]}
       />
     )
   }

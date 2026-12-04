@@ -88,9 +88,6 @@ export interface IOSColors {
   scrim: string
 
   // ===== iOS 26 Liquid Glass =====
-  /** 舞台底色（页面背后的环境渐变色，顶部 / 底部） */
-  stageA: string
-  stageB: string
   /** 液态玻璃表面：普通 / 加强 / 极薄 */
   glass: string
   glassStrong: string
@@ -121,8 +118,8 @@ export const iosColorsLight: IOSColors = {
   background: '#FFFFFF',
   secondaryBackground: '#F2F2F7',
   tertiaryBackground: '#FFFFFF',
-  canvas: 'rgba(242, 242, 247, 0.62)',
-  groupedBackground: 'rgba(242, 242, 247, 0.62)',
+  canvas: '#FAFAFA',
+  groupedBackground: '#FAFAFA',
   solidBackground: '#FAFAFA',
   solidCard: '#FFFFFF',
   secondaryGroupedBackground: 'rgba(255, 255, 255, 0.58)',
@@ -166,8 +163,6 @@ export const iosColorsLight: IOSColors = {
   imageOverlay: 'rgba(0, 0, 0, 0.28)',
   scrim: 'rgba(0, 0, 0, 0.45)',
 
-  stageA: '#E4E6EE',
-  stageB: '#F6EFEA',
   glass: 'rgba(255, 255, 255, 0.50)',
   glassStrong: 'rgba(255, 255, 255, 0.74)',
   glassThin: 'rgba(255, 255, 255, 0.30)',
@@ -189,8 +184,8 @@ export const iosColorsDark: IOSColors = {
   background: '#070709',
   secondaryBackground: '#1C1C20',
   tertiaryBackground: '#2C2C2E',
-  canvas: 'rgba(7, 7, 9, 0.58)',
-  groupedBackground: 'rgba(7, 7, 9, 0.58)',
+  canvas: '#161618',
+  groupedBackground: '#161618',
   solidBackground: '#161618',
   solidCard: '#242426',
   secondaryGroupedBackground: 'rgba(44, 44, 52, 0.55)',
@@ -234,8 +229,6 @@ export const iosColorsDark: IOSColors = {
   imageOverlay: 'rgba(0, 0, 0, 0.28)',
   scrim: 'rgba(0, 0, 0, 0.45)',
 
-  stageA: '#060609',
-  stageB: '#17171D',
   glass: 'rgba(44, 44, 52, 0.52)',
   glassStrong: 'rgba(64, 64, 74, 0.72)',
   glassThin: 'rgba(28, 28, 34, 0.40)',

@@ -51,8 +51,8 @@ const SettingContent = ({ id }: { id: SettingScreenIds }) => {
  * 这里自己接管右滑：横向位移明显时才拦截，竖向滚动不受影响。
  */
 export default ({ componentId, id }: Props) => {
-  const { colors, solidBackground } = useIOSTheme()
-  const pageBackground = solidBackground ? colors.solidBackground : colors.canvas
+  const { colors } = useIOSTheme()
+  const pageBackground = colors.solidBackground
   const insets = useSafeAreaInsets()
   const t = useI18n()
   const section = findIOSSettingSection(id)

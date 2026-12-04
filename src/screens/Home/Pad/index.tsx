@@ -27,10 +27,10 @@ import type { InitState } from '@/store/common/state'
 export default () => {
   const t = useI18n()
   const activeId = useNavActiveId()
-  const { colors, solidBackground } = useIOSTheme()
+  const { colors } = useIOSTheme()
   // 搜索页不属于侧边栏页面，打开时仍高亮「推荐」
   const sidebarActiveId = activeId == 'nav_search' ? 'nav_recommend' : activeId
-  const pageBackground = solidBackground ? colors.solidBackground : colors.canvas
+  const pageBackground = colors.solidBackground
   // Android 的 SafeAreaView 不生效，状态栏高度需要手动留出（iOS 由 SafeAreaView 处理）
   const statusBarHeight = useStatusbarHeight()
   const statusBarPadding = Platform.OS == 'android' ? statusBarHeight : 0

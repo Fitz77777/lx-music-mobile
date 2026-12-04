@@ -5,7 +5,6 @@ import SelectRow, { type SelectRowOption } from '../../components/SelectRow'
 import { useI18n } from '@/lang'
 import { useSettingValue } from '@/store/setting/hook'
 import { setThemeAccent, setThemeMode, type ThemeMode } from '@/core/theme'
-import { updateSetting } from '@/core/common'
 import { IOS_ACCENTS } from '@/theme/accents'
 
 /**
@@ -18,17 +17,11 @@ export default memo(() => {
   const t = useI18n()
   const mode = useSettingValue('theme.mode')
   const accent = useSettingValue('theme.accent')
-  const background = useSettingValue('theme.background')
 
   const modeOptions = useMemo<SelectRowOption[]>(() => [
     { value: 'system', label: t('appearance_system') },
     { value: 'light', label: t('appearance_light') },
     { value: 'dark', label: t('appearance_dark') },
-  ], [t])
-
-  const backgroundOptions = useMemo<SelectRowOption[]>(() => [
-    { value: 'gradient', label: t('appearance_background_gradient') },
-    { value: 'solid', label: t('appearance_background_solid') },
   ], [t])
 
   const accentOptions = useMemo<SelectRowOption[]>(() => IOS_ACCENTS.map(item => ({
@@ -50,12 +43,6 @@ export default memo(() => {
         value={accent}
         options={accentOptions}
         onSelect={setThemeAccent}
-      />
-      <SelectRow
-        label={t('appearance_background')}
-        value={background}
-        options={backgroundOptions}
-        onSelect={value => { updateSetting({ 'theme.background': value as 'gradient' | 'solid' }) }}
       />
     </Section>
   )

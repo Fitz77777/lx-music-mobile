@@ -30,7 +30,6 @@ const DEFAULT_SOURCE: LX.OnlineSource = 'wy'
 export default memo(() => {
   const t = useI18n()
   const theme = useTheme()
-  const { solidBackground } = useIOSTheme()
   const accounts = useAccounts()
   const [source, setSource] = useState<LX.OnlineSource>(DEFAULT_SOURCE)
   const account = accounts[source]
@@ -137,7 +136,7 @@ export default memo(() => {
           radius={999}
           intensity="regular"
           shadow="chip"
-          solid={solidBackground}
+          solid
           style={{ height: 48 }}
           contentStyle={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, gap: 9 }}
         >

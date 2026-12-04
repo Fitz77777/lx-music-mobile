@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect } from 'react'
 import { Pressable, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 
@@ -43,7 +43,8 @@ export default ({ componentId, listId, title }: ListDetailProps) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listId])
 
-  const cover = useMemo(() => ({ seed: title }), [title])
+  // 自建歌单没有独立封面时，用第一首歌的封面作为歌单封面/头部取色
+  const coverPic = list[0]?.meta.picUrl ?? undefined
 
   const handlePlayAll = () => {
     if (!list.length) return
@@ -53,17 +54,21 @@ export default ({ componentId, listId, title }: ListDetailProps) => {
   return (
     <PageContent safeArea={false}>
       <View style={{ flex: 1 }}>
-        <CoverGlow seed={title} height={insets.top + 300} />
+        <CoverGlow uri={coverPic} seed={title} height={insets.top + 300} />
         <View style={{ flex: 1 }}>
           <View style={{ paddingTop: insets.top + 6 }}>
             <View style={{ flexDirection: 'row', paddingHorizontal: 20, alignItems: 'center', gap: 16 }}>
-              <CoverArt seed={cover.seed} size={COVER_SIZE} radius={26}>
-                <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-                  <Svg width={38} height={38} viewBox="0 0 24 24" fill="none">
-                    <Path d="M9 18V5l12-2v13" stroke={accent} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
-                    <Path d="M9 18a3 3 0 1 1-3-3M21 16a3 3 0 1 1-3-3" stroke={accent} strokeWidth={1.8} strokeLinecap="round" />
-                  </Svg>
-                </View>
+              <CoverArt url={coverPic} seed={title} size={COVER_SIZE} radius={26}>
+                {coverPic
+                  ? null
+                  : (
+                      <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+                        <Svg width={38} height={38} viewBox="0 0 24 24" fill="none">
+                          <Path d="M9 18V5l12-2v13" stroke={accent} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+                          <Path d="M9 18a3 3 0 1 1-3-3M21 16a3 3 0 1 1-3-3" stroke={accent} strokeWidth={1.8} strokeLinecap="round" />
+                        </Svg>
+                      </View>
+                    )}
               </CoverArt>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <IOSText

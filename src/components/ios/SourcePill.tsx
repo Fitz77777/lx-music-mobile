@@ -26,7 +26,7 @@ export interface IOSSourcePillProps {
  * 左侧是音源品牌色圆点，右侧是向下箭头。
  */
 export default memo(({ source, label, anchorRef, onPress, onLongPress, disabled, open = false, style }: IOSSourcePillProps) => {
-  const { colors, solidBackground } = useIOSTheme()
+  const { colors } = useIOSTheme()
   const turn = useRef(new Animated.Value(open ? 1 : 0)).current
 
   useEffect(() => {
@@ -42,7 +42,7 @@ export default memo(({ source, label, anchorRef, onPress, onLongPress, disabled,
       radius={999}
       intensity="regular"
       shadow="chip"
-      solid={solidBackground}
+      solid
       style={[{ height: 34 }, style]}
     >
       <Pressable

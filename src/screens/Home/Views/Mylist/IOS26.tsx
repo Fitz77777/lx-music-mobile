@@ -51,9 +51,10 @@ const NoteIcon = ({ size, color }: { size: number, color: string }) => (
   </Svg>
 )
 
-const MineListRow = ({ list, count, onPress, onMore }: {
+const MineListRow = ({ list, count, pic, onPress, onMore }: {
   list: LX.List.MyListInfo
   count: number
+  pic?: string
   onPress: () => void
   onMore: (rowRef: React.RefObject<ViewType>) => void
 }) => {
@@ -78,10 +79,14 @@ const MineListRow = ({ list, count, onPress, onMore }: {
         transform: [{ scale: pressed ? 0.985 : 1 }],
       })}
     >
-      <CoverArt seed={list.name} size={44} radius={13}>
-        <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-          <NoteIcon size={20} color="rgba(70,70,80,0.55)" />
-        </View>
+      <CoverArt url={pic} seed={list.name} size={44} radius={13}>
+        {pic
+          ? null
+          : (
+              <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+                <NoteIcon size={20} color="rgba(70,70,80,0.55)" />
+              </View>
+            )}
       </CoverArt>
       <View style={{ flex: 1, minWidth: 0 }}>
         <IOSText size={16} weight="600" numberOfLines={1}>{list.name}</IOSText>
@@ -131,7 +136,7 @@ export default () => {
   const { colors, accent } = useIOSTheme()
   const lists = useMyList()
   const bottomInset = useIOSHomeBottomInset()
-  const [counts, setCounts] = useState<Record<string, number>>({})
+  const [listMeta, setListMeta] = useState<Record<string, { count: number, pic?: string }>>({})
 
   const listMenuRef = useRef<ListMenuType>(null)
   const listNameEditRef = useRef<ListNameEditType>(null)
@@ -143,11 +148,11 @@ export default () => {
   const reload = useCallback(() => {
     void Promise.all(lists.map(async list => {
       const musics = await getListMusics(list.id)
-      return [list.id, musics.length] as const
+      return [list.id, { count: musics.length, pic: musics[0]?.meta.picUrl ?? undefined }] as const
     })).then(entries => {
-      const next: Record<string, number> = {}
-      entries.forEach(([id, count]) => { next[id] = count })
-      setCounts(next)
+      const next: Record<string, { count: number, pic?: string }> = {}
+      entries.forEach(([id, info]) => { next[id] = info })
+      setListMeta(next)
     })
   }, [lists])
 
@@ -208,13 +213,13 @@ export default () => {
           <MineCard
             icon={<HeadphonesIcon size={28} color={accent} />}
             title={t('list_name_default')}
-            count={t('list_song_count', { count: counts[LIST_IDS.DEFAULT] ?? 0 })}
+            count={t('list_song_count', { count: listMeta[LIST_IDS.DEFAULT]?.count ?? 0 })}
             onPress={() => { openList(LIST_IDS.DEFAULT, t('list_name_default')) }}
           />
           <MineCard
             icon={<HeartIcon size={28} color={accent} />}
             title={t('list_name_love')}
-            count={t('list_song_count', { count: counts[LIST_IDS.LOVE] ?? 0 })}
+            count={t('list_song_count', { count: listMeta[LIST_IDS.LOVE]?.count ?? 0 })}
             onPress={() => { openList(LIST_IDS.LOVE, t('list_name_love')) }}
           />
         </View>
@@ -239,7 +244,8 @@ export default () => {
               <MineListRow
                 key={list.id}
                 list={list}
-                count={counts[list.id] ?? 0}
+                count={listMeta[list.id]?.count ?? 0}
+                pic={listMeta[list.id]?.pic}
                 onPress={() => { openList(list.id, list.name) }}
                 onMore={(rowRef) => { showMenu(list, index + 2, rowRef) }}
               />

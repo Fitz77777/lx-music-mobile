@@ -17,7 +17,7 @@ export interface ListSectionProps {
  * 自动给最后一个 ListRow 打上 isLast，避免末尾出现多余分隔线。
  */
 export default memo(({ title, footer, children, style }: ListSectionProps) => {
-  const { colors, spacing, solidBackground } = useIOSTheme()
+  const { colors, spacing } = useIOSTheme()
   const items = Children.toArray(children).filter(Boolean)
 
   return (
@@ -38,10 +38,10 @@ export default memo(({ title, footer, children, style }: ListSectionProps) => {
           )
         : null}
       <GlassSurface
-        radius={solidBackground ? 18 : 26}
+        radius={18}
         intensity="regular"
         shadow="chip"
-        solid={solidBackground}
+        solid
         style={{ marginHorizontal: 14 }}
       >
         {

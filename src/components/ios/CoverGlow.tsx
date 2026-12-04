@@ -21,11 +21,9 @@ export interface CoverGlowProps {
  * 这样状态栏区域也是封面取色，滚动时顶部始终保持氛围。
  */
 export default memo(({ uri, seed = 0, height }: CoverGlowProps) => {
-  const { colors, isDark, solidBackground } = useIOSTheme()
+  const { colors, isDark } = useIOSTheme()
   const id = useId().replace(/:/g, '')
   const [c1, c2] = coverPalette(seed)
-
-  if (solidBackground) return null
 
   return (
     <View pointerEvents="none" style={[styles.container, { height }]}>
@@ -37,7 +35,7 @@ export default memo(({ uri, seed = 0, height }: CoverGlowProps) => {
               blurRadius={70}
               style={StyleSheet.absoluteFill}
             >
-              <View style={{ flex: 1, backgroundColor: colors.stageA, opacity: isDark ? 0.28 : 0.18 }} />
+              <View style={{ flex: 1, backgroundColor: colors.solidBackground, opacity: isDark ? 0.28 : 0.18 }} />
             </ImageBackground>
           )
         : (
@@ -55,10 +53,10 @@ export default memo(({ uri, seed = 0, height }: CoverGlowProps) => {
       <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%">
         <Defs>
           <LinearGradient id={`${id}-fade`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={colors.canvas} stopOpacity={0.08} />
-            <Stop offset="0.45" stopColor={colors.canvas} stopOpacity={0.18} />
-            <Stop offset="0.78" stopColor={colors.canvas} stopOpacity={0.72} />
-            <Stop offset="1" stopColor={colors.canvas} stopOpacity={1} />
+            <Stop offset="0" stopColor={colors.solidBackground} stopOpacity={0.08} />
+            <Stop offset="0.45" stopColor={colors.solidBackground} stopOpacity={0.18} />
+            <Stop offset="0.78" stopColor={colors.solidBackground} stopOpacity={0.72} />
+            <Stop offset="1" stopColor={colors.solidBackground} stopOpacity={1} />
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id}-fade)`} />

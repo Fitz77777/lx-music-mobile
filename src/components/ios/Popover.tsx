@@ -66,7 +66,7 @@ export default memo(({
   variant = 'popover',
   preferUp = false,
 }: IOSPopoverProps) => {
-  const { colors, accent, radius, hairline, shadow, isDark, solidBackground } = useIOSTheme()
+  const { colors, accent, radius, hairline, shadow, isDark } = useIOSTheme()
   const { width: windowWidth, height: windowHeight } = useWindowDimensions()
   const isContext = variant == 'context'
   const [mounted, setMounted] = useState(visible)
@@ -185,7 +185,7 @@ export default memo(({
             borderRadius: isContext ? 22 : 26,
             backgroundColor: isContext
               ? (isDark ? '#1C1C1E' : '#FFFFFF')
-              : solidBackground ? (isDark ? '#2C2C2E' : '#FFFFFF') : colors.menuBackground,
+              : isDark ? '#2C2C2E' : '#FFFFFF',
             borderWidth: isContext ? 0 : hairline,
             borderColor: colors.rowSeparator,
             overflow: 'hidden',

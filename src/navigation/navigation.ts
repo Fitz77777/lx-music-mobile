@@ -20,9 +20,9 @@ import { getIOSColors } from '@/theme/ios/tokens'
 import { type ListInfoItem } from '@/store/songlist/state'
 import { pushPage } from './pageStack'
 
-/** 推入页原生底色：iOS 用舞台渐变起点，避免状态栏/回弹区露出白底或主题色 */
+/** 推入页原生底色：直接使用纯色页面背景，避免状态栏/回弹区露出白底或主题色 */
 const getPageBackground = () => {
-  if (Platform.OS == 'ios') return getIOSColors(Appearance.getColorScheme() == 'dark').stageA
+  if (Platform.OS == 'ios') return getIOSColors(Appearance.getColorScheme() == 'dark').solidBackground
   return themeState.theme['c-content-background']
 }
 

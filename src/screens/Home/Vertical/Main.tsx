@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Animated, Easing, StyleSheet, View } from 'react-native'
 import Search from '../Views/Search'
 import Recommend from '../Views/Recommend'
@@ -235,6 +235,31 @@ const createPageAnims = () => {
   return anims
 }
 
+/**
+ * 单个标签页层。children 是稳定的元素引用，切换标签时只有参与淡入/淡出的两层
+ * 会重新渲染，其余页面直接命中 memo，减少整棵页面树的协调开销。
+ */
+const PageLayer = memo(({ anim, isActive, children }: {
+  anim: Animated.Value
+  isActive: boolean
+  children: React.ReactNode
+}) => (
+  <Animated.View
+    collapsable={false}
+    pointerEvents={isActive ? 'auto' : 'none'}
+    style={{
+      ...StyleSheet.absoluteFillObject,
+      zIndex: isActive ? 2 : 1,
+      opacity: anim,
+      transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [0.985, 1] }) }],
+    }}
+  >
+    {children}
+  </Animated.View>
+))
+
+PageLayer.displayName = 'PageLayer'
+
 const Main = () => {
   const activeId = useNavActiveId()
   const pageAnims = useRef(createPageAnims()).current
@@ -289,37 +314,23 @@ const Main = () => {
     return false
   }, []))
 
+  // 页面元素只创建一次：切换标签时保持引用稳定，PageLayer 的 memo 才能生效
+  const pageElements = useMemo(() => ({
+    nav_recommend: <RecommendPage />,
+    nav_songlist: <SongListPage />,
+    nav_top: <LeaderboardPage />,
+    nav_love: <MylistPage />,
+    nav_setting: <SettingPage />,
+    nav_search: <SearchPage />,
+  }), [])
+
   return (
     <View style={styles.container}>
-      {PAGE_IDS.map(id => {
-        const anim = pageAnims[id]
-        const isActive = id == activeId
-        return (
-          <Animated.View
-            key={id}
-            collapsable={false}
-            pointerEvents={isActive ? 'auto' : 'none'}
-            style={{
-              ...StyleSheet.absoluteFillObject,
-              zIndex: isActive ? 2 : 1,
-              opacity: anim,
-              transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [0.985, 1] }) }],
-            }}
-          >
-            {id == 'nav_recommend'
-              ? <RecommendPage />
-              : id == 'nav_songlist'
-                ? <SongListPage />
-                : id == 'nav_top'
-                  ? <LeaderboardPage />
-                  : id == 'nav_love'
-                    ? <MylistPage />
-                    : id == 'nav_setting'
-                      ? <SettingPage />
-                      : <SearchPage />}
-          </Animated.View>
-        )
-      })}
+      {PAGE_IDS.map(id => (
+        <PageLayer key={id} anim={pageAnims[id]} isActive={id == activeId}>
+          {pageElements[id]}
+        </PageLayer>
+      ))}
     </View>
   )
 }

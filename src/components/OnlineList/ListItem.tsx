@@ -88,8 +88,6 @@ export default memo(({
   carded?: boolean
   /** 多选模式：序号换成圆形复选框 */
   multiSelect?: boolean
-  /** 打开歌曲菜单时原位高亮 */
-  isMenuTarget?: boolean
 }) => {
   const { colors, accent, spacing, hairline, radius, withAlpha } = useIOSTheme()
   const t = useI18n()
@@ -305,7 +303,6 @@ export default memo(({
     prevProps.isLast === nextProps.isLast &&
     prevProps.carded === nextProps.carded &&
     prevProps.multiSelect === nextProps.multiSelect &&
-    prevProps.isMenuTarget === nextProps.isMenuTarget &&
     nextProps.selectedList.includes(nextProps.item) == prevProps.selectedList.includes(prevProps.item)
   )
 })

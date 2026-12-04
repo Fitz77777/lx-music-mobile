@@ -13,8 +13,11 @@ import FloatingChrome from '@/components/player/FloatingChrome'
 import { useNavActiveId } from '@/store/common/hook'
 import { setNavActiveId } from '@/core/common'
 
-/** 底层主页面的景深进度：0 = 正常，1 = 被推入页覆盖 */
+/** 底层主页面的景深进度：0 = 正常，1 = 被推入页覆盖（native driver，负责缩放/位移/压暗） */
 export const overlayUnderlay = new Animated.Value(0)
+
+/** 与 overlayUnderlay 同步的 JS 值：只负责主页面 borderRadius（原生驱动不支持圆角） */
+export const overlayUnderlayRadius = new Animated.Value(0)
 
 /** 推入页进度：0 = 完全在右/下方，1 = 完全展开。供页内 mini player 等做联动 */
 export const OverlayProgressContext = createContext<Animated.Value | null>(null)
@@ -82,6 +85,12 @@ export function withOverlayTransition<P extends { componentId: string }>(
           toValue: 0,
           duration: CLOSE_DURATION,
           easing: Easing.in(Easing.cubic),
+          useNativeDriver: true,
+        }).start()
+        Animated.timing(overlayUnderlayRadius, {
+          toValue: 0,
+          duration: CLOSE_DURATION,
+          easing: Easing.in(Easing.cubic),
           useNativeDriver: false,
         }).start()
       }
@@ -105,6 +114,12 @@ export function withOverlayTransition<P extends { componentId: string }>(
         toValue: 1,
         duration: OPEN_DURATION,
         easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start()
+      Animated.timing(overlayUnderlayRadius, {
+        toValue: 1,
+        duration: OPEN_DURATION,
+        easing: Easing.out(Easing.cubic),
         useNativeDriver: false,
       }).start()
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -114,7 +129,10 @@ export function withOverlayTransition<P extends { componentId: string }>(
       return () => {
         sub.remove()
         closers.delete(componentId)
-        if (!closingRef.current && closers.size == 0) overlayUnderlay.setValue(0)
+        if (!closingRef.current && closers.size == 0) {
+          overlayUnderlay.setValue(0)
+          overlayUnderlayRadius.setValue(0)
+        }
       }
     }, [close, componentId, progress, radius])
 
@@ -137,6 +155,7 @@ export function withOverlayTransition<P extends { componentId: string }>(
         const next = Math.max(0, Math.min(1, 1 - delta / size))
         progress.setValue(next)
         overlayUnderlay.setValue(next)
+        overlayUnderlayRadius.setValue(next)
         radius.setValue(PAGE_RADIUS * (1 - next))
       },
       onPanResponderRelease: (_evt, gesture) => {
@@ -160,6 +179,13 @@ export function withOverlayTransition<P extends { componentId: string }>(
           useNativeDriver: false,
         }).start()
         Animated.spring(overlayUnderlay, {
+          toValue: 1,
+          useNativeDriver: true,
+          damping: 20,
+          stiffness: 240,
+          mass: 0.9,
+        }).start()
+        Animated.spring(overlayUnderlayRadius, {
           toValue: 1,
           useNativeDriver: false,
           damping: 20,

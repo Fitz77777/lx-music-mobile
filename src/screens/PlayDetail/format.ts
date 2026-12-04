@@ -1,3 +1,5 @@
+import { getPlayQuality } from '@/core/music/utils'
+
 /** 把实际播放的音质映射成展示用的格式标签，例如 FLAC / 320K / 24bit。 */
 export const getQualityFormat = (quality?: LX.Quality | null): string => {
   switch (quality) {
@@ -12,18 +14,31 @@ export const getQualityFormat = (quality?: LX.Quality | null): string => {
   }
 }
 
+const getAvailableFormat = (quality: LX.Music._MusicQualityType): string => {
+  if (quality.flac24bit) return '24bit'
+  if (quality.flac ?? quality.ape) return 'FLAC'
+  if (quality['320k']) return '320K'
+  return 'STD'
+}
+
 /**
- * 从歌曲信息的可用音质里取一个展示标签（最高可用音质）。
+ * 从歌曲信息的可用音质里取一个展示标签。
+ * 传入当前设置时，显示设置会去请求的档位（不支持时自动降级），
+ * 避免链接还没解析出来就把最高可用音质显示成 FLAC；不传则退回最高可用音质。
  * 只是播放页在链接还没解析出来时的兜底，实际播放音质请用 getQualityFormat。
  */
-export const getMusicFormat = (musicInfo: LX.Player.PlayMusic | null | undefined): string => {
+export const getMusicFormat = (
+  musicInfo: LX.Player.PlayMusic | null | undefined,
+  preferredQuality?: LX.Quality,
+): string => {
   if (!musicInfo) return ''
   const info = 'progress' in musicInfo ? musicInfo.metadata.musicInfo : musicInfo
   if (info.source == 'local') return ''
   const quality = info.meta && 'qualitys' in info.meta ? info.meta._qualitys : undefined
   if (!quality) return ''
-  if (quality.flac24bit) return '24bit'
-  if (quality.flac ?? quality.ape) return 'FLAC'
-  if (quality['320k']) return '320K'
-  return 'STD'
+  if (preferredQuality) {
+    const format = getQualityFormat(getPlayQuality(preferredQuality, info as LX.Music.MusicInfoOnline))
+    if (format) return format
+  }
+  return getAvailableFormat(quality)
 }

@@ -3,6 +3,7 @@ import { View } from 'react-native'
 
 import IOSText from '@/components/ios/Text'
 import { usePlayerMusicInfo, usePlayMusicInfo, usePlayQuality } from '@/store/player/hook'
+import { useSettingValue } from '@/store/setting/hook'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { getSourceColor } from '@/components/ios/sourceColor'
 import { LIST_IDS } from '@/config/constant'
@@ -55,7 +56,8 @@ export default memo(() => {
   const source = (playMusicInfo.musicInfo as LX.Music.MusicInfo | null | undefined)?.source ?? ''
   const color = getSourceColor(source)
   const playQuality = usePlayQuality()
-  const format = getQualityFormat(playQuality) || getMusicFormat(playMusicInfo.musicInfo)
+  const qualitySetting = useSettingValue('player.playQuality')
+  const format = getQualityFormat(playQuality) || getMusicFormat(playMusicInfo.musicInfo, qualitySetting)
   const isLove = useIsLove(musicInfo.id)
 
   const handleToggleLove = () => {

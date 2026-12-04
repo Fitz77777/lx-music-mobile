@@ -104,6 +104,9 @@ const LrcLine = memo(({ line, lineNum, activeLine, activeWordIndex, activeWordPr
       useNativeDriver: true,
     }).start()
   }, [isActive, isNear, scale])
+  // 按对齐方式确定缩放原点：左对齐从左侧缩放（原型 .ll 的 transform-origin: left center），
+  // 否则相邻句缩小时会整体向中间收，看起来像凭空多了缩进
+  const transformOrigin = textAlign == 'left' ? 'left center' : textAlign == 'right' ? 'right center' : 'center'
 
   const handleLayout = ({ nativeEvent }: LayoutChangeEvent) => {
     onLayout(lineNum, nativeEvent.layout.height, nativeEvent.layout.width)
@@ -113,7 +116,7 @@ const LrcLine = memo(({ line, lineNum, activeLine, activeWordIndex, activeWordPr
   // textBreakStrategy="simple" 用于解决某些设备上字体被截断的问题
   // https://stackoverflow.com/a/72822360
   return (
-    <Animated.View style={[styles.line, { transform: [{ scale }] }]} onLayout={handleLayout}>
+    <Animated.View style={[styles.line, { transform: [{ scale }], transformOrigin }]} onLayout={handleLayout}>
       {
         lineNum == activeLine && line.words?.length
           ? (

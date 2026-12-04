@@ -33,11 +33,15 @@ export const closeOverlay = (componentId: string) => {
 type TransitionMode = 'horizontal' | 'vertical'
 type ChromeMode = 'both' | 'mini' | 'none'
 
-const OPEN_DURATION = 340
-const CLOSE_DURATION = 280
+const OPEN_DURATION = 420
+const CLOSE_DURATION = 420
+/** 底部 chrome（迷你播放器/标签栏）比页面稍慢，和原型 0.5s 的过渡一致 */
+const CHROME_DURATION = 500
 /** 原型 .page 的圆角（62）：推入页在滑动/下拉时是一张圆角卡片 */
 const PAGE_RADIUS = 62
 const DISMISS_DISTANCE = 95
+/** 原型 --ease: cubic-bezier(.32,.72,0,1) */
+const overlayEase = Easing.bezier(0.32, 0.72, 0, 1)
 
 /**
  * 把 RNN push 页改成 overlay 页，由 JS 控制整段转场：
@@ -59,6 +63,8 @@ export function withOverlayTransition<P extends { componentId: string }>(
     // 圆角不能走 native driver，单独用一个 JS 值跟随 progress：
     // 完全展开时 0（贴合屏幕），开始下拉/滑动时逐渐变成 62 的卡片
     const radius = useRef(new Animated.Value(PAGE_RADIUS)).current
+    // 迷你播放器/标签栏单独用一条 500ms 的曲线，避免和页面 420ms 完全同步而显得生硬
+    const chromeProgress = useRef(new Animated.Value(0)).current
     const closingRef = useRef(false)
     const isVertical = mode == 'vertical'
 
@@ -69,58 +75,72 @@ export function withOverlayTransition<P extends { componentId: string }>(
       Animated.timing(progress, {
         toValue: 0,
         duration: CLOSE_DURATION,
-        easing: Easing.in(Easing.cubic),
+        easing: overlayEase,
+        useNativeDriver: true,
+      }).start()
+      Animated.timing(radius, {
+        toValue: PAGE_RADIUS,
+        duration: CLOSE_DURATION,
+        easing: overlayEase,
+        useNativeDriver: false,
+      }).start()
+      // chrome 比页面慢一点；等它滑回原位再 dismiss，避免底部栏交接时跳一下
+      const dismissDuration = chrome == 'none' ? CLOSE_DURATION : CHROME_DURATION
+      Animated.timing(chromeProgress, {
+        toValue: 0,
+        duration: dismissDuration,
+        easing: overlayEase,
         useNativeDriver: true,
       }).start(() => {
         void Navigation.dismissOverlay(componentId)
       })
-      Animated.timing(radius, {
-        toValue: PAGE_RADIUS,
-        duration: CLOSE_DURATION,
-        easing: Easing.in(Easing.cubic),
-        useNativeDriver: false,
-      }).start()
       if (closers.size == 0) {
         Animated.timing(overlayUnderlay, {
           toValue: 0,
           duration: CLOSE_DURATION,
-          easing: Easing.in(Easing.cubic),
+          easing: overlayEase,
           useNativeDriver: true,
         }).start()
         Animated.timing(overlayUnderlayRadius, {
           toValue: 0,
           duration: CLOSE_DURATION,
-          easing: Easing.in(Easing.cubic),
+          easing: overlayEase,
           useNativeDriver: false,
         }).start()
       }
-    }, [componentId, progress, radius])
+    }, [chromeProgress, componentId, progress, radius])
 
     useEffect(() => {
       closers.set(componentId, close)
       Animated.timing(progress, {
         toValue: 1,
         duration: OPEN_DURATION,
-        easing: Easing.out(Easing.cubic),
+        easing: overlayEase,
         useNativeDriver: true,
       }).start()
       Animated.timing(radius, {
         toValue: 0,
         duration: OPEN_DURATION,
-        easing: Easing.out(Easing.cubic),
+        easing: overlayEase,
         useNativeDriver: false,
       }).start()
       Animated.timing(overlayUnderlay, {
         toValue: 1,
         duration: OPEN_DURATION,
-        easing: Easing.out(Easing.cubic),
+        easing: overlayEase,
         useNativeDriver: true,
       }).start()
       Animated.timing(overlayUnderlayRadius, {
         toValue: 1,
         duration: OPEN_DURATION,
-        easing: Easing.out(Easing.cubic),
+        easing: overlayEase,
         useNativeDriver: false,
+      }).start()
+      Animated.timing(chromeProgress, {
+        toValue: 1,
+        duration: CHROME_DURATION,
+        easing: overlayEase,
+        useNativeDriver: true,
       }).start()
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
         close()
@@ -134,7 +154,7 @@ export function withOverlayTransition<P extends { componentId: string }>(
           overlayUnderlayRadius.setValue(0)
         }
       }
-    }, [close, componentId, progress, radius])
+    }, [chromeProgress, close, componentId, progress, radius])
 
     const pan = useMemo(() => PanResponder.create({
       // 横向推入页在 capture 阶段接管右滑，避免被列表的水平手势吃掉；
@@ -156,6 +176,7 @@ export function withOverlayTransition<P extends { componentId: string }>(
         progress.setValue(next)
         overlayUnderlay.setValue(next)
         overlayUnderlayRadius.setValue(next)
+        chromeProgress.setValue(next)
         radius.setValue(PAGE_RADIUS * (1 - next))
       },
       onPanResponderRelease: (_evt, gesture) => {
@@ -192,8 +213,15 @@ export function withOverlayTransition<P extends { componentId: string }>(
           stiffness: 240,
           mass: 0.9,
         }).start()
+        Animated.spring(chromeProgress, {
+          toValue: 1,
+          useNativeDriver: true,
+          damping: 20,
+          stiffness: 240,
+          mass: 0.9,
+        }).start()
       },
-    }), [close, height, isVertical, progress, radius, width])
+    }), [chromeProgress, close, height, isVertical, progress, radius, width])
 
     const transform = isVertical
       ? [
@@ -215,7 +243,7 @@ export function withOverlayTransition<P extends { componentId: string }>(
         {chrome != 'none'
           ? (
               <FloatingChrome
-                progress={progress}
+                progress={chromeProgress}
                 activeId={activeId}
                 onChange={id => { setNavActiveId(id as Parameters<typeof setNavActiveId>[0]) }}
                 showMini

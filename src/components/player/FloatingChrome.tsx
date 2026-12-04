@@ -93,9 +93,8 @@ export default ({
                 bottom: MINI_BOTTOM,
                 zIndex: 2,
                 transform: [
-                  // 首页时在 Tabbar 上方；推入页下沉到安全区上方
+                  // 首页时在 Tabbar 上方；推入页下沉到安全区上方（原型只有位移，不缩放）
                   { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, MINI_BOTTOM - CHROME_BOTTOM] }) },
-                  { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.98] }) },
                 ],
               }}>
                 <PlayerBar isHome={miniIsHome} flush />
@@ -112,10 +111,9 @@ export default ({
                   right: 0,
                   bottom: CHROME_BOTTOM,
                   zIndex: 1,
-                  opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+                  // 原型：标签栏只向下滑出，不做缩放/淡出
                   transform: [
                     { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, 120] }) },
-                    { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.94] }) },
                   ],
                 }}
               >

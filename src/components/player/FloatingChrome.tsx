@@ -14,6 +14,8 @@ const MINI_HEIGHT = 54
 const CHROME_GAP = 8
 const CHROME_BOTTOM = 21
 const MINI_BOTTOM = CHROME_BOTTOM + TABBAR_HEIGHT + CHROME_GAP
+/** 底部 Chrome 的实际高度（不含屏幕安全区），首页内容需要留出这么多 */
+export const FLOATING_CHROME_HEIGHT = MINI_BOTTOM + MINI_HEIGHT
 
 export interface FloatingChromeProps {
   /** 0 = 首页状态，1 = 推入页完全展开 */
@@ -46,7 +48,7 @@ export default ({
   const t = useI18n()
   // 多选模式：整块底部 Chrome 让位给批量操作条
   const hidden = useSyncExternalStore(subscribeFloatingChromeHidden, getFloatingChromeHidden)
-  const chromeAnim = useRef(new Animated.Value(1)).current
+  const chromeAnim = useRef(new Animated.Value(hidden ? 0 : 1)).current
 
   useEffect(() => {
     Animated.timing(chromeAnim, {
@@ -67,13 +69,11 @@ export default ({
 
   if (!showMini && !showTabbar) return null
 
-  const chromeHeight = MINI_BOTTOM + MINI_HEIGHT
-
   return (
     <View
       pointerEvents={hidden ? 'none' : 'box-none'}
       onLayout={onLayout}
-      style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: chromeHeight }}
+      style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: FLOATING_CHROME_HEIGHT }}
     >
       <Animated.View
         style={{
@@ -93,9 +93,8 @@ export default ({
                 bottom: MINI_BOTTOM,
                 zIndex: 2,
                 transform: [
-                  // 首页时在 Tabbar 上方；推入页下沉到安全区上方
+                  // 首页时在 Tabbar 上方；推入页下沉到安全区上方（原型只有位移，不缩放）
                   { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, MINI_BOTTOM - CHROME_BOTTOM] }) },
-                  { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.98] }) },
                 ],
               }}>
                 <PlayerBar isHome={miniIsHome} flush />
@@ -112,10 +111,9 @@ export default ({
                   right: 0,
                   bottom: CHROME_BOTTOM,
                   zIndex: 1,
-                  opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+                  // 原型：标签栏只向下滑出，不做缩放/淡出
                   transform: [
                     { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, 120] }) },
-                    { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.94] }) },
                   ],
                 }}
               >

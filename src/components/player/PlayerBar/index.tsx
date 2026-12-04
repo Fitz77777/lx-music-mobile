@@ -1,4 +1,4 @@
-import { memo, useContext } from 'react'
+import { memo } from 'react'
 import { Animated, Pressable, View } from 'react-native'
 import { navigations } from '@/navigation'
 import { usePlayerMusicInfo, useIsPlay } from '@/store/player/hook'
@@ -15,7 +15,6 @@ import CoverArt from '@/components/ios/CoverArt'
 import { formatMusicName } from '@/utils/tools'
 import { useSettingValue } from '@/store/setting/hook'
 import { useKeyboard } from '@/utils/hooks'
-import { OverlayProgressContext } from '@/navigation/overlayTransition'
 
 const PIC_SIZE = 34
 const CARD_HEIGHT = 54
@@ -32,7 +31,6 @@ export default memo(({ isHome = false, flush = false }: { isHome?: boolean, /** 
   const autoHidePlayBar = useSettingValue('common.autoHidePlayBar')
   const downloadFileName = useSettingValue('download.fileName')
   const { keyboardShown } = useKeyboard()
-  const overlayProgress = useContext(OverlayProgressContext)
 
   const title = musicInfo.id
     ? musicInfo.singer
@@ -59,21 +57,12 @@ export default memo(({ isHome = false, flush = false }: { isHome?: boolean, /** 
   return (
     <Animated.View
       pointerEvents="box-none"
-      style={[
-        { paddingHorizontal: 21, paddingBottom: flush ? 0 : 10 },
-        overlayProgress
-          ? {
-              opacity: overlayProgress.interpolate({ inputRange: [0.8, 1], outputRange: [0, 1], extrapolate: 'clamp' }),
-              transform: [{ translateY: overlayProgress.interpolate({ inputRange: [0.8, 1], outputRange: [12, 0], extrapolate: 'clamp' }) }],
-            }
-          : null,
-      ]}
+      style={{ paddingHorizontal: 21, paddingBottom: flush ? 0 : 10 }}
     >
       <GlassSurface
         radius={999}
         intensity="regular"
         fill={colors.miniBackground}
-        androidBlur
         shadow="float"
         style={{ height: CARD_HEIGHT, elevation: 6 }}
         contentStyle={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 10, paddingRight: 6 }}

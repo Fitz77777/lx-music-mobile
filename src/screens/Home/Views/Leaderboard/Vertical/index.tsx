@@ -98,8 +98,8 @@ const BoardsSheet = forwardRef<BoardsSheetType, BoardsSheetProps>(({ onSelect, o
 
   const handleLongPress = (item: BoardItem, index: number, rowRef: RefObject<ViewType>) => {
     setLongPressIndex(index)
-    rowRef.current?.measure((fx, fy, w, h, px, py) => {
-      const position: Position = { x: Math.ceil(px), y: Math.ceil(py), w: Math.ceil(w), h: Math.ceil(h) }
+    rowRef.current?.measureInWindow((x, y, w, h) => {
+      const position: Position = { x: Math.ceil(x), y: Math.ceil(y), w: Math.ceil(w), h: Math.ceil(h) }
       listMenuRef.current?.show({ listId: item.id, name: item.name, index }, position)
     })
   }
@@ -241,6 +241,8 @@ export default () => {
   const { accent } = useIOSTheme()
   const musicListRef = useRef<MusicListType>(null)
   const boardsSheetRef = useRef<BoardsSheetType>(null)
+  const boardMenuRef = useRef<ListMenuType>(null)
+  const boardCardRefs = useRef<Record<string, ViewType | null>>({})
   const sourceAnchorRef = useRef<ViewType>(null)
   const boundInfo = useRef<{ source: LX.OnlineSource, id: string | null }>({ source: 'kw', id: null })
   const [source, setSource] = useState<LX.OnlineSource>('kw')
@@ -293,11 +295,19 @@ export default () => {
 
   const onPlay = (id: string) => {
     boundInfo.current.id = id
-    void handlePlay(id, boardState.listDetailInfo.list)
+    // 当前榜单直接用已加载的歌曲；其它榜单让 handlePlay 重新拉取，避免播错榜单
+    void handlePlay(id, id == activeBoardId ? boardState.listDetailInfo.list : undefined)
   }
   const onCollect = (id: string, name: string) => {
     boundInfo.current.id = id
     void handleCollect(id, name, boundInfo.current.source)
+  }
+
+  const handleBoardLongPress = (board: BoardItem, index: number) => {
+    boardCardRefs.current[board.id]?.measureInWindow((x, y, w, h) => {
+      const position: Position = { x: Math.ceil(x), y: Math.ceil(y), w: Math.ceil(w), h: Math.ceil(h) }
+      boardMenuRef.current?.show({ listId: board.id, name: board.name, index }, position)
+    })
   }
 
   useEffect(() => {
@@ -359,7 +369,10 @@ export default () => {
             return (
               <Pressable
                 key={board.id}
+                ref={el => { boardCardRefs.current[board.id] = el }}
                 onPress={() => { selectBoard(board.id) }}
+                onLongPress={() => { handleBoardLongPress(board, index) }}
+                delayLongPress={420}
                 style={({ pressed }) => ({
                   width: '47.5%',
                   marginBottom: 14,
@@ -420,6 +433,12 @@ export default () => {
         onSelect={selectBoard}
         onPlay={onPlay}
         onCollect={onCollect}
+      />
+      <ListMenu
+        ref={boardMenuRef}
+        onHideMenu={() => {}}
+        onPlay={({ listId }) => { onPlay(listId) }}
+        onCollect={({ listId, name }) => { onCollect(listId, name) }}
       />
     </View>
   )

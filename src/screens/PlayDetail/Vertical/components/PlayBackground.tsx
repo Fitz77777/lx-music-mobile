@@ -39,7 +39,7 @@ export default memo(() => {
   return (
     // 模糊封面会向四周溢出 70/110pt，必须裁掉，否则播放页上滑/下拉时
     // 页面边界外会露出一条未压白的彩色色带（看起来像多了一层页面）
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, overflow: 'hidden' }]}>
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.solidBackground, overflow: 'hidden' }]}>
       {musicInfo.pic
         ? (
             <Animated.View style={{
@@ -63,13 +63,8 @@ export default memo(() => {
       {/* 压成柔和 pastel，保证浅色/深色文字都能读 */}
       <View style={{
         ...StyleSheet.absoluteFillObject,
-        backgroundColor: isDark ? colors.background : '#FFFFFF',
+        backgroundColor: colors.solidBackground,
         opacity: isDark ? 0.58 : 0.55,
-      }} />
-      <View style={{
-        ...StyleSheet.absoluteFillObject,
-        backgroundColor: colors.glassThin,
-        opacity: 0.35,
       }} />
     </View>
   )

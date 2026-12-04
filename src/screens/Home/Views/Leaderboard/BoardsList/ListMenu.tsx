@@ -1,6 +1,13 @@
 import { useMemo, useRef, useImperativeHandle, forwardRef, useState } from 'react'
 import { useI18n } from '@/lang'
-import Menu, { type MenuType, type Position } from '@/components/common/Menu'
+import IOSPopover, { type IOSPopoverItem } from '@/components/ios/Popover'
+
+interface Position {
+  x: number
+  y: number
+  w: number
+  h: number
+}
 
 export interface SelectInfo {
   listId: string
@@ -25,19 +32,14 @@ export type {
 export default forwardRef<ListMenuType, ListMenuProps>((props, ref) => {
   const t = useI18n()
   const [visible, setVisible] = useState(false)
-  const menuRef = useRef<MenuType>(null)
+  const [position, setPosition] = useState<Position | null>(null)
   const selectInfoRef = useRef<SelectInfo>(initSelectInfo as SelectInfo)
 
   useImperativeHandle(ref, () => ({
     show(selectInfo, position) {
       selectInfoRef.current = selectInfo
-      if (visible) menuRef.current?.show(position)
-      else {
-        setVisible(true)
-        requestAnimationFrame(() => {
-          menuRef.current?.show(position)
-        })
-      }
+      setPosition(position)
+      setVisible(true)
     },
   }))
 
@@ -62,10 +64,36 @@ export default forwardRef<ListMenuType, ListMenuProps>((props, ref) => {
     }
   }
 
+  const anchorRect = useMemo(() => position
+    ? { x: position.x, y: position.y, width: position.w, height: position.h }
+    : null, [position])
+
+  const items: IOSPopoverItem[] = menus.map(menu => ({
+    key: menu.action,
+    label: menu.label,
+    icon: menu.action == 'play' ? 'play' : 'love',
+  }))
+
   return (
-    visible
-      ? <Menu ref={menuRef} menus={menus} onPress={handleMenuPress} onHide={props.onHideMenu} />
-      : null
+    <IOSPopover
+      visible={visible}
+      anchorRect={anchorRect}
+      items={items}
+      variant="context"
+      minWidth={230}
+      preferUp
+      onSelect={key => {
+        const menu = menus.find(item => item.action == key)
+        if (!menu) return
+        setVisible(false)
+        props.onHideMenu()
+        setTimeout(() => { handleMenuPress(menu) }, 160)
+      }}
+      onClose={() => {
+        setVisible(false)
+        props.onHideMenu()
+      }}
+    />
   )
 })
 

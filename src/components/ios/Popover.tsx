@@ -18,13 +18,17 @@ export interface IOSPopoverItem {
   dividerBefore?: boolean
   /** 右侧线性图标（原型 .ctx-item），context 变体使用 */
   icon?: string
+  /** 禁用项：置灰且不可点击 */
+  disabled?: boolean
 }
 
 export interface IOSPopoverProps {
   visible: boolean
   onClose: () => void
   /** 触发元素，用于定位（右对齐到它的右下角） */
-  anchorRef: RefObject<ViewType>
+  anchorRef?: RefObject<ViewType>
+  /** 已知锚点矩形时可直接传入（例如歌曲行的三点按钮测量结果），优先于 anchorRef */
+  anchorRect?: { x: number, y: number, width: number, height: number } | null
   items?: IOSPopoverItem[]
   onSelect?: (key: string) => void
   /** 自定义内容，传入时忽略 items */
@@ -54,6 +58,7 @@ export default memo(({
   visible,
   onClose,
   anchorRef,
+  anchorRect,
   items,
   onSelect,
   children,
@@ -61,7 +66,7 @@ export default memo(({
   variant = 'popover',
   preferUp = false,
 }: IOSPopoverProps) => {
-  const { colors, accent, radius, hairline, shadow } = useIOSTheme()
+  const { colors, accent, radius, hairline, shadow, isDark } = useIOSTheme()
   const { width: windowWidth, height: windowHeight } = useWindowDimensions()
   const isContext = variant == 'context'
   const [mounted, setMounted] = useState(visible)
@@ -89,22 +94,26 @@ export default memo(({
     }
   }, [anim, visible])
 
-  // 打开时测量锚点位置
+  // 打开时测量锚点位置（或直接使用调用方传入的矩形）
   useEffect(() => {
     if (!visible) return
     anim.setValue(0)
     setMounted(true)
-    setAnchor(null)
     setSize(null)
     setPosition(null)
+    if (anchorRect) {
+      setAnchor(anchorRect)
+      return
+    }
+    setAnchor(null)
     const id = requestAnimationFrame(() => {
-      anchorRef.current?.measureInWindow((x, y, w, h) => {
+      anchorRef?.current?.measureInWindow((x, y, w, h) => {
         if (!w && !h) return
         setAnchor({ x, y, width: w, height: h })
       })
     })
     return () => { cancelAnimationFrame(id) }
-  }, [anim, anchorRef, visible])
+  }, [anchorRect, anim, anchorRef, visible])
 
   // 尺寸和锚点都就绪后再定位，避免从错误位置滑入
   useEffect(() => {
@@ -120,10 +129,12 @@ export default memo(({
     // 垂直：默认贴在下方，放不下就向上翻；preferUp 时空间足够就优先向上
     const belowTop = anchor.y + anchor.height + ANCHOR_GAP
     const aboveTop = anchor.y - size.height - ANCHOR_GAP
-    let top = belowTop
-    if (preferUp ? aboveTop >= MARGIN : belowTop + size.height > windowHeight - ARROW_SAFE_BOTTOM) {
-      top = Math.max(MARGIN, aboveTop)
-    }
+    let top = preferUp
+      ? (aboveTop >= MARGIN ? aboveTop : belowTop)
+      : (belowTop + size.height > windowHeight - ARROW_SAFE_BOTTOM ? aboveTop : belowTop)
+    // 夹到安全范围内：菜单比上下可用空间都高时（歌单歌曲菜单项较多）也能完整显示
+    const maxTop = Math.max(MARGIN, windowHeight - ARROW_SAFE_BOTTOM - size.height)
+    top = Math.max(MARGIN, Math.min(top, maxTop))
 
     setPosition({ left, top })
     // 弹簧缩放弹出；缩放围绕右上角，用 translate 补偿中心缩放造成的偏移
@@ -172,11 +183,15 @@ export default memo(({
             maxHeight: windowHeight - MARGIN * 2 - ARROW_SAFE_BOTTOM,
             padding: isContext ? 0 : 7,
             borderRadius: isContext ? 22 : 26,
-            backgroundColor: colors.menuBackground,
+            backgroundColor: isContext
+              ? (isDark ? '#1C1C1E' : '#FFFFFF')
+              : isDark ? '#2C2C2E' : '#FFFFFF',
             borderWidth: isContext ? 0 : hairline,
             borderColor: colors.rowSeparator,
+            overflow: 'hidden',
+            elevation: isContext ? 10 : 12,
             ...shadow.raised,
-            opacity: anim,
+            opacity: isContext ? 1 : anim,
             transform: [{ translateX: originX }, { translateY: originY }, { scale }],
           }}
         >
@@ -200,6 +215,7 @@ export default memo(({
                   : null}
                 <Pressable
                   onPress={() => { onSelect?.(item.key) }}
+                  disabled={item.disabled}
                   accessibilityRole="button"
                   style={({ pressed }) => ({
                     minHeight: isContext ? 46 : ROW_HEIGHT,
@@ -211,7 +227,8 @@ export default memo(({
                     borderRadius: isContext ? 0 : radius.control,
                     borderTopWidth: isContext && index > 0 ? hairline : 0,
                     borderTopColor: colors.separator,
-                    backgroundColor: pressed ? colors.tertiaryFill : 'transparent',
+                    backgroundColor: pressed && !item.disabled ? colors.tertiaryFill : 'transparent',
+                    opacity: item.disabled ? 0.38 : 1,
                   })}
                 >
                   {item.color
@@ -221,7 +238,7 @@ export default memo(({
                     <IOSText
                       variant="subheadline"
                       weight={item.selected ? '600' : '400'}
-                      color={item.selected ? accent : colors.label}
+                      color={item.disabled ? colors.tertiaryLabel : item.selected ? accent : colors.label}
                       numberOfLines={1}
                     >{item.label}</IOSText>
                     {item.description
@@ -240,7 +257,7 @@ export default memo(({
                         <IOSIcon
                           name={item.icon}
                           size={18}
-                          color={item.selected ? accent : colors.secondaryLabel}
+                          color={item.disabled ? colors.quaternaryLabel : item.selected ? accent : colors.secondaryLabel}
                         />
                       )
                     : item.selected && !isContext

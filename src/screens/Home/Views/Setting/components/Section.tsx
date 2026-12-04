@@ -21,9 +21,10 @@ export default memo(({ children }: Props) => {
 
   return (
     <GlassSurface
-      radius={26}
+      radius={18}
       intensity="regular"
       shadow="chip"
+      solid
       style={{ marginBottom: spacing.xl, marginHorizontal: 14 }}
     >
       {

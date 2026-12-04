@@ -88,8 +88,6 @@ export default memo(({
   carded?: boolean
   /** 多选模式：序号换成圆形复选框 */
   multiSelect?: boolean
-  /** 打开歌曲菜单时原位高亮 */
-  isMenuTarget?: boolean
 }) => {
   const { colors, accent, spacing, hairline, radius, withAlpha } = useIOSTheme()
   const t = useI18n()
@@ -100,9 +98,9 @@ export default memo(({
 
   const moreButtonRef = useRef<TouchableOpacity>(null)
   const handleShowMenu = () => {
-    if (moreButtonRef.current?.measure) {
-      moreButtonRef.current.measure((fx, fy, width, height, px, py) => {
-        onShowMenu(item, index, { x: Math.ceil(px), y: Math.ceil(py), w: Math.ceil(width), h: Math.ceil(height) })
+    if (moreButtonRef.current?.measureInWindow) {
+      moreButtonRef.current.measureInWindow((x, y, width, height) => {
+        onShowMenu(item, index, { x: Math.ceil(x), y: Math.ceil(y), w: Math.ceil(width), h: Math.ceil(height) })
       })
     }
   }
@@ -305,7 +303,6 @@ export default memo(({
     prevProps.isLast === nextProps.isLast &&
     prevProps.carded === nextProps.carded &&
     prevProps.multiSelect === nextProps.multiSelect &&
-    prevProps.isMenuTarget === nextProps.isMenuTarget &&
     nextProps.selectedList.includes(nextProps.item) == prevProps.selectedList.includes(prevProps.item)
   )
 })

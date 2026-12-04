@@ -12,7 +12,7 @@ const FADE_OUT = 200
  * 挂载在页面容器里，通过 toastEvent 接收 showIOSToast 的消息。
  */
 export default memo(({ bottomOffset = 100 }: { bottomOffset?: number }) => {
-  const { colors, spacing, radius } = useIOSTheme()
+  const { colors, spacing, radius, shadow, hairline } = useIOSTheme()
   const [message, setMessage] = useState('')
   const [visible, setVisible] = useState(false)
   const opacity = useRef(new Animated.Value(0)).current
@@ -65,8 +65,12 @@ export default memo(({ bottomOffset = 100 }: { bottomOffset?: number }) => {
         maxWidth: '100%',
         backgroundColor: colors.toastBackground,
         borderRadius: radius.sheet,
+        borderWidth: hairline,
+        borderColor: colors.rowSeparator,
         paddingHorizontal: spacing.lg,
         paddingVertical: spacing.sm + 2,
+        ...shadow.chip,
+        elevation: 4,
       }}>
         <IOSText variant="subheadline" color={colors.toastLabel} style={{ textAlign: 'center' }}>{message}</IOSText>
       </Animated.View>

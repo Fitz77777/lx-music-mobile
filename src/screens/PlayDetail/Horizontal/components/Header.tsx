@@ -3,7 +3,7 @@ import { memo, useRef } from 'react'
 import { View, StyleSheet, TouchableOpacity } from 'react-native'
 
 import { Icon } from '@/components/common/Icon'
-import { pop } from '@/navigation'
+import { closeOverlay } from '@/navigation/overlayTransition'
 import { useTheme } from '@/store/theme/hook'
 import { usePlayerMusicInfo } from '@/store/player/hook'
 import Text from '@/components/common/Text'
@@ -39,7 +39,7 @@ export default memo(() => {
   const setting = useSetting()
 
   const back = () => {
-    void pop(commonState.componentIds.playDetail!)
+    closeOverlay(commonState.componentIds.playDetail!)
   }
   const showSetting = () => {
     popupRef.current?.show()

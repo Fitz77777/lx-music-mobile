@@ -1,4 +1,4 @@
-import { Navigation, type Options } from 'react-native-navigation'
+import { Navigation } from 'react-native-navigation'
 import { Appearance, Platform } from 'react-native'
 // import { InteractionManager } from 'react-native'
 
@@ -11,42 +11,19 @@ import {
   COMMENT_SCREEN,
   LIST_DETAIL_SCREEN,
   RECOMMEND_DAILY_SCREEN,
-  // SETTING_SCREEN,
+  SETTING_SCREEN,
 } from './screenNames'
 
 import themeState from '@/store/theme/state'
 import { getStatusBarStyle } from './utils'
 import { getIOSColors } from '@/theme/ios/tokens'
 import { type ListInfoItem } from '@/store/songlist/state'
+import { pushPage } from './pageStack'
 
-/** 推入页原生底色：iOS 用舞台渐变起点，避免状态栏/回弹区露出白底或主题色 */
+/** 推入页原生底色：直接使用纯色页面背景，避免状态栏/回弹区露出白底或主题色 */
 const getPageBackground = () => {
-  if (Platform.OS == 'ios') return getIOSColors(Appearance.getColorScheme() == 'dark').stageA
+  if (Platform.OS == 'ios') return getIOSColors(Appearance.getColorScheme() == 'dark').solidBackground
   return themeState.theme['c-content-background']
-}
-
-/** 全屏推入页统一用 overlay，交给 JS 做转场与手势 */
-const getOverlayOptions = (): Options => ({
-  overlay: { interceptTouchOutside: true },
-  statusBar: {
-    drawBehind: true,
-    visible: true,
-    style: getStatusBarStyle(themeState.theme.isDark),
-    backgroundColor: 'transparent',
-  },
-  layout: {
-    componentBackgroundColor: 'transparent',
-  },
-})
-
-const showOverlayScreen = (name: string, passProps?: Record<string, any>) => {
-  void Navigation.showOverlay({
-    component: {
-      name,
-      passProps,
-      options: getOverlayOptions(),
-    },
-  })
 }
 
 
@@ -122,11 +99,11 @@ export async function pushHomeScreen() {
   })
 }
 export function pushPlayDetailScreen(_componentId: string, _skipAnimation = false) {
-  requestAnimationFrame(() => { showOverlayScreen(PLAY_DETAIL_SCREEN) })
+  pushPage(PLAY_DETAIL_SCREEN)
 }
 
 export function pushSonglistDetailScreen(_componentId: string, info: ListInfoItem) {
-  requestAnimationFrame(() => { showOverlayScreen(SONGLIST_DETAIL_SCREEN, { info }) })
+  pushPage(SONGLIST_DETAIL_SCREEN, { info })
 }
 
 export interface ArtistInfoPassProps {
@@ -146,23 +123,27 @@ export interface AlbumInfoPassProps {
 }
 
 export function pushArtistDetailScreen(_componentId: string, artistInfo: ArtistInfoPassProps) {
-  requestAnimationFrame(() => { showOverlayScreen(ARTIST_DETAIL_SCREEN, { artistInfo }) })
+  pushPage(ARTIST_DETAIL_SCREEN, { artistInfo })
 }
 
 export function pushAlbumDetailScreen(_componentId: string, albumInfo: AlbumInfoPassProps) {
-  requestAnimationFrame(() => { showOverlayScreen(ALBUM_DETAIL_SCREEN, { albumInfo }) })
+  pushPage(ALBUM_DETAIL_SCREEN, { albumInfo })
 }
 
 export function pushListDetailScreen(_componentId: string, listId: string, title: string) {
-  requestAnimationFrame(() => { showOverlayScreen(LIST_DETAIL_SCREEN, { listId, title }) })
+  pushPage(LIST_DETAIL_SCREEN, { listId, title })
 }
 
 export function pushRecommendDailyScreen(_componentId: string, source: LX.OnlineSource) {
-  requestAnimationFrame(() => { showOverlayScreen(RECOMMEND_DAILY_SCREEN, { source }) })
+  pushPage(RECOMMEND_DAILY_SCREEN, { source })
 }
 
 export function pushCommentScreen(_componentId: string) {
-  requestAnimationFrame(() => { showOverlayScreen(COMMENT_SCREEN) })
+  pushPage(COMMENT_SCREEN)
+}
+
+export function pushSettingScreen(id: string) {
+  pushPage(SETTING_SCREEN, { id })
 }
 
 // export function pushSettingScreen(componentId: string) {

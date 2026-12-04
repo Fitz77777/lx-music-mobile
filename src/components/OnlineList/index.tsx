@@ -58,7 +58,6 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
   const listMusicMultiAddRef = useRef<ListAddMultiType>(null)
   const listMenuRef = useRef<ListMenuType>(null)
   const [selectedCount, setSelectedCount] = useState(0)
-  const [menuIndex, setMenuIndex] = useState(-1)
   // const loadingMaskRef = useRef<LoadingMaskType>(null)
 
   useImperativeHandle(ref, () => ({
@@ -104,7 +103,6 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
   }
 
   const showMenu = (musicInfo: LX.Music.MusicInfoOnline, index: number, position: Position) => {
-    setMenuIndex(index)
     listMenuRef.current?.show({
       musicInfo,
       index,
@@ -137,7 +135,6 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
           showCover={showCover}
           carded={carded}
           onScroll={onScroll}
-          menuIndex={menuIndex}
           checkHomePagerIdle={checkHomePagerIdle}
           rowType={rowType}
         />
@@ -164,7 +161,6 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
         onMusicSourceDetail={info => { void handleShowMusicSourceDetail(info.musicInfo) }}
         onRemoveCache={info => { void clearMusicUrl(info.musicInfo) }}
         onDislikeMusic={info => { void handleDislikeMusic(info.musicInfo) }}
-        onHide={() => { setMenuIndex(-1) }}
       />
       {/* <LoadingMask ref={loadingMaskRef} /> */}
     </View>

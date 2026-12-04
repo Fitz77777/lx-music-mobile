@@ -1,9 +1,16 @@
-import { useRef, useImperativeHandle, forwardRef, useState } from 'react'
+import { useRef, useImperativeHandle, forwardRef, useMemo, useState } from 'react'
 import { useI18n } from '@/lang'
-import Menu, { type Menus, type MenuType, type Position } from '@/components/common/Menu'
+import IOSPopover, { type IOSPopoverItem } from '@/components/ios/Popover'
 import { hasDislike } from '@/core/dislikeList'
 import { existsFile } from '@/utils/fs'
 import { hasMusicUrlByMusic } from '@/utils/data'
+
+interface Position {
+  x: number
+  y: number
+  w: number
+  h: number
+}
 
 export interface SelectInfo {
   musicInfo: LX.Music.MusicInfo
@@ -43,24 +50,34 @@ const hasEditMetadata = async(musicInfo: LX.Music.MusicInfo) => {
 const hasUrlCache = async(musicInfo: LX.Music.MusicInfo) => {
   return hasMusicUrlByMusic(musicInfo)
 }
+
+const MENU_ICONS: Record<string, string> = {
+  play: 'play',
+  playLater: 'music_time',
+  add: 'add-music',
+  move: 'list-order',
+  changePosition: 'slider',
+  toggleSource: 'list-loop',
+  copyName: 'share',
+  editMetadata: 'setting',
+  musicSourceDetail: 'album',
+  removeCache: 'eraser',
+  dislike: 'remove',
+  remove: 'minus-box',
+}
 export default forwardRef<ListMenuType, ListMenuProps>((props, ref) => {
   const t = useI18n()
   const [visible, setVisible] = useState(false)
-  const menuRef = useRef<MenuType>(null)
+  const [position, setPosition] = useState<Position | null>(null)
   const selectInfoRef = useRef<SelectInfo>(initSelectInfo as SelectInfo)
-  const [menus, setMenus] = useState<Menus>([])
+  const [menus, setMenus] = useState<Array<{ action: string, label: string, disabled?: boolean }>>([])
 
   useImperativeHandle(ref, () => ({
     show(selectInfo, position) {
       selectInfoRef.current = selectInfo
       handleSetMenu(selectInfo.musicInfo)
-      if (visible) menuRef.current?.show(position)
-      else {
-        setVisible(true)
-        requestAnimationFrame(() => {
-          menuRef.current?.show(position)
-        })
-      }
+      setPosition(position)
+      setVisible(true)
     },
   }))
 
@@ -159,9 +176,32 @@ export default forwardRef<ListMenuType, ListMenuProps>((props, ref) => {
     }
   }
 
+  const anchorRect = useMemo(() => position
+    ? { x: position.x, y: position.y, width: position.w, height: position.h }
+    : null, [position])
+
+  const items: IOSPopoverItem[] = menus.map(menu => ({
+    key: menu.action,
+    label: menu.label,
+    icon: MENU_ICONS[menu.action],
+    disabled: menu.disabled,
+  }))
+
   return (
-    visible
-      ? <Menu ref={menuRef} menus={menus} onPress={handleMenuPress} />
-      : null
+    <IOSPopover
+      visible={visible}
+      anchorRect={anchorRect}
+      items={items}
+      variant="context"
+      minWidth={230}
+      preferUp
+      onSelect={key => {
+        const menu = menus.find(item => item.action == key)
+        if (!menu) return
+        setVisible(false)
+        setTimeout(() => { handleMenuPress(menu) }, 160)
+      }}
+      onClose={() => { setVisible(false) }}
+    />
   )
 })

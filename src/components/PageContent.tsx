@@ -16,21 +16,22 @@ interface Props {
  */
 export default ({ children, safeArea = true }: Props) => {
   const { colors } = useIOSTheme()
+  const background = colors.solidBackground
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.canvas }}>
+    <View style={{ flex: 1, backgroundColor: background }}>
       <IOSBackdrop />
       <SizeView />
       {
         safeArea
           ? (
-              <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }}>
-                <View style={{ flex: 1, backgroundColor: colors.canvas }}>
+              <SafeAreaView style={{ flex: 1, backgroundColor: background }}>
+                <View style={{ flex: 1, backgroundColor: background }}>
                   {children}
                 </View>
               </SafeAreaView>
             )
-          : <View style={{ flex: 1, backgroundColor: colors.canvas }}>{children}</View>
+          : <View style={{ flex: 1, backgroundColor: background }}>{children}</View>
       }
       <IOSToast />
     </View>

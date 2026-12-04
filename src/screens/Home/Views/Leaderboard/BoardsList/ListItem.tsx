@@ -21,8 +21,8 @@ export default ({ item, activeId, index, longPressIndex, onBoundChange, onShowMe
   const rowRef = useRef<View>(null)
 
   const setPosition = useCallback(() => {
-    rowRef.current?.measure((fx, fy, width, height, px, py) => {
-      onShowMenu(item.id, item.name, index, { x: Math.ceil(px), y: Math.ceil(py), w: Math.ceil(width), h: Math.ceil(height) })
+    rowRef.current?.measureInWindow((x, y, width, height) => {
+      onShowMenu(item.id, item.name, index, { x: Math.ceil(x), y: Math.ceil(y), w: Math.ceil(width), h: Math.ceil(height) })
     })
   }, [index, item, onShowMenu])
 

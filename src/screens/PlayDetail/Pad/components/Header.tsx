@@ -11,7 +11,7 @@ import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { usePlayerMusicInfo } from '@/store/player/hook'
 import { useStatusbarHeight } from '@/store/common/hook'
 import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
-import { pop } from '@/navigation'
+import { closeOverlay } from '@/navigation/overlayTransition'
 import commonState from '@/store/common/state'
 import SettingPopup, { type SettingPopupType } from '../../components/SettingPopup'
 import SoundEffectPopup, { type SoundEffectPopupType } from '../../components/SoundEffectPopup'
@@ -37,7 +37,7 @@ export default memo(() => {
   const moreAnchorRef = useRef<ViewType>(null)
   const { colors, accent, spacing } = useIOSTheme()
   const handleClose = () => {
-    void pop(commonState.componentIds.playDetail!)
+    closeOverlay(commonState.componentIds.playDetail!)
   }
   // Android 没有安全区包装，状态栏高度手动留出（iOS 由 PageContent 的 SafeAreaView 处理）
   const statusBarHeight = useStatusbarHeight()

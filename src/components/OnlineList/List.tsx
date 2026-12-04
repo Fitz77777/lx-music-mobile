@@ -38,8 +38,6 @@ export interface ListProps {
   /** 歌曲行合并进同一个圆角卡片（歌单详情） */
   carded?: boolean
   onScroll?: (offsetY: number) => void
-  /** 当前打开菜单的行，用于原位高亮 */
-  menuIndex?: number
 }
 export interface ListType {
   setList: (list: LX.Music.MusicInfoOnline[], isAppend: boolean, showSource: boolean) => void
@@ -68,7 +66,6 @@ const List = forwardRef<ListType, ListProps>(({
   showCover,
   carded = false,
   onScroll,
-  menuIndex = -1,
 }, ref) => {
   // const t = useI18n()
   const theme = useTheme()
@@ -209,7 +206,6 @@ const List = forwardRef<ListType, ListProps>(({
       isLast={index == currentList.length - 1}
       carded={carded}
       multiSelect={visibleMultiSelect}
-      isMenuTarget={index == menuIndex}
     />
   )
   const getkey: FlatListType['keyExtractor'] = item => item.id

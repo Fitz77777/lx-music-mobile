@@ -42,6 +42,7 @@ export default memo(({ source, label, anchorRef, onPress, onLongPress, disabled,
       radius={999}
       intensity="regular"
       shadow="chip"
+      solid
       style={[{ height: 34 }, style]}
     >
       <Pressable

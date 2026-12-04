@@ -20,7 +20,8 @@ export default forwardRef<CurrentTagBtnType, CurrentTagBtnProps>(({ onShowList }
   const [name, setName] = useState('')
   const { colors, accent } = useIOSTheme()
   const active = !!name && name != t('songlist_tag_default')
-  const label = active ? name : t('songlist_tags')
+  // 直接显示当前类别；未选具体类别时显示「默认」，不再显示「歌单类别」占位
+  const label = name || t('songlist_tag_default')
 
   useImperativeHandle(ref, () => ({
     setCurrentTagInfo(name) {

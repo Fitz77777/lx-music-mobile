@@ -9,12 +9,16 @@ import {
   View,
 } from 'react-native'
 import { Navigation } from 'react-native-navigation'
-import FloatingChrome from '@/components/player/FloatingChrome'
-import { useNavActiveId } from '@/store/common/hook'
-import { setNavActiveId } from '@/core/common'
 
-/** 底层主页面的景深进度：0 = 正常，1 = 被推入页覆盖 */
-export const overlayUnderlay = new Animated.Value(0)
+import { removeComponentId } from '@/core/common'
+import type { PageChromeMode, PageTransitionMode } from './pageConfig'
+import {
+  animatePageChrome,
+  emitPageAppear,
+  hasChromePageBelow,
+  pageChromeProgress,
+  removePage,
+} from './pageStack'
 
 /** 推入页进度：0 = 完全在右/下方，1 = 完全展开。供页内 mini player 等做联动 */
 export const OverlayProgressContext = createContext<Animated.Value | null>(null)
@@ -27,30 +31,26 @@ export const closeOverlay = (componentId: string) => {
   else void Navigation.dismissOverlay(componentId)
 }
 
-type TransitionMode = 'horizontal' | 'vertical'
-type ChromeMode = 'both' | 'mini' | 'none'
-
-const OPEN_DURATION = 340
-const CLOSE_DURATION = 280
-/** 原型 .page 的圆角（62）：推入页在滑动/下拉时是一张圆角卡片 */
+const OPEN_DURATION = 420
+const CLOSE_DURATION = 420
+/** 圆角不能走 native driver，单独用一个 JS 值跟随 progress */
 const PAGE_RADIUS = 62
 const DISMISS_DISTANCE = 95
+/** 原型 --ease: cubic-bezier(.32,.72,0,1) */
+const overlayEase = Easing.bezier(0.32, 0.72, 0, 1)
 
 /**
- * 把 RNN push 页改成 overlay 页，由 JS 控制整段转场：
- * - 横向：页面从右侧滑入，主页面同步缩小/左移/压暗，右滑 1:1 跟手返回
- * - 纵向（播放页）：页面从底部滑入，顶部区域下拉 1:1 位移并微缩
- *
- * overlay 的原生背景必须透明，内容整体移动后左侧/顶部会露出下层主页面。
+ * 推入页的转场包装。页面渲染在首页内的页面栈里（见 PageStack），
+ * 因此底部 Chrome 不会随页面打开而重建，只会在同一个实例上收起/展开；
+ * 玻璃始终采样它背后当前的内容，和首页标签切换的观感一致。
  */
 export function withOverlayTransition<P extends { componentId: string }>(
   Component: React.ComponentType<P>,
-  mode: TransitionMode,
-  chrome: ChromeMode = 'none',
+  mode: PageTransitionMode,
+  chrome: PageChromeMode = 'none',
 ) {
   return function OverlayTransition(props: P) {
     const { componentId } = props
-    const activeId = useNavActiveId()
     const { width, height } = Dimensions.get('window')
     const progress = useRef(new Animated.Value(0)).current
     // 圆角不能走 native driver，单独用一个 JS 值跟随 progress：
@@ -63,58 +63,56 @@ export function withOverlayTransition<P extends { componentId: string }>(
       if (closingRef.current) return
       closingRef.current = true
       closers.delete(componentId)
+
       Animated.timing(progress, {
         toValue: 0,
         duration: CLOSE_DURATION,
-        easing: Easing.in(Easing.cubic),
+        easing: overlayEase,
         useNativeDriver: true,
       }).start(() => {
-        void Navigation.dismissOverlay(componentId)
+        removePage(componentId)
       })
       Animated.timing(radius, {
         toValue: PAGE_RADIUS,
         duration: CLOSE_DURATION,
-        easing: Easing.in(Easing.cubic),
+        easing: overlayEase,
         useNativeDriver: false,
       }).start()
-      if (closers.size == 0) {
-        Animated.timing(overlayUnderlay, {
-          toValue: 0,
-          duration: CLOSE_DURATION,
-          easing: Easing.in(Easing.cubic),
-          useNativeDriver: false,
-        }).start()
+      // 还有下层带 Chrome 的页面时保持收起位置；回到首页/无 Chrome 页才落回底部
+      if (chrome != 'none') {
+        animatePageChrome(hasChromePageBelow(componentId) ? 1 : 0)
       }
     }, [componentId, progress, radius])
 
     useEffect(() => {
+      closingRef.current = false
       closers.set(componentId, close)
       Animated.timing(progress, {
         toValue: 1,
         duration: OPEN_DURATION,
-        easing: Easing.out(Easing.cubic),
+        easing: overlayEase,
         useNativeDriver: true,
       }).start()
       Animated.timing(radius, {
         toValue: 0,
         duration: OPEN_DURATION,
-        easing: Easing.out(Easing.cubic),
+        easing: overlayEase,
         useNativeDriver: false,
       }).start()
-      Animated.timing(overlayUnderlay, {
-        toValue: 1,
-        duration: OPEN_DURATION,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: false,
-      }).start()
+      if (chrome != 'none') animatePageChrome(1)
+
+      // 替代 RNN 的 componentDidAppear
+      const appearTimer = setTimeout(() => { emitPageAppear(componentId) }, 0)
+
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
         close()
         return true
       })
       return () => {
+        clearTimeout(appearTimer)
         sub.remove()
         closers.delete(componentId)
-        if (!closingRef.current && closers.size == 0) overlayUnderlay.setValue(0)
+        removeComponentId(componentId)
       }
     }, [close, componentId, progress, radius])
 
@@ -136,7 +134,9 @@ export function withOverlayTransition<P extends { componentId: string }>(
         const size = isVertical ? height : width
         const next = Math.max(0, Math.min(1, 1 - delta / size))
         progress.setValue(next)
-        overlayUnderlay.setValue(next)
+        if (chrome != 'none') {
+          pageChromeProgress.setValue(hasChromePageBelow(componentId) ? 1 : next)
+        }
         radius.setValue(PAGE_RADIUS * (1 - next))
       },
       onPanResponderRelease: (_evt, gesture) => {
@@ -159,15 +159,17 @@ export function withOverlayTransition<P extends { componentId: string }>(
           easing: Easing.out(Easing.cubic),
           useNativeDriver: false,
         }).start()
-        Animated.spring(overlayUnderlay, {
-          toValue: 1,
-          useNativeDriver: false,
-          damping: 20,
-          stiffness: 240,
-          mass: 0.9,
-        }).start()
+        if (chrome != 'none') {
+          Animated.spring(pageChromeProgress, {
+            toValue: 1,
+            useNativeDriver: true,
+            damping: 20,
+            stiffness: 240,
+            mass: 0.9,
+          }).start()
+        }
       },
-    }), [close, height, isVertical, progress, radius, width])
+    }), [close, componentId, height, isVertical, progress, radius, width])
 
     const transform = isVertical
       ? [
@@ -186,19 +188,6 @@ export function withOverlayTransition<P extends { componentId: string }>(
             </OverlayProgressContext.Provider>
           </Animated.View>
         </Animated.View>
-        {chrome != 'none'
-          ? (
-              <FloatingChrome
-                progress={progress}
-                activeId={activeId}
-                onChange={id => { setNavActiveId(id as Parameters<typeof setNavActiveId>[0]) }}
-                showMini
-                showTabbar={chrome == 'both'}
-                miniIsHome={false}
-                interactiveTabbar={false}
-              />
-            )
-          : null}
       </View>
     )
   }
@@ -206,7 +195,7 @@ export function withOverlayTransition<P extends { componentId: string }>(
 
 const styles = StyleSheet.create({
   root: {
-    flex: 1,
+    ...StyleSheet.absoluteFillObject,
     backgroundColor: 'transparent',
   },
   content: {

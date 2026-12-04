@@ -38,9 +38,10 @@ export default memo(({ title, footer, children, style }: ListSectionProps) => {
           )
         : null}
       <GlassSurface
-        radius={26}
+        radius={18}
         intensity="regular"
         shadow="chip"
+        solid
         style={{ marginHorizontal: 14 }}
       >
         {

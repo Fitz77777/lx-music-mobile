@@ -1,11 +1,10 @@
 import { memo, useEffect, useId, useRef, useState } from 'react'
-import { Animated, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
+import { Animated, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
 
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import IOSIcon from './Icon'
 import IOSText from './Text'
-import GlassBlur from './GlassBlur'
 
 export interface TabBarItem {
   id: string
@@ -119,12 +118,14 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
         height: TAB_HEIGHT,
         borderRadius: 999,
         overflow: 'hidden',
-        // Android 的模糊层会连父级底色一起糊进去，这里把底色交给模糊层上方的 tint
-        backgroundColor: Platform.OS == 'android' ? 'transparent' : colors.tabBarBackground,
-        elevation: Platform.OS == 'android' ? 4 : 0,
+        backgroundColor: colors.tabBarBackground,
+        shadowColor: '#000000',
+        shadowOpacity: 0.08,
+        shadowRadius: 16,
+        shadowOffset: { width: 0, height: 8 },
+        elevation: 4,
       }, style]}
     >
-      <GlassBlur radius={999} amount={18} android tint={colors.tabBarBackground} />
       {/* 顶部镜面高光：让玻璃看起来有厚度 */}
       <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%">
         <Defs>

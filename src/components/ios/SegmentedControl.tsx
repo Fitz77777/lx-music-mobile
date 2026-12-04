@@ -10,6 +10,10 @@ export interface SegmentedControlProps {
   style?: StyleProp<ViewStyle>
   /** 更紧凑的尺寸，用于工具栏 */
   small?: boolean
+  /** 自定义高度；传入时优先于 small，用于与同一行的其它控件对齐 */
+  height?: number
+  /** 每个分段的固定宽度（不传则等分整个容器宽度，容器自适应内容） */
+  segmentWidth?: number
 }
 
 const HEIGHT = 32
@@ -17,23 +21,42 @@ const SMALL_HEIGHT = 28
 const PADDING = 2
 
 /** iOS 分段控件（UISegmentedControl 风格） */
-export default memo(({ values, selectedIndex, onChange, style, small = false }: SegmentedControlProps) => {
+export default memo(({
+  values,
+  selectedIndex,
+  onChange,
+  style,
+  small = false,
+  height: heightOverride,
+  segmentWidth,
+}: SegmentedControlProps) => {
   const { colors, isDark, typography } = useIOSTheme()
-  const height = small ? SMALL_HEIGHT : HEIGHT
+  const height = heightOverride ?? (small ? SMALL_HEIGHT : HEIGHT)
   const thumbHeight = height - PADDING * 2
-  const cornerRadius = small ? 8 : 9
+  const cornerRadius = Math.round(height * 0.28)
   const [width, setWidth] = useState(0)
   const animation = useRef(new Animated.Value(selectedIndex)).current
 
-  const thumbWidth = width > 0 ? (width - PADDING * 2) / Math.max(values.length, 1) : 0
+  // 固定分段宽度时容器按内容撑开，不再等分父级宽度
+  const thumbWidth = segmentWidth ?? (width > 0 ? (width - PADDING * 2) / Math.max(values.length, 1) : 0)
+  const containerWidth = segmentWidth ? segmentWidth * values.length + PADDING * 2 : undefined
 
+  // 分段本身变了（换音源/重新挂载后恢复选中项）时直接归位，
+  // 避免动画值还停在旧位置、滑块和高亮文案对不上
+  const valuesKey = values.join('|')
+  const prevValuesKey = useRef(valuesKey)
   useEffect(() => {
+    if (prevValuesKey.current != valuesKey) {
+      prevValuesKey.current = valuesKey
+      animation.setValue(selectedIndex)
+      return
+    }
     Animated.timing(animation, {
       toValue: selectedIndex,
       duration: 180,
       useNativeDriver: true,
     }).start()
-  }, [animation, selectedIndex])
+  }, [animation, selectedIndex, valuesKey])
 
   const handleLayout = (e: LayoutChangeEvent) => {
     setWidth(e.nativeEvent.layout.width)
@@ -50,13 +73,14 @@ export default memo(({ values, selectedIndex, onChange, style, small = false }: 
       onLayout={handleLayout}
       style={[{
         height,
+        width: containerWidth,
         borderRadius: cornerRadius,
         padding: PADDING,
-        backgroundColor: colors.tertiaryFill,
+        backgroundColor: colors.fill,
         flexDirection: 'row',
       }, style]}
     >
-      {width > 0
+      {thumbWidth > 0
         ? (
             <Animated.View
               pointerEvents="none"
@@ -70,9 +94,10 @@ export default memo(({ values, selectedIndex, onChange, style, small = false }: 
                 backgroundColor: isDark ? '#636366' : '#FFFFFF',
                 transform: [{ translateX }],
                 shadowColor: '#000',
-                shadowOpacity: 0,
-                shadowRadius: 0,
-                shadowOffset: { width: 0, height: 0 },
+                shadowOpacity: isDark ? 0 : 0.12,
+                shadowRadius: 3,
+                shadowOffset: { width: 0, height: 1 },
+                elevation: isDark ? 0 : 1,
               }}
             />
           )
@@ -86,7 +111,12 @@ export default memo(({ values, selectedIndex, onChange, style, small = false }: 
               accessibilityRole="button"
               accessibilityState={{ selected }}
               onPress={() => { onChange(index) }}
-              style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+              style={{
+                width: segmentWidth,
+                flex: segmentWidth ? undefined : 1,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
             >
               <IOSText
                 variant={small ? 'footnote' : 'subheadline'}

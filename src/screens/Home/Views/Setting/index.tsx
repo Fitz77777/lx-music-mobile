@@ -1,13 +1,19 @@
 import { memo, useMemo } from 'react'
-import { PanResponder, ScrollView, View } from 'react-native'
+import { Animated, ScrollView, View, useWindowDimensions } from 'react-native'
 
 import { useI18n } from '@/lang'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useIOSHomeBottomInset } from '@/theme/ios/useIOSBottomInset'
-import { IOSIcon, IOSListRow, IOSListSection } from '@/components/ios'
-import { setNavActiveId } from '@/core/common'
+import { IOSListRow, IOSListSection } from '@/components/ios'
 import { pushSettingScreen } from '@/navigation/navigation'
 import { getIOSSettingGroups, type IOSSettingSection } from './iosSections'
+import SettingsIcon from './components/SettingsIcon'
+import AccentRow from './components/AccentRow'
+import SelectRow, { type SelectRowOption } from './components/SelectRow'
+import { useSettingValue } from '@/store/setting/hook'
+import { setThemeMode, type ThemeMode } from '@/core/theme'
+import { settingsSwipeProgress } from '@/navigation/settingsSwipe'
+import Header from '../../IOS/Header'
 
 export type { SettingScreenIds } from './Main'
 
@@ -21,7 +27,7 @@ const IconTile = memo(({ section }: { section: IOSSettingSection }) => {
       alignItems: 'center',
       justifyContent: 'center',
     }}>
-      <IOSIcon name={section.icon} size={21} color={accent} />
+      <SettingsIcon name={section.icon} size={22} color={accent} />
     </View>
   )
 })
@@ -34,29 +40,43 @@ export default () => {
   const t = useI18n()
   const { colors } = useIOSTheme()
   const bottomInset = useIOSHomeBottomInset()
+  const { width } = useWindowDimensions()
+  // 右滑返回：整页（含标题栏）跟着手指走，下方「我的」保持不动
+  const translateX = settingsSwipeProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, width],
+    extrapolate: 'clamp',
+  })
   const groups = useMemo(getIOSSettingGroups, [])
+  const themeMode = useSettingValue('theme.mode')
+  const modeOptions = useMemo<SelectRowOption[]>(() => [
+    { value: 'system', label: t('appearance_system') },
+    { value: 'light', label: t('appearance_light') },
+    { value: 'dark', label: t('appearance_dark') },
+  ], [t])
 
   const handlePress = (section: IOSSettingSection) => {
     pushSettingScreen(section.id)
   }
 
-  // 设置首页是标签页而不是 overlay，单独支持右滑返回「我的」
-  const backPan = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_evt, gesture) => {
-      return gesture.dx > 12 && gesture.dx > Math.abs(gesture.dy) * 1.4
-    },
-    onPanResponderRelease: (_evt, gesture) => {
-      if (gesture.dx > 70 || gesture.vx > 0.5) setNavActiveId('nav_love')
-    },
-  }), [])
-
   return (
-    <View style={{ flex: 1 }} {...backPan.panHandlers}>
+    <Animated.View style={{ flex: 1, backgroundColor: colors.solidBackground, transform: [{ translateX }] }}>
+      {/* 大标题栏放在设置页内部，进出设置时「我的」页不会被它改变布局高度 */}
+      <Header />
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.solidBackground }}
         contentContainerStyle={{ paddingTop: 8, paddingBottom: 32 + bottomInset }}
         contentInsetAdjustmentBehavior="automatic"
       >
+      <IOSListSection first title={t('setting_appearance')}>
+        <SelectRow
+          label={t('appearance_mode')}
+          value={themeMode}
+          options={modeOptions}
+          onSelect={value => { setThemeMode(value as ThemeMode) }}
+        />
+        <AccentRow />
+      </IOSListSection>
       {
         groups.map(group => (
           <IOSListSection key={group.titleKey} title={t(group.titleKey)}>
@@ -76,6 +96,6 @@ export default () => {
         ))
         }
       </ScrollView>
-    </View>
+    </Animated.View>
   )
 }

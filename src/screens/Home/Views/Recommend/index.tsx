@@ -15,11 +15,18 @@ import IOSPopover from '@/components/ios/Popover'
 import { getSourceColor } from '@/components/ios/sourceColor'
 import { useAccounts } from '@/store/account'
 import { useTheme } from '@/store/theme/hook'
+import { useListMusics } from '@/store/list/hook'
+import { usePlayerMusicInfo } from '@/store/player/hook'
+import { useSettingValue } from '@/store/setting/hook'
+import { useQualityTag } from '@/components/OnlineList/ListItem'
 import { useI18n } from '@/lang'
-import { getDailyDateKey } from '@/core/account'
+import { getDailyDateKey, getDailyRecommend, isAuthRequiredError, logoutAccount } from '@/core/account'
 import { supportedAccountSources, getAccountApi } from '@/utils/musicSdk/account'
 import { setNavActiveId } from '@/core/common'
-import { createStyle } from '@/utils/tools'
+import { setTempList } from '@/core/list'
+import { playList } from '@/core/player/player'
+import { LIST_IDS } from '@/config/constant'
+import { createStyle, toast } from '@/utils/tools'
 import { getList as getSongList } from '@/core/songlist'
 import songlistState, { type ListInfoItem } from '@/store/songlist/state'
 import commonState from '@/store/common/state'
@@ -40,6 +47,21 @@ export default memo(() => {
   const [recommendPlaylists, setRecommendPlaylists] = useState<ListInfoItem[]>([])
   const bottomInset = useIOSHomeBottomInset()
 
+  // 试听列表（内置的 LIST_IDS.DEFAULT），直接用「我的」页同一份数据
+  const trialList = useListMusics(LIST_IDS.DEFAULT)
+
+  const playTrial = (index: number) => {
+    void playList(LIST_IDS.DEFAULT, index).catch((err: unknown) => {
+      toast(err instanceof Error ? err.message : String(err))
+    })
+  }
+
+  const openTrialList = () => {
+    const componentId = commonState.componentIds.home
+    if (!componentId) return
+    navigations.pushListDetailScreen(componentId, LIST_IDS.DEFAULT, t('list_name_default'))
+  }
+
   const sourceItems = useMemo(() => supportedAccountSources.map(item => {
     const api = getAccountApi(item)
     const itemAccount = accounts[item]
@@ -54,7 +76,7 @@ export default memo(() => {
     }
   }), [accounts, source, t])
 
-  // 选题歌单：取当前音源歌单广场的首屏推荐（原型推荐页的 2×2 网格）
+  // 推荐歌单：取当前音源歌单广场的首屏推荐（原型推荐页的 2×2 网格）
   useEffect(() => {
     let cancelled = false
     if (!songlistState.sources.includes(source)) {
@@ -82,6 +104,35 @@ export default memo(() => {
 
   const openSearch = () => {
     setNavActiveId('nav_search')
+  }
+
+  const [dailyPlaying, setDailyPlaying] = useState(false)
+  // 每日推荐「播放全部」：拉当天列表 → 写入试听列表 → 从第一首开始播
+  const handlePlayDaily = async() => {
+    if (dailyPlaying) return
+    if (!account) {
+      toast(t('account_login_required_tip'))
+      return
+    }
+    setDailyPlaying(true)
+    try {
+      const result = await getDailyRecommend(source)
+      if (!result.list.length) {
+        toast(t('recommend_load_failed'))
+        return
+      }
+      await setTempList(`recommend__${source}`, [...result.list])
+      await playList(LIST_IDS.TEMP, 0)
+    } catch (err) {
+      if (isAuthRequiredError(err)) {
+        toast(t('account_login_required_tip'))
+        void logoutAccount(source)
+      } else {
+        toast(err instanceof Error && err.message ? err.message : String(err))
+      }
+    } finally {
+      setDailyPlaying(false)
+    }
   }
 
   const sourceName = accountApi?.name ?? source
@@ -152,6 +203,8 @@ export default memo(() => {
         sourceName={sourceName}
         date={dateLabel}
         onPress={openDaily}
+        onPlayAll={() => { void handlePlayDaily() }}
+        playing={dailyPlaying}
       />
 
       {recommendPlaylists.length
@@ -194,6 +247,36 @@ export default memo(() => {
             </>
           )
         : null}
+
+      {trialList.length
+        ? (
+            <>
+              <View style={{
+                flexDirection: 'row',
+                alignItems: 'baseline',
+                justifyContent: 'space-between',
+                paddingHorizontal: 20,
+                marginTop: 26,
+                marginBottom: 6,
+              }}>
+                <IOSText size={20} weight="700" style={{ letterSpacing: -0.2 }}>{t('list_name_default')}</IOSText>
+                <Pressable onPress={openTrialList} hitSlop={8}>
+                  <IOSText size={14} weight="500" color={getSourceColor(source)}>{t('all')} ›</IOSText>
+                </Pressable>
+              </View>
+              {
+                trialList.slice(0, TRIAL_LIST_LIMIT).map((musicInfo, index) => (
+                  <TrialRow
+                    key={`${musicInfo.id}_${index}`}
+                    musicInfo={musicInfo}
+                    index={index}
+                    onPress={() => { playTrial(index) }}
+                  />
+                ))
+              }
+            </>
+          )
+        : null}
     </View>
   )
 
@@ -222,26 +305,128 @@ export default memo(() => {
   )
 })
 
-const DailyCard = memo(({ sourceColor, sourceName, date, onPress }: {
+const TRIAL_LIST_LIMIT = 10
+/** 与歌单详情歌曲行一致：58pt 行高、20pt 左缩进、序号 + 标题 + 音源/音质/歌手 */
+const TrialRow = memo(({ musicInfo, index, onPress }: {
+  musicInfo: LX.Music.MusicInfo
+  index: number
+  onPress: () => void
+}) => {
+  const t = useI18n()
+  const { colors, accent, withAlpha } = useIOSTheme()
+  const sourceNameType = useSettingValue('common.sourceNameType')
+  const isShowAlbumName = useSettingValue('list.isShowAlbumName')
+  const playMusicInfo = usePlayerMusicInfo()
+  const tagInfo = useQualityTag(musicInfo)
+  const isCurrent = (playMusicInfo as unknown as { id?: string } | null)?.id == musicInfo.id
+  const sourceColor = getSourceColor(musicInfo.source)
+  const sourceName = musicInfo.source == 'local'
+    ? t('source_local')
+    : t(`source_${sourceNameType}_${musicInfo.source}` as 'source_alias_wy')
+  const singer = `${musicInfo.singer}${isShowAlbumName && musicInfo.meta.albumName ? ` · ${musicInfo.meta.albumName}` : ''}`
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${musicInfo.name} - ${musicInfo.singer}`}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        height: 58,
+        marginHorizontal: 12,
+        paddingHorizontal: 8,
+        borderRadius: 16,
+        flexDirection: 'row',
+        alignItems: 'center',
+        transform: [{ scale: pressed ? 0.985 : 1 }],
+      })}
+    >
+      <IOSText
+        size={15}
+        weight="500"
+        color={isCurrent ? accent : colors.tertiaryLabel}
+        numberOfLines={1}
+        allowFontScaling={false}
+        style={{ width: 22, textAlign: 'center', lineHeight: 20 }}
+      >{index + 1}</IOSText>
+      <View style={{ flex: 1, marginLeft: 10, justifyContent: 'center' }}>
+        <IOSText
+          size={16}
+          weight="500"
+          color={isCurrent ? accent : undefined}
+          numberOfLines={1}
+          allowFontScaling={false}
+          style={{ lineHeight: 20 }}
+        >{musicInfo.name}</IOSText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 3, gap: 6 }}>
+          <View style={{
+            borderRadius: 4,
+            paddingHorizontal: 4,
+            backgroundColor: withAlpha(sourceColor, 0.12),
+            flexShrink: 0,
+          }}>
+            <IOSText
+              size={9.5}
+              weight="700"
+              color={sourceColor}
+              numberOfLines={1}
+              allowFontScaling={false}
+              style={{ lineHeight: 15, letterSpacing: 0.2 }}
+            >{sourceName}</IOSText>
+          </View>
+          {
+            tagInfo.variant
+              ? (
+                  <View style={{
+                    borderRadius: 4,
+                    borderWidth: 1,
+                    borderColor: colors.tertiaryLabel,
+                    paddingHorizontal: 4,
+                    flexShrink: 0,
+                  }}>
+                    <IOSText
+                      size={9}
+                      weight="700"
+                      color={colors.tertiaryLabel}
+                      numberOfLines={1}
+                      allowFontScaling={false}
+                      style={{ lineHeight: 12, letterSpacing: 0.3 }}
+                    >{tagInfo.text}</IOSText>
+                  </View>
+                )
+              : null
+          }
+          <IOSText
+            size={13}
+            color={colors.secondaryLabel}
+            numberOfLines={1}
+            allowFontScaling={false}
+            style={{ flexShrink: 1, lineHeight: 17 }}
+          >{singer}</IOSText>
+        </View>
+      </View>
+    </Pressable>
+  )
+})
+
+const DailyCard = memo(({ sourceColor, sourceName, date, onPress, onPlayAll, playing }: {
   sourceColor: string
   sourceName: string
   date: string
   onPress: () => void
+  onPlayAll: () => void
+  playing?: boolean
 }) => {
   const t = useI18n()
   const { isDark, colors } = useIOSTheme()
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => ({
+    <View
+      style={{
         marginHorizontal: 20,
         marginTop: 18,
         borderRadius: 28,
         overflow: 'hidden',
         backgroundColor: isDark ? withAlpha(sourceColor, 0.10) : withAlpha(sourceColor, 0.07),
-        transform: [{ scale: pressed ? 0.98 : 1 }],
-      })}
+      }}
     >
       <Svg pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} width="100%" height="100%">
         <Defs>
@@ -259,34 +444,66 @@ const DailyCard = memo(({ sourceColor, sourceName, date, onPress }: {
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#daily-hl)" />
       </Svg>
       <View style={{ padding: 20 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <IOSText size={12.5} weight="600" color={colors.secondaryLabel} numberOfLines={1} style={{ flex: 1 }}>
-            {sourceName} · {t('recommend_personalized')}
+        {/* 文案区域点击进入每日推荐歌单，两个按钮各自独立响应，避免嵌套 Pressable 抢事件 */}
+        <Pressable
+          accessibilityRole="button"
+          onPress={onPress}
+          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+        >
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <IOSText size={12.5} weight="600" color={colors.secondaryLabel} numberOfLines={1} style={{ flex: 1 }}>
+              {sourceName} · {t('recommend_personalized')}
+            </IOSText>
+            <IOSText size={12.5} weight="600" color={colors.secondaryLabel}>{date}</IOSText>
+          </View>
+          <IOSText size={23} weight="700" style={{ marginTop: 10, letterSpacing: -0.3 }} numberOfLines={1}>
+            {t('recommend_daily_title', { count: 30 })}
           </IOSText>
-          <IOSText size={12.5} weight="600" color={colors.secondaryLabel}>{date}</IOSText>
-        </View>
-        <IOSText size={23} weight="700" style={{ marginTop: 10, letterSpacing: -0.3 }} numberOfLines={1}>
-          {t('recommend_daily_title', { count: 30 })}
-        </IOSText>
-        <IOSText size={13.5} color={colors.secondaryLabel} style={{ marginTop: 5 }} numberOfLines={2}>
-          {t('recommend_daily_desc', { name: sourceName })}
-        </IOSText>
-        <View style={{
-          marginTop: 14,
-          alignSelf: 'flex-start',
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 6,
-          paddingHorizontal: 16,
-          height: 36,
-          borderRadius: 999,
-          backgroundColor: sourceColor,
-        }}>
-          <IOSText size={14} weight="600" color="#FFFFFF">{t('recommend_view_list')}</IOSText>
-          <IOSIcon name="chevron-right" size={12} color="#FFFFFF" />
+          <IOSText size={13.5} color={colors.secondaryLabel} style={{ marginTop: 5 }} numberOfLines={2}>
+            {t('recommend_daily_desc', { name: sourceName })}
+          </IOSText>
+        </Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('recommend_play_all')}
+            onPress={onPlayAll}
+            disabled={playing}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              paddingHorizontal: 16,
+              height: 36,
+              borderRadius: 999,
+              backgroundColor: sourceColor,
+              opacity: playing ? 0.5 : pressed ? 0.8 : 1,
+            })}
+          >
+            <IOSIcon name="play" size={11} color="#FFFFFF" />
+            <IOSText size={14} weight="600" color="#FFFFFF">{t('recommend_play_all')}</IOSText>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('recommend_view_list')}
+            onPress={onPress}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+              paddingHorizontal: 16,
+              height: 36,
+              borderRadius: 999,
+              backgroundColor: withAlpha(sourceColor, isDark ? 0.22 : 0.12),
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <IOSText size={14} weight="600" color={sourceColor}>{t('recommend_view_list')}</IOSText>
+            <IOSIcon name="chevron-right" size={12} color={sourceColor} />
+          </Pressable>
         </View>
       </View>
-    </Pressable>
+    </View>
   )
 })
 

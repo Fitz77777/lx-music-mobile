@@ -28,16 +28,18 @@ const CARD_PADDING = 8
 const SEPARATOR_INSET_COVER = ROW_PADDING + PIC_SIZE + 12
 const SEPARATOR_INSET_INDEX = ROW_PADDING + INDEX_WIDTH + INDEX_GAP
 
-const useQualityTag = (musicInfo: LX.Music.MusicInfoOnline) => {
+export const useQualityTag = (musicInfo: LX.Music.MusicInfo) => {
   const t = useI18n()
   const info: { variant: 'sq' | 'hq' | 'bit' | null, text: string } = { variant: null, text: '' }
-  if (musicInfo.meta._qualitys.flac24bit) {
+  if (!('qualitys' in musicInfo.meta)) return info
+  const qualitys = musicInfo.meta._qualitys
+  if (qualitys.flac24bit) {
     info.variant = 'bit'
     info.text = t('quality_lossless_24bit')
-  } else if (musicInfo.meta._qualitys.flac ?? musicInfo.meta._qualitys.ape) {
+  } else if (qualitys.flac ?? qualitys.ape) {
     info.variant = 'sq'
     info.text = t('quality_lossless')
-  } else if (musicInfo.meta._qualitys['320k']) {
+  } else if (qualitys['320k']) {
     info.variant = 'hq'
     info.text = t('quality_high_quality')
   }

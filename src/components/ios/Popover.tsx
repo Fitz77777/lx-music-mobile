@@ -43,7 +43,8 @@ export interface IOSPopoverProps {
 const MARGIN = 14
 const ANCHOR_GAP = 6
 const ARROW_SAFE_BOTTOM = 34
-const CLOSE_DURATION = 120
+const OPEN_DURATION = 280
+const CLOSE_DURATION = 160
 const ROW_HEIGHT = 38
 
 interface Rect { x: number, y: number, width: number, height: number }
@@ -74,10 +75,13 @@ export default memo(({
   const [size, setSize] = useState<Size | null>(null)
   const [position, setPosition] = useState<Position | null>(null)
   const anim = useRef(new Animated.Value(0)).current
+  // 已为本次打开播放过入场动画：尺寸二次测量时不要重复启动
+  const enteredRef = useRef(false)
 
   useEffect(() => {
     if (visible) setMounted(true)
     else {
+      enteredRef.current = false
       Animated.timing(anim, {
         toValue: 0,
         duration: CLOSE_DURATION,
@@ -137,21 +141,25 @@ export default memo(({
     top = Math.max(MARGIN, Math.min(top, maxTop))
 
     setPosition({ left, top })
-    // 弹簧缩放弹出；缩放围绕右上角，用 translate 补偿中心缩放造成的偏移
-    Animated.spring(anim, {
+    // 原型 .ctx 的入场：translateY(8) scale(.96) → 归位，280ms 缓出。
+    // 用 timing 而不是 spring：spring 在尺寸反复测量时会被反复重置，
+    // 表现为菜单打开后还在极慢地「长」大。
+    if (enteredRef.current) return
+    enteredRef.current = true
+    Animated.timing(anim, {
       toValue: 1,
+      duration: OPEN_DURATION,
+      easing: Easing.bezier(0.32, 0.72, 0, 1),
       useNativeDriver: true,
-      damping: 18,
-      stiffness: 260,
-      mass: 0.9,
     }).start()
   }, [anchor, anim, preferUp, size, visible, windowHeight, windowWidth])
 
   if (!mounted) return null
 
-  const scale = anim.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] })
-  const originX = anim.interpolate({ inputRange: [0, 1], outputRange: [size ? size.width * 0.05 : 0, 0] })
-  const originY = anim.interpolate({ inputRange: [0, 1], outputRange: [size ? -size.height * 0.05 : 0, 0] })
+  const scale = anim.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] })
+  // 缩放围绕右上角：translate 补偿中心缩放造成的偏移（(1-0.96)/2 = 0.04… 此处取 0.02）
+  const originX = anim.interpolate({ inputRange: [0, 1], outputRange: [size ? size.width * 0.02 : 0, 0] })
+  const originY = anim.interpolate({ inputRange: [0, 1], outputRange: [8, 0] })
 
   return (
     <Modal

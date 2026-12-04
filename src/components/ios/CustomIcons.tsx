@@ -1,18 +1,16 @@
 import { memo } from 'react'
 import { type StyleProp, type ViewStyle } from 'react-native'
-import Svg, { Circle, G, Path } from 'react-native-svg'
+import Svg, { G, Path } from 'react-native-svg'
 
 /**
- * 图标字体里没有合适语义的字形（账号/云同步/网络），按车机图标的同一套规格
+ * 图标字体里没有合适语义的字形（云同步 / 播放队列），按车机图标的同一套规格
  * （24 网格 / 1.7 描边 / 圆角端点）自绘。设计稿见 `ui-design/car/icons.html`。
  *
  * 通过 `IOSIcon` 的 name 注册使用：
- *   account      账号（人头 + 肩）
  *   sync-cloud   数据同步（云 + 环形双箭头）
- *   globe        网络设置（地球）
  *   queue        播放队列（三行 + 行首圆点）
  */
-export const CUSTOM_ICON_NAMES = ['account', 'sync-cloud', 'globe', 'queue'] as const
+export const CUSTOM_ICON_NAMES = ['sync-cloud', 'queue'] as const
 export type CustomIconName = typeof CUSTOM_ICON_NAMES[number]
 
 export const hasCustomIcon = (name: string): name is CustomIconName => {
@@ -42,17 +40,6 @@ const strokeProps = {
   strokeLinejoin: 'round' as const,
 }
 
-const AccountIcon = ({ size, color, style }: Omit<Props, 'name'>) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
-    <Circle cx={12} cy={8.3} r={3.7} stroke={color} {...strokeProps} />
-    <Path
-      d="M4.9 20.3c.6-3.5 3.5-5.7 7.1-5.7s6.5 2.2 7.1 5.7"
-      stroke={color}
-      {...strokeProps}
-    />
-  </Svg>
-)
-
 const SyncCloudIcon = ({ size, color, style }: Omit<Props, 'name'>) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
     {/* 云：16 网格缩放到 24（1.36 × 1.25 = 1.7 描边） */}
@@ -76,18 +63,6 @@ const SyncCloudIcon = ({ size, color, style }: Omit<Props, 'name'>) => (
   </Svg>
 )
 
-const GlobeIcon = ({ size, color, style }: Omit<Props, 'name'>) => (
-  <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
-    <Circle cx={12} cy={12} r={8.6} stroke={color} {...strokeProps} />
-    <Path d="M3.6 9.3h16.8M3.6 14.7h16.8" stroke={color} {...strokeProps} />
-    <Path
-      d="M12 3.4c2.3 2.4 3.6 5.4 3.6 8.6s-1.3 6.2-3.6 8.6c-2.3-2.4-3.6-5.4-3.6-8.6S9.7 5.8 12 3.4Z"
-      stroke={color}
-      {...strokeProps}
-    />
-  </Svg>
-)
-
 const QueueIcon = ({ size, color, style }: Omit<Props, 'name'>) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
     <Path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke={color} {...strokeProps} />
@@ -95,9 +70,7 @@ const QueueIcon = ({ size, color, style }: Omit<Props, 'name'>) => (
 )
 
 const icons: Record<CustomIconName, (props: Omit<Props, 'name'>) => JSX.Element> = {
-  account: AccountIcon,
   'sync-cloud': SyncCloudIcon,
-  globe: GlobeIcon,
   queue: QueueIcon,
 }
 

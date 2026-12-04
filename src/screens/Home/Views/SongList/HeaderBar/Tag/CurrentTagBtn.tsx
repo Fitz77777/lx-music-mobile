@@ -14,7 +14,12 @@ export interface CurrentTagBtnType {
   setCurrentTagInfo: (name: string) => void
 }
 
-/** iOS 26 标签筛选胶囊：显示当前标签名 + 下拉箭头（原型 .chip.filter） */
+const TAG_CHIP_HEIGHT = 34
+
+/**
+ * iOS 26 标签筛选按钮：显示当前标签名 + 下拉箭头（原型 .chip.filter）。
+ * 未选中时用和排序分段控件同一块灰色填充、同一档圆角，两个控件在同一行才协调。
+ */
 export default forwardRef<CurrentTagBtnType, CurrentTagBtnProps>(({ onShowList }, ref) => {
   const t = useI18n()
   const [name, setName] = useState('')
@@ -39,12 +44,10 @@ export default forwardRef<CurrentTagBtnType, CurrentTagBtnProps>(({ onShowList }
         flexDirection: 'row',
         alignItems: 'center',
         gap: 4,
-        height: 34,
+        height: TAG_CHIP_HEIGHT,
         paddingHorizontal: 12,
-        borderRadius: 999,
-        borderWidth: 1,
-        borderColor: active ? 'transparent' : colors.glassBorder,
-        backgroundColor: active ? accent : colors.glass,
+        borderRadius: Math.round(TAG_CHIP_HEIGHT * 0.28),
+        backgroundColor: active ? accent : colors.fill,
         opacity: pressed ? 0.7 : 1,
       })}
     >

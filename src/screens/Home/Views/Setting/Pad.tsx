@@ -3,15 +3,14 @@ import { Pressable, ScrollView, View } from 'react-native'
 
 import { useI18n } from '@/lang'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import IOSIcon from '@/components/ios/Icon'
 import IOSText from '@/components/ios/Text'
 import Main, { type MainType } from './Main'
 import { getIOSSettingGroups, type IOSSettingSection } from './iosSections'
+import SettingsIcon from './components/SettingsIcon'
 
 /**
  * 平板设置（原型 .set-split）：左侧入口列表常驻，右侧就地展开，无二级页与返回。
- * 分组结构沿用 iOS 设置首页的 iosSections；Android 平板额外补上
- * 桌面歌词与网络设置（仅 Android 实现的设置项）。
+ * 分组结构沿用 iOS 设置首页的 iosSections；Android 平板额外补上网络设置。
  */
 
 
@@ -55,7 +54,7 @@ export default () => {
           backgroundColor: active ? colors.quaternaryFill : pressed ? colors.secondaryFill : 'transparent',
         })}
       >
-        <IOSIcon name={item.icon} size={20} color={active ? accent : colors.secondaryLabel} />
+        <SettingsIcon name={item.icon} size={20} color={active ? accent : colors.secondaryLabel} />
         <IOSText size={15} weight={active ? '600' : '500'} color={active ? accent : colors.label} numberOfLines={1}>
           {t(item.titleKey)}
         </IOSText>

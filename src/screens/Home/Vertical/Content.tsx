@@ -3,7 +3,6 @@ import { useEffect, useRef } from 'react'
 import DrawerNav from './DrawerNav'
 import Header from './Header'
 import Main from './Main'
-import { useSettingValue } from '@/store/setting/hook'
 import { COMPONENT_IDS } from '@/config/constant'
 import DrawerLayoutFixed, { type DrawerLayoutFixedType } from '@/components/common/DrawerLayoutFixed'
 import { scaleSizeW } from '@/utils/pixelRatio'
@@ -12,7 +11,6 @@ const MAX_WIDTH = scaleSizeW(300)
 
 const Content = () => {
   const drawer = useRef<DrawerLayoutFixedType>(null)
-  const drawerLayoutPosition = useSettingValue('common.drawerLayoutPosition')
 
   useEffect(() => {
     const changeVisible = (visible: boolean) => {
@@ -40,7 +38,7 @@ const Content = () => {
       widthPercentageMax={MAX_WIDTH}
       visibleNavNames={[COMPONENT_IDS.home]}
       // drawerWidth={width}
-      drawerPosition={drawerLayoutPosition}
+      drawerPosition="left"
       renderNavigationView={navigationView}
     >
       <Header />

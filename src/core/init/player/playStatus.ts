@@ -94,12 +94,6 @@ export default () => {
   //   if (!listIds.includes(loveList.id)) return
   //   if (await updateCollectStatus()) setButtons()
   // })
-  // const updateSetting = () => {
-  //   const setting = store.getters.setting
-  //   buttons.lrc = setting.desktopLyric.enable
-  //   buttons.lockLrc = setting.desktopLyric.isLock
-  //   setButtons()
-  // }
   global.app_event.on('play', handlePlay)
   global.app_event.on('pause', handlePause)
   global.app_event.on('error', handlePause)
@@ -111,10 +105,6 @@ export default () => {
   // window.app_event.on('myListMusicUpdate', throttleListChange)
 
   return async() => {
-    // const setting = store.getters.setting
-    // buttons.lrc = setting.desktopLyric.enable
-    // buttons.lockLrc = setting.desktopLyric.isLock
-    // await updateCollectStatus()
     // if (playMusicInfo.musicInfo != null) buttons.empty = false
     setButtons()
   }

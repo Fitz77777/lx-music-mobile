@@ -4,7 +4,6 @@ import { Platform } from 'react-native'
 import Basic from './settings/Basic'
 import Network from './settings/Network'
 import Player from './settings/Player'
-import LyricDesktop from './settings/LyricDesktop'
 import Search from './settings/Search'
 import List from './settings/List'
 import Sync from './settings/Sync'
@@ -13,12 +12,13 @@ import Other from './settings/Other'
 import Version from './settings/Version'
 import About from './settings/About'
 import Account from './settings/Account'
+import Source from './settings/Source'
 
 export const SETTING_SCREENS = [
   'basic',
   'account',
   'player',
-  'lyric_desktop',
+  'source_manage',
   'search',
   'list',
   'sync',
@@ -60,7 +60,7 @@ const Main = forwardRef<MainType, {}>((props, ref) => {
     switch (id) {
       case 'player': return <Player />
       case 'account': return <Account />
-      case 'lyric_desktop': return <LyricDesktop />
+      case 'source_manage': return <Source />
       case 'search': return <Search />
       case 'list': return <List />
       case 'sync': return <Sync />

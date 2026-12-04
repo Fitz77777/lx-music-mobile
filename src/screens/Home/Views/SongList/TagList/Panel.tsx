@@ -11,8 +11,8 @@ import { getTags } from '@/core/songlist'
 import { useWindowSize } from '@/utils/hooks'
 
 /**
- * 平板歌单标签筛选（原型 iPad 版 .sheet + .tag-body）：
- * 居中浮层卡片 + 搜索框 + 3 列标签网格，替代手机端的侧边抽屉。
+ * 歌单标签筛选（原型 .sheet + .tag-body）：
+ * 底部浮层 + 搜索框 + 3 列标签网格，手机与平板共用。
  * 标签数量多，列表区限高滚动，避免面板过高。
  */
 

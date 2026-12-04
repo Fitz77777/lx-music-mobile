@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import settingState from '@/store/setting/state'
 import MusicList from './MusicList'
 import MyList from './MyList'
 import DrawerLayoutFixed, { type DrawerLayoutFixedType } from '@/components/common/DrawerLayoutFixed'
@@ -58,7 +57,7 @@ const MylistDrawer = () => {
       // drawerWidth={width}
       widthPercentage={widthPercentage}
       widthPercentageMax={maxWidth}
-      drawerPosition={settingState.setting['common.drawerLayoutPosition']}
+      drawerPosition="left"
       onDrawerClose={() => { global.app_event.changeMyListSortMode(false) }}
       renderNavigationView={navigationView}
       drawerBackgroundColor={drawerBackgroundColor}

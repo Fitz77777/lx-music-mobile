@@ -63,11 +63,12 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({ onSortChange, onTagC
       <View style={{
         flexDirection: 'row',
         alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: spacing.sm,
         paddingHorizontal: spacing.xl,
         marginTop: 12,
       }}>
         <SortTab ref={sortTabRef} onSortChange={onSortChange} />
-        <View style={{ width: spacing.sm }} />
         <Tag ref={tagRef} onTagChange={onTagChange} />
       </View>
       <OpenList ref={openListRef} hideButton />

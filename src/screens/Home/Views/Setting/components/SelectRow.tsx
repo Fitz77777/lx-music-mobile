@@ -1,7 +1,7 @@
 import { memo, useCallback, useMemo, useRef, useState } from 'react'
 import { Pressable, View, type View as ViewType } from 'react-native'
+import Svg, { Path } from 'react-native-svg'
 
-import IOSIcon from '@/components/ios/Icon'
 import IOSPopover, { type IOSPopoverItem } from '@/components/ios/Popover'
 import IOSText from '@/components/ios/Text'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
@@ -28,7 +28,7 @@ export interface SelectRowProps {
  * 点击后贴着行弹出下拉菜单，选中即关闭（原型设置页交互）。
  */
 export default memo(({ label, value, options, onSelect, disabled = false }: SelectRowProps) => {
-  const { colors, spacing, hairline } = useIOSTheme()
+  const { colors, accent, spacing, hairline } = useIOSTheme()
   const [visible, setVisible] = useState(false)
   const anchorRef = useRef<ViewType>(null)
 
@@ -77,15 +77,13 @@ export default memo(({ label, value, options, onSelect, disabled = false }: Sele
               }} />
             )
           : null}
-        <IOSText variant="callout" color={colors.secondaryLabel} numberOfLines={1} style={{ flexShrink: 1 }}>
+        <IOSText variant="callout" color={accent} numberOfLines={1} style={{ flexShrink: 1 }}>
           {selected?.label ?? ''}
         </IOSText>
-        <IOSIcon
-          name="chevron-right"
-          size={13}
-          color={colors.tertiaryLabel}
-          style={{ marginLeft: 6, transform: [{ rotate: '90deg' }] }}
-        />
+        <Svg width={13} height={17} viewBox="0 0 13 17" fill="none" style={{ marginLeft: 5 }}>
+          <Path d="M2.5 6.5 6.5 2.5l4 4" stroke={accent} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+          <Path d="M2.5 10.5l4 4 4-4" stroke={accent} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
       </Pressable>
       <IOSPopover
         visible={visible}

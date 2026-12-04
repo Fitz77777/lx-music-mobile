@@ -29,6 +29,8 @@ const ListItem = memo(({ item, index, active, onPress }: {
       onPress={() => { onPress(index) }}
       style={({ pressed }) => ({
         height: ITEM_HEIGHT,
+        marginHorizontal: 6,
+        borderRadius: 10,
         flexDirection: 'row',
         alignItems: 'center',
         paddingHorizontal: 12,

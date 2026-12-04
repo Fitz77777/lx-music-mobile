@@ -241,11 +241,11 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
   const methodIndex = Math.max(0, supportedMethods.indexOf(method as SupportedMethod))
   // 固定内容区高度：切换登录方式时面板不跳动，表单超高时在内部滚动。
   // 密码表单最高，扫码其次，Cookie / 网页登录留白即可。
-  const maxContentHeight = supportedMethods.includes('password')
-    ? 420
-    : supportedMethods.includes('qr')
-      ? 390
-      : 320
+  const maxContentHeight = supportedMethods.includes('password') || supportedMethods.includes('qr')
+    ? 360
+    : supportedMethods.includes('cookie')
+      ? 300
+      : 250
   const contentHeight = Math.min(Math.max(280, windowHeight * 0.62), maxContentHeight)
 
   // 网页登录是独立的全屏页面：只渲染它本身，避免「底部弹层 + 全屏 Modal」两层叠在一起

@@ -1,11 +1,12 @@
 import { memo, useMemo } from 'react'
-import { ScrollView, View } from 'react-native'
+import { PanResponder, ScrollView, View } from 'react-native'
 import { Navigation } from 'react-native-navigation'
 
 import { useI18n } from '@/lang'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useIOSHomeBottomInset } from '@/theme/ios/useIOSBottomInset'
 import { IOSIcon, IOSListRow, IOSListSection } from '@/components/ios'
+import { setNavActiveId } from '@/core/common'
 import { getIOSSettingSubpageOptions } from '@/navigation/iosOptions'
 import { SETTING_SCREEN } from '@/navigation/screenNames'
 import { getIOSSettingGroups, type IOSSettingSection } from './iosSections'
@@ -47,11 +48,22 @@ export default () => {
     })
   }
 
+  // 设置首页是标签页而不是 overlay，单独支持右滑返回「我的」
+  const backPan = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_evt, gesture) => {
+      return gesture.dx > 12 && gesture.dx > Math.abs(gesture.dy) * 1.4
+    },
+    onPanResponderRelease: (_evt, gesture) => {
+      if (gesture.dx > 70 || gesture.vx > 0.5) setNavActiveId('nav_love')
+    },
+  }), [])
+
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: colors.canvas }}
       contentContainerStyle={{ paddingTop: 8, paddingBottom: 32 + bottomInset }}
       contentInsetAdjustmentBehavior="automatic"
+      {...backPan.panHandlers}
     >
       {
         groups.map(group => (

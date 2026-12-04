@@ -1,8 +1,10 @@
-import { ScrollView, View } from 'react-native'
+import { useMemo } from 'react'
+import { PanResponder, ScrollView, View } from 'react-native'
 
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import IOSBackdrop from '@/components/ios/Backdrop'
 import IOSText from '@/components/ios/Text'
+import { closeOverlay } from '@/navigation/overlayTransition'
 import Basic from '@/screens/Home/Views/Setting/settings/Basic'
 import Network from '@/screens/Home/Views/Setting/settings/Network'
 import Player from '@/screens/Home/Views/Setting/settings/Player'
@@ -54,6 +56,16 @@ export default ({ componentId, id }: Props) => {
   const t = useI18n()
   const section = findIOSSettingSection(id)
 
+  // 二级设置页的右滑返回：优先由 overlay 转场处理，这里作为列表内手势的兜底
+  const backPan = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_evt, gesture) => {
+      return gesture.dx > 12 && gesture.dx > Math.abs(gesture.dy) * 1.4
+    },
+    onPanResponderRelease: (_evt, gesture) => {
+      if (gesture.dx > 70 || gesture.vx > 0.5) closeOverlay(componentId)
+    },
+  }), [componentId])
+
   return (
     <View style={{ flex: 1 }}>
       <IOSBackdrop />
@@ -68,6 +80,7 @@ export default ({ componentId, id }: Props) => {
             keyboardDismissMode="on-drag"
             automaticallyAdjustKeyboardInsets
             contentInsetAdjustmentBehavior="never"
+            {...backPan.panHandlers}
           >
             <View style={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 14 }}>
               <IOSText size={28} weight="700" numberOfLines={1} style={{ letterSpacing: -0.4 }}>

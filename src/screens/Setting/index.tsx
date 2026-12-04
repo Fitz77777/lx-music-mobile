@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
-import { PanResponder, ScrollView, View } from 'react-native'
+import { PanResponder, Pressable, ScrollView, View } from 'react-native'
 
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import IOSBackdrop from '@/components/ios/Backdrop'
+import IOSIcon from '@/components/ios/Icon'
 import IOSText from '@/components/ios/Text'
 import { closeOverlay } from '@/navigation/overlayTransition'
 import Basic from '@/screens/Home/Views/Setting/settings/Basic'
@@ -51,7 +52,7 @@ const SettingContent = ({ id }: { id: SettingScreenIds }) => {
  * 这里自己接管右滑：横向位移明显时才拦截，竖向滚动不受影响。
  */
 export default ({ componentId, id }: Props) => {
-  const { colors } = useIOSTheme()
+  const { colors, hairline } = useIOSTheme()
   const pageBackground = colors.solidBackground
   const insets = useSafeAreaInsets()
   const t = useI18n()
@@ -75,18 +76,49 @@ export default ({ componentId, id }: Props) => {
 
       >
         <View style={{ flex: 1, backgroundColor: pageBackground }}>
+          <View style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingHorizontal: 16,
+            paddingTop: insets.top + 6,
+            paddingBottom: 8,
+          }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('back')}
+              onPress={() => { closeOverlay(componentId) }}
+              hitSlop={8}
+              style={({ pressed }) => ({
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: colors.solidCard,
+                borderWidth: hairline,
+                borderColor: colors.rowSeparator,
+                opacity: pressed ? 0.7 : 1,
+                elevation: 2,
+              })}
+            >
+              <IOSIcon name="chevron-left" size={22} color={colors.label} />
+            </Pressable>
+            <IOSText
+              size={19}
+              weight="600"
+              align="center"
+              numberOfLines={1}
+              style={{ flex: 1, marginHorizontal: 8 }}
+            >{section ? t(section.titleKey) : ''}</IOSText>
+            <View style={{ width: 44 }} />
+          </View>
           <ScrollView
-            contentContainerStyle={{ paddingTop: insets.top + 4, paddingBottom: insets.bottom + 40 }}
+            contentContainerStyle={{ paddingTop: 4, paddingBottom: insets.bottom + 40 }}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             automaticallyAdjustKeyboardInsets
             contentInsetAdjustmentBehavior="never"
           >
-            <View style={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 14 }}>
-              <IOSText size={28} weight="700" numberOfLines={1} style={{ letterSpacing: -0.4 }}>
-                {section ? t(section.titleKey) : ''}
-              </IOSText>
-            </View>
             <SettingContent id={id} />
           </ScrollView>
         </View>

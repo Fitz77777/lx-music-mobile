@@ -25,6 +25,8 @@ export interface IOSColors {
    * 浅色 #FAFAFA（卡片仍为白色），深色 #161618（卡片 #242426）。
    */
   solidBackground: string
+  /** 纯色模式卡片/浮层底色（浅色 #FFFFFF / 深色 #242426） */
+  solidCard: string
   /** 卡片底色（原型 --card） */
   secondaryGroupedBackground: string
   tertiaryGroupedBackground: string
@@ -122,6 +124,7 @@ export const iosColorsLight: IOSColors = {
   canvas: 'rgba(242, 242, 247, 0.62)',
   groupedBackground: 'rgba(242, 242, 247, 0.62)',
   solidBackground: '#FAFAFA',
+  solidCard: '#FFFFFF',
   secondaryGroupedBackground: 'rgba(255, 255, 255, 0.58)',
   tertiaryGroupedBackground: '#F2F2F7',
   cardPressed: 'rgba(60, 60, 67, 0.06)',
@@ -189,6 +192,7 @@ export const iosColorsDark: IOSColors = {
   canvas: 'rgba(7, 7, 9, 0.58)',
   groupedBackground: 'rgba(7, 7, 9, 0.58)',
   solidBackground: '#161618',
+  solidCard: '#242426',
   secondaryGroupedBackground: 'rgba(44, 44, 52, 0.55)',
   tertiaryGroupedBackground: '#2C2C2E',
   cardPressed: 'rgba(255, 255, 255, 0.07)',

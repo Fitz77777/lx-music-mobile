@@ -26,6 +26,8 @@ export interface GlassSurfaceProps extends ViewProps {
   androidBlur?: boolean
   /** iOS 模糊材质：chrome 用于底部导航/迷你播放器，颜色更稳定 */
   blurMaterial?: 'thin' | 'chrome'
+  /** 纯色模式：渲染为不透明卡片，不铺模糊/高光/描边 */
+  solid?: boolean
 }
 
 /**
@@ -49,17 +51,20 @@ export default memo(({
   fill: fillOverride,
   androidBlur = false,
   blurMaterial = 'thin',
+  solid = false,
   onLayout: onLayoutProp,
   ...props
 }: GlassSurfaceProps) => {
   const { colors, shadow: shadows } = useIOSTheme()
   const id = useId().replace(/:/g, '')
   const [box, setBox] = useState({ width: 0, height: 0 })
-  const fill = fillOverride ?? (intensity == 'strong'
-    ? colors.glassStrong
-    : intensity == 'thin'
-      ? colors.glassThin
-      : colors.glass)
+  const fill = fillOverride ?? (solid
+    ? colors.solidCard
+    : intensity == 'strong'
+      ? colors.glassStrong
+      : intensity == 'thin'
+        ? colors.glassThin
+        : colors.glass)
   const shadowStyle = shadow == 'none' ? null : shadows[shadow]
 
   const handleLayout = (event: LayoutChangeEvent) => {
@@ -84,15 +89,15 @@ export default memo(({
         borderRadius: radius,
         overflow: 'hidden',
         // Android 的模糊层会连父级底色一起糊进去，这时候底色改由模糊层上方的 tint 提供
-        backgroundColor: androidBlur ? 'transparent' : fill,
+        backgroundColor: androidBlur && !solid ? 'transparent' : fill,
       }}>
-        <GlassBlur radius={radius} android={androidBlur} tint={androidBlur ? fill : undefined} material={blurMaterial} />
+        {solid ? null : <GlassBlur radius={radius} android={androidBlur} tint={androidBlur ? fill : undefined} material={blurMaterial} />}
         {contentStyle ? <View style={contentStyle}>{children}</View> : children}
         {/* 高光/描边必须是「不接收触摸」的：react-native-svg 的 Svg 在 iOS 上
             仍是可命中的视图，直接盖在内容上会让玻璃里的按钮/行全部点不动
             （设置分组、迷你播放器、音源胶囊都是这种结构），
             所以统一包一层 RN 的 View 来吃 pointerEvents。 */}
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        {solid ? null : <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           {highlight && ready
             ? (
                 <Svg
@@ -134,7 +139,7 @@ export default memo(({
                 </Svg>
               )
             : null}
-        </View>
+        </View>}
       </View>
     </View>
   )

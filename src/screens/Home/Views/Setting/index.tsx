@@ -12,16 +12,16 @@ import { getIOSSettingGroups, type IOSSettingSection } from './iosSections'
 export type { SettingScreenIds } from './Main'
 
 const IconTile = memo(({ section }: { section: IOSSettingSection }) => {
+  const { accent } = useIOSTheme()
+  // 参考图：设置项统一使用强调色线性图标，不再用彩色圆角底
   return (
     <View style={{
       width: 30,
       height: 30,
-      borderRadius: 8,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: section.color,
     }}>
-      <IOSIcon name={section.icon} size={18} color="#FFFFFF" />
+      <IOSIcon name={section.icon} size={21} color={accent} />
     </View>
   )
 })

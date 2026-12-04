@@ -34,7 +34,7 @@ const IconTile = memo(({ section }: { section: IOSSettingSection }) => {
  */
 export default () => {
   const t = useI18n()
-  const { colors } = useIOSTheme()
+  const { colors, solidBackground, isDark } = useIOSTheme()
   const bottomInset = useIOSHomeBottomInset()
   const groups = useMemo(getIOSSettingGroups, [])
 
@@ -60,7 +60,7 @@ export default () => {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.canvas }}
+      style={{ flex: 1, backgroundColor: solidBackground ? (isDark ? '#000000' : '#FFFFFF') : colors.canvas }}
       contentContainerStyle={{ paddingTop: 8, paddingBottom: 32 + bottomInset }}
       contentInsetAdjustmentBehavior="automatic"
       {...backPan.panHandlers}

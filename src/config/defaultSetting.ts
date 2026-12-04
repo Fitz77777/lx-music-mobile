@@ -109,6 +109,8 @@ const defaultSetting: LX.AppSetting = {
   'theme.mode': 'system',
   // 强调色 id（见 src/theme/accents.ts）
   'theme.accent': 'red',
+  // 页面背景：gradient = 舞台渐变；solid = 纯白（浅色）/ 纯黑（深色）
+  'theme.background': 'solid',
 }
 
 

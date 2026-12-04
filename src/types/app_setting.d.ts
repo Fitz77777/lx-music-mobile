@@ -100,6 +100,11 @@ declare global {
       'theme.accent': string
 
       /**
+       * 页面背景：渐变 / 纯色（浅色纯白、深色纯黑）
+       */
+      'theme.background': 'gradient' | 'solid'
+
+      /**
        * 启动时自动播放歌曲
        */
       'player.startupAutoPlay': boolean

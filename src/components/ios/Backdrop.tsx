@@ -12,8 +12,17 @@ import { useIOSTheme } from '@/theme/ios/useIOSTheme'
  * 主题体系精简后不再支持背景图，这里只用舞台渐变 + 强调色光晕。
  */
 export default memo(() => {
-  const { isDark, colors } = useIOSTheme()
+  const { isDark, colors, solidBackground } = useIOSTheme()
   const id = useId().replace(/:/g, '')
+
+  if (solidBackground) {
+    return (
+      <View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? '#000000' : '#FFFFFF' }]}
+      />
+    )
+  }
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>

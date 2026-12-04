@@ -34,6 +34,8 @@ export interface IOSTheme {
   hairline: number
   motion: typeof iosMotion
   isDark: boolean
+  /** 是否使用纯色背景（浅色纯白 / 深色纯黑） */
+  solidBackground: boolean
   withAlpha: (color: string, alpha: number) => string
 }
 
@@ -44,6 +46,7 @@ export const useIOSTheme = (): IOSTheme => {
 
   const accentId = useSettingValue('theme.accent')
   const accent = useMemo(() => getAccentColor(accentId), [accentId])
+  const background = useSettingValue('theme.background')
 
   const colors = useMemo(() => getIOSColors(isDark), [isDark])
 
@@ -60,6 +63,7 @@ export const useIOSTheme = (): IOSTheme => {
     hairline: iosHairline,
     motion: iosMotion,
     isDark,
+    solidBackground: background == 'solid',
     withAlpha,
-  }), [theme, colors, accent, isDark])
+  }), [theme, colors, accent, isDark, background])
 }

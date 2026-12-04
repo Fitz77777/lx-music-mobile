@@ -13,7 +13,7 @@ import { useIOSTheme } from '@/theme/ios/useIOSTheme'
  */
 export default memo(() => {
   const musicInfo = usePlayerMusicInfo()
-  const { colors, isDark } = useIOSTheme()
+  const { colors, isDark, solidBackground } = useIOSTheme()
   const fade = useRef(new Animated.Value(0)).current
   const breath = useRef(new Animated.Value(0)).current
 
@@ -35,6 +35,15 @@ export default memo(() => {
     loop.start()
     return () => { loop.stop() }
   }, [breath])
+
+  if (solidBackground) {
+    return (
+      <View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? '#000000' : '#FFFFFF' }]}
+      />
+    )
+  }
 
   return (
     // 模糊封面会向四周溢出 70/110pt，必须裁掉，否则播放页上滑/下拉时

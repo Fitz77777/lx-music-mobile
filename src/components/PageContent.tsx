@@ -15,22 +15,23 @@ interface Props {
  * 整屏（含上下安全区）使用同一个背景色，避免播放页/详情页出现上下色带。
  */
 export default ({ children, safeArea = true }: Props) => {
-  const { colors } = useIOSTheme()
+  const { colors, solidBackground, isDark } = useIOSTheme()
+  const background = solidBackground ? (isDark ? '#000000' : '#FFFFFF') : colors.canvas
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.canvas }}>
+    <View style={{ flex: 1, backgroundColor: background }}>
       <IOSBackdrop />
       <SizeView />
       {
         safeArea
           ? (
-              <SafeAreaView style={{ flex: 1, backgroundColor: colors.canvas }}>
-                <View style={{ flex: 1, backgroundColor: colors.canvas }}>
+              <SafeAreaView style={{ flex: 1, backgroundColor: background }}>
+                <View style={{ flex: 1, backgroundColor: background }}>
                   {children}
                 </View>
               </SafeAreaView>
             )
-          : <View style={{ flex: 1, backgroundColor: colors.canvas }}>{children}</View>
+          : <View style={{ flex: 1, backgroundColor: background }}>{children}</View>
       }
       <IOSToast />
     </View>

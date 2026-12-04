@@ -51,7 +51,8 @@ const SettingContent = ({ id }: { id: SettingScreenIds }) => {
  * 这里自己接管右滑：横向位移明显时才拦截，竖向滚动不受影响。
  */
 export default ({ componentId, id }: Props) => {
-  const { colors } = useIOSTheme()
+  const { colors, solidBackground, isDark } = useIOSTheme()
+  const pageBackground = solidBackground ? (isDark ? '#000000' : '#FFFFFF') : colors.canvas
   const insets = useSafeAreaInsets()
   const t = useI18n()
   const section = findIOSSettingSection(id)
@@ -70,10 +71,10 @@ export default ({ componentId, id }: Props) => {
     <View style={{ flex: 1 }}>
       <IOSBackdrop />
       <View
-        style={{ flex: 1, backgroundColor: colors.canvas }}
+        style={{ flex: 1, backgroundColor: pageBackground }}
 
       >
-        <View style={{ flex: 1, backgroundColor: colors.canvas }}>
+        <View style={{ flex: 1, backgroundColor: pageBackground }}>
           <ScrollView
             contentContainerStyle={{ paddingTop: insets.top + 4, paddingBottom: insets.bottom + 40 }}
             keyboardShouldPersistTaps="handled"

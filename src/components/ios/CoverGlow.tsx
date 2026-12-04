@@ -21,9 +21,11 @@ export interface CoverGlowProps {
  * 这样状态栏区域也是封面取色，滚动时顶部始终保持氛围。
  */
 export default memo(({ uri, seed = 0, height }: CoverGlowProps) => {
-  const { colors, isDark } = useIOSTheme()
+  const { colors, isDark, solidBackground } = useIOSTheme()
   const id = useId().replace(/:/g, '')
   const [c1, c2] = coverPalette(seed)
+
+  if (solidBackground) return null
 
   return (
     <View pointerEvents="none" style={[styles.container, { height }]}>

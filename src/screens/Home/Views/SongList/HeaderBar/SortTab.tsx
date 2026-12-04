@@ -6,6 +6,8 @@ import IOSSegmentedControl from '@/components/ios/SegmentedControl'
 
 /** 与右侧标签胶囊同高，保证同一行高度一致 */
 const SORT_HEIGHT = 34
+/** 固定分段宽度：排序只有 2～5 项，不再拉伸整行，留给右侧标签 */
+const SORT_SEGMENT_WIDTH = 48
 
 export interface SortTabProps {
   onSortChange: (id: string) => void
@@ -50,7 +52,7 @@ export default forwardRef<SortTabType, SortTabProps>(({ onSortChange }, ref) => 
         setActiveId(next.id)
       }}
       height={SORT_HEIGHT}
-      style={{ flex: 1 }}
+      segmentWidth={SORT_SEGMENT_WIDTH}
     />
   )
 })

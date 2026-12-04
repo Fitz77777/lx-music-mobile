@@ -1,4 +1,4 @@
-import { forwardRef, memo, useCallback, useImperativeHandle, useMemo, useState } from 'react'
+import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { FlatList, Pressable, View } from 'react-native'
 
 import Image from '@/components/common/Image'
@@ -11,6 +11,9 @@ import { playList } from '@/core/player/player'
 import { getList } from '@/core/player/playInfo'
 
 const ITEM_HEIGHT = 56
+/** 列表最大高度；上下留出半屏高，当前歌曲才能停在正中 */
+const LIST_MAX_HEIGHT = 322
+const VERTICAL_PADDING = (LIST_MAX_HEIGHT - ITEM_HEIGHT) / 2
 
 const ListItem = memo(({ item, index, active, onPress }: {
   item: LX.Music.MusicInfo
@@ -83,6 +86,7 @@ export default forwardRef<PlayQueueModalType, {}>((props, ref) => {
   const t = useI18n()
   const { colors, accent, spacing } = useIOSTheme()
   const [visible, setVisible] = useState(false)
+  const listRef = useRef<FlatList<LX.Music.MusicInfo>>(null)
   const playInfo = usePlayInfo()
 
   const listId = playInfo.playerListId
@@ -100,6 +104,21 @@ export default forwardRef<PlayQueueModalType, {}>((props, ref) => {
       setVisible(true)
     },
   }))
+
+  const scrollToActive = useCallback(() => {
+    // 内容上下各留了 (视口 - 行高) / 2 的空白，直接把行顶滚到 index * 行高即可居中
+    listRef.current?.scrollToOffset({
+      offset: Math.max(0, activeIndex) * ITEM_HEIGHT,
+      animated: false,
+    })
+  }, [activeIndex])
+
+  // 每次打开都把当前播放歌曲滚到列表中间
+  useEffect(() => {
+    if (!visible) return
+    const timer = setTimeout(scrollToActive, 80)
+    return () => { clearTimeout(timer) }
+  }, [visible, scrollToActive, list.length])
 
   const handlePress = useCallback((index: number) => {
     if (!listId || index === activeIndex) return
@@ -126,8 +145,10 @@ export default forwardRef<PlayQueueModalType, {}>((props, ref) => {
       description={t('play_queue_count', { num: list.length })}
     >
       <FlatList
-        style={{ maxHeight: 322, flexGrow: 0, marginBottom: spacing.lg }}
+        ref={listRef}
+        style={{ maxHeight: LIST_MAX_HEIGHT, flexGrow: 0, marginBottom: spacing.lg }}
         contentContainerStyle={{
+          paddingVertical: VERTICAL_PADDING,
           borderRadius: 12,
           overflow: 'hidden',
           backgroundColor: colors.secondaryGroupedBackground,
@@ -137,7 +158,7 @@ export default forwardRef<PlayQueueModalType, {}>((props, ref) => {
         keyExtractor={keyExtractor}
         getItemLayout={getItemLayout}
         ItemSeparatorComponent={Separator}
-        initialScrollIndex={Math.max(0, activeIndex - 2)}
+        onLayout={() => { if (visible) requestAnimationFrame(scrollToActive) }}
         maxToRenderPerBatch={10}
         windowSize={5}
         removeClippedSubviews

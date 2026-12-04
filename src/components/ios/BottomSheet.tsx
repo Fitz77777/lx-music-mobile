@@ -16,6 +16,7 @@ import { iosPad, iosShadow } from '@/theme/ios/tokens'
 import { useIsPad } from '@/utils/hooks'
 import IOSText from './Text'
 import GlassBlur from './GlassBlur'
+import { acquirePageDragLock } from '@/navigation/pageDragLock'
 
 export interface BottomSheetProps {
   visible: boolean
@@ -53,6 +54,12 @@ export default memo(({
   const [mounted, setMounted] = useState(visible)
   const [sheetHeight, setSheetHeight] = useState(420)
   const anim = useRef(new Animated.Value(visible ? 1 : 0)).current
+
+  // 面板里的列表滚动不能触发页面的下拉收起手势
+  useEffect(() => {
+    if (!visible) return
+    return acquirePageDragLock()
+  }, [visible])
 
   useEffect(() => {
     if (visible) {

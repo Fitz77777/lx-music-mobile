@@ -11,6 +11,7 @@ import {
 import { Navigation } from 'react-native-navigation'
 
 import { removeComponentId } from '@/core/common'
+import { isPageDragLocked } from './pageDragLock'
 import type { PageChromeMode, PageTransitionMode } from './pageConfig'
 import {
   animatePageChrome,
@@ -121,11 +122,11 @@ export function withOverlayTransition<P extends { componentId: string }>(
       // 纵向播放页走冒泡阶段，让歌词列表 / 进度条等可滚动子视图优先处理，
       // 空白区域和封面上的下拉再交给页面收起，做到「任意位置都能下拉」。
       onMoveShouldSetPanResponderCapture: (_evt, gesture) => {
-        if (closingRef.current || isVertical) return false
+        if (closingRef.current || isVertical || isPageDragLocked()) return false
         return gesture.dx > 12 && gesture.dx > Math.abs(gesture.dy) * 1.4
       },
       onMoveShouldSetPanResponder: (_evt, gesture) => {
-        if (closingRef.current || !isVertical) return false
+        if (closingRef.current || !isVertical || isPageDragLocked()) return false
         return gesture.dy > 10 && gesture.dy > Math.abs(gesture.dx) * 1.4
       },
       onPanResponderTerminationRequest: () => false,

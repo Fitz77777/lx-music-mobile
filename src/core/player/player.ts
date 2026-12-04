@@ -4,6 +4,7 @@ import {
 } from '@/core/player/playStatus'
 import { setProgress as updatePlayProgress } from '@/core/player/progress'
 import playerState from '@/store/player/state'
+import playerActions from '@/store/player/action'
 import settingState from '@/store/setting/state'
 import {
   getList,
@@ -157,6 +158,8 @@ export const setMusicUrl = (musicInfo: LX.Music.MusicInfo | LX.Download.ListItem
     currentStreamInfo.musicId = musicInfo.id
     currentStreamInfo.url = result.url
     currentStreamInfo.quality = result.quality
+    // 记录实际解析到的音质，播放页的音质标签以它为准
+    playerActions.setPlayQuality(result.quality ?? null)
     setResource(musicInfo, result.url, currentTime, result.quality)
   }).catch((err: any) => {
     setStatusText(err.message as string)

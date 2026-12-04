@@ -23,6 +23,8 @@ export interface InitState {
 
   playedList: LX.Player.PlayMusicInfo[]
   tempPlayList: LX.Player.PlayMusicInfo[]
+  /** 当前实际播放流的音质（由解析到的 URL 决定，可能低于可用最高音质） */
+  playQuality: LX.Quality | null
 
   loadErrorPicUrl: string
 
@@ -71,6 +73,7 @@ const state: InitState = {
 
   playedList: [],
   tempPlayList: [],
+  playQuality: null,
 
   progress: {
     nowPlayTime: 0,

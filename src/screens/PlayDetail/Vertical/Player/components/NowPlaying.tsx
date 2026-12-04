@@ -2,7 +2,7 @@ import { memo, useEffect, useState } from 'react'
 import { View } from 'react-native'
 
 import IOSText from '@/components/ios/Text'
-import { usePlayerMusicInfo, usePlayMusicInfo } from '@/store/player/hook'
+import { usePlayerMusicInfo, usePlayMusicInfo, usePlayQuality } from '@/store/player/hook'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { getSourceColor } from '@/components/ios/sourceColor'
 import { LIST_IDS } from '@/config/constant'
@@ -13,7 +13,7 @@ import commonState from '@/store/common/state'
 import PlayMoreButton from './PlayMoreButton'
 import GlassIconButton from './GlassIconButton'
 import { PlayerComment, PlayerHeart } from './PlayerIcons'
-import { getMusicFormat } from '../../../format'
+import { getMusicFormat, getQualityFormat } from '../../../format'
 
 /** 当前歌曲是否已在我的收藏里 */
 const useIsLove = (musicId: string | null) => {
@@ -54,7 +54,8 @@ export default memo(() => {
   const { colors, accent } = useIOSTheme()
   const source = (playMusicInfo.musicInfo as LX.Music.MusicInfo | null | undefined)?.source ?? ''
   const color = getSourceColor(source)
-  const format = getMusicFormat(playMusicInfo.musicInfo)
+  const playQuality = usePlayQuality()
+  const format = getQualityFormat(playQuality) || getMusicFormat(playMusicInfo.musicInfo)
   const isLove = useIsLove(musicInfo.id)
 
   const handleToggleLove = () => {

@@ -36,6 +36,9 @@ export default () => {
   const [loading, setLoading] = useState(false)
   const prevSource = useRef('')
   const isUnmountedRef = useRef(false)
+  // handleShow 只注册一次，用 ref 取最新语言，避免切换语言后分组名还是旧的
+  const tRef = useRef(t)
+  tRef.current = t
 
   useEffect(() => {
     isUnmountedRef.current = false
@@ -44,17 +47,18 @@ export default () => {
       setActiveId(id)
       setKeyword('')
       if (source == prevSource.current) return
-      prevSource.current = source
       setLoading(true)
-      setList([{ name: '', list: [{ name: t('songlist_tag_default'), id: '', parent_id: '', parent_name: '', source }] }])
+      setList([{ name: '', list: [{ name: tRef.current('songlist_tag_default'), id: '', parent_id: '', parent_name: '', source }] }])
       void getTags(source).then(tagInfo => {
         if (isUnmountedRef.current) return
+        // 成功后才记住这个音源；失败时下次打开同一音源会重新请求
+        prevSource.current = source
         setLoading(false)
         setList([
-          { name: '', list: [{ name: t('songlist_tag_default'), id: '', parent_id: '', parent_name: '', source }] },
-          { name: t('songlist_tag_hot'), list: [...tagInfo.hotTag] },
+          { name: '', list: [{ name: tRef.current('songlist_tag_default'), id: '', parent_id: '', parent_name: '', source }] },
+          { name: tRef.current('songlist_tag_hot'), list: [...tagInfo.hotTag] },
           ...tagInfo.tags,
-        ].filter(t => t.list.length))
+        ].filter(g => g.list.length))
       }).catch(() => {
         if (isUnmountedRef.current) return
         setLoading(false)
@@ -183,12 +187,27 @@ export default () => {
         </View>
       </ScrollView>
       <Pressable
+        onPress={() => {
+          setVisible(false)
+          // 等当前浮层的关闭动画走完，再弹「打开歌单」浮层，避免两个 Modal 叠在一起
+          setTimeout(() => { global.app_event.showSonglistOpenList() }, 220)
+        }}
+        style={({ pressed }) => ({
+          height: 40,
+          alignItems: 'center',
+          justifyContent: 'center',
+          marginTop: spacing.sm,
+          opacity: pressed ? 0.6 : 1,
+        })}
+      >
+        <IOSText variant="footnote" color={colors.secondaryLabel}>{t('songlist_open_playlist')}</IOSText>
+      </Pressable>
+      <Pressable
         onPress={handleClose}
         style={({ pressed }) => ({
           height: 44,
           alignItems: 'center',
           justifyContent: 'center',
-          marginTop: spacing.xs,
           opacity: pressed ? 0.6 : 1,
         })}
       >

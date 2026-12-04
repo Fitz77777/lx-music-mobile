@@ -1,10 +1,8 @@
-import { importUserApi } from '@/core/userApi'
+import { importUserApi, MAX_SCRIPT_SIZE } from '@/core/userApi'
 import { readFile } from '@/utils/fs'
 import { log } from '@/utils/log'
 import { toast } from '@/utils/tools'
 import { httpFetch } from '@/utils/request'
-
-const MAX_SCRIPT_SIZE = 9_000_000
 
 
 export const handleImportScript = async(script: string, updateUrl = '') => {

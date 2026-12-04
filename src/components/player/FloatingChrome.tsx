@@ -58,7 +58,13 @@ export default ({
     }).start()
   }, [hidden, chromeAnim])
 
-  const tabActiveId = activeId == 'nav_search' ? 'nav_recommend' : activeId
+  // 搜索页 / 设置页不是底部标签：搜索沿用推荐，设置沿用「我的」，
+  // 否则切换时选中胶囊会先跳到第 1 个标签，返回时再从「推荐」滑到「我的」。
+  const tabActiveId = activeId == 'nav_search'
+    ? 'nav_recommend'
+    : activeId == 'nav_setting'
+      ? 'nav_love'
+      : activeId
   const items: TabBarItem[] = NAV_MENUS
     .filter(menu => (TAB_IDS as readonly string[]).includes(menu.id))
     .map(menu => ({

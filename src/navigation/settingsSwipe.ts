@@ -1,6 +1,7 @@
 import { Animated, Easing } from 'react-native'
 
 import { setNavActiveId } from '@/core/common'
+import commonState from '@/store/common/state'
 
 /**
  * 设置页退场进度：0 = 设置页完全展开，1 = 已整体滑出、回到「我的」。
@@ -22,6 +23,13 @@ const ease = Easing.bezier(0.32, 0.72, 0, 1)
 const RESET_DELAY = 320
 
 let closing = false
+let resetTimer: ReturnType<typeof setTimeout> | null = null
+
+const clearResetTimer = () => {
+  if (resetTimer == null) return
+  clearTimeout(resetTimer)
+  resetTimer = null
+}
 
 export const isSettingsClosing = () => closing
 
@@ -29,6 +37,7 @@ export const isSettingsClosing = () => closing
 export const closeSettings = () => {
   if (closing) return
   closing = true
+  clearResetTimer()
   Animated.timing(settingsSwipeProgress, {
     toValue: 1,
     duration: DURATION,
@@ -39,8 +48,11 @@ export const closeSettings = () => {
       closing = false
       return
     }
-    setNavActiveId('nav_love')
-    setTimeout(() => {
+    // 平板侧栏在动画期间可能已经切到别的标签，只在仍停留在设置时回到「我的」
+    if (commonState.navActiveId == 'nav_setting') setNavActiveId('nav_love')
+    clearResetTimer()
+    resetTimer = setTimeout(() => {
+      resetTimer = null
       settingsSwipeProgress.setValue(0)
       closing = false
     }, RESET_DELAY)
@@ -49,6 +61,7 @@ export const closeSettings = () => {
 
 /** 回到设置页时归零（重新进入设置 / 切换主题等导致的重挂载） */
 export const resetSettingsSwipe = () => {
+  clearResetTimer()
   closing = false
   settingsSwipeProgress.stopAnimation()
   settingsSwipeProgress.setValue(0)
@@ -56,6 +69,7 @@ export const resetSettingsSwipe = () => {
 
 /** 松手未达到阈值：弹回原位 */
 export const cancelSettingsSwipe = () => {
+  clearResetTimer()
   Animated.spring(settingsSwipeProgress, {
     toValue: 0,
     damping: 22,

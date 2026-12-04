@@ -21,13 +21,15 @@ export interface SelectRowProps {
   options: readonly SelectRowOption[]
   onSelect: (value: string) => void
   disabled?: boolean
+  /** 由 ListSection 自动注入 */
+  isLast?: boolean
 }
 
 /**
  * iOS 设置选择行：左侧标题，右侧当前值 + 下拉箭头。
  * 点击后贴着行弹出下拉菜单，选中即关闭（原型设置页交互）。
  */
-export default memo(({ label, value, options, onSelect, disabled = false }: SelectRowProps) => {
+export default memo(({ label, value, options, onSelect, disabled = false, isLast = false }: SelectRowProps) => {
   const { colors, accent, spacing, hairline } = useIOSTheme()
   const [visible, setVisible] = useState(false)
   const anchorRef = useRef<ViewType>(null)
@@ -84,6 +86,18 @@ export default memo(({ label, value, options, onSelect, disabled = false }: Sele
           <Path d="M2.5 6.5 6.5 2.5l4 4" stroke={accent} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
           <Path d="M2.5 10.5l4 4 4-4" stroke={accent} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
         </Svg>
+        {!isLast
+          ? (
+              <View style={{
+                position: 'absolute',
+                left: spacing.lg,
+                right: 0,
+                bottom: 0,
+                height: hairline,
+                backgroundColor: colors.rowSeparator,
+              }} />
+            )
+          : null}
       </Pressable>
       <IOSPopover
         visible={visible}

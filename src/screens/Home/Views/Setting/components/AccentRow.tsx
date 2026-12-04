@@ -12,10 +12,15 @@ import { IOS_ACCENTS, isCustomAccent } from '@/theme/accents'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useI18n } from '@/lang'
 
+export interface AccentRowProps {
+  /** 由 ListSection 自动注入 */
+  isLast?: boolean
+}
+
 /** 一级设置「强调色」行：显示当前颜色，点击打开取色盘 + 常见色。 */
-export default memo(() => {
+export default memo(({ isLast = false }: AccentRowProps) => {
   const t = useI18n()
-  const { colors, accent, spacing } = useIOSTheme()
+  const { colors, accent, spacing, hairline } = useIOSTheme()
   const accentId = useSettingValue('theme.accent')
   const [visible, setVisible] = useState(false)
 
@@ -56,6 +61,18 @@ export default memo(() => {
           <Path d="M2.5 6.5 6.5 2.5l4 4" stroke={accent} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
           <Path d="M2.5 10.5l4 4 4-4" stroke={accent} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
         </Svg>
+        {!isLast
+          ? (
+              <View style={{
+                position: 'absolute',
+                left: spacing.lg,
+                right: 0,
+                bottom: 0,
+                height: hairline,
+                backgroundColor: colors.rowSeparator,
+              }} />
+            )
+          : null}
       </Pressable>
       <IOSBottomSheet
         visible={visible}

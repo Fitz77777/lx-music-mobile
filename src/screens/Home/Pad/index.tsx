@@ -13,7 +13,6 @@ import SizeView from '@/components/SizeView'
 import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 import PageStack from '@/navigation/PageStack'
 import Main from '../Vertical/Main'
-import Header from '../IOS/Header'
 
 import Sidebar, { type PadSidebarGroup, type PadSidebarItem } from './Sidebar'
 import type { InitState } from '@/store/common/state'
@@ -72,9 +71,8 @@ export default () => {
           />
         </View>
         <View style={{ flex: 1, backgroundColor: pageBackground }}>
-          <SafeAreaView>
-            <Header />
-          </SafeAreaView>
+          {/* 设置页的大标题由页面内部绘制，这里只保留安全区占位，避免平板上出现两个标题 */}
+          <SafeAreaView />
           {/* 内容区随窗口自适应铺满（iPad 可自由调整窗口大小） */}
           <View style={{
             flex: 1,

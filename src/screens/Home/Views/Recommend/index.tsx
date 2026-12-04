@@ -39,6 +39,9 @@ export default memo(() => {
   const theme = useTheme()
   const accounts = useAccounts()
   const [source, setSource] = useState<LX.OnlineSource>(DEFAULT_SOURCE)
+  // 异步请求返回时用 ref 比对当前音源，避免把旧音源的推荐写进播放列表
+  const sourceRef = useRef(source)
+  sourceRef.current = source
   const account = accounts[source]
   const accountApi = getAccountApi(source)
   const [sourceMenuVisible, setSourceMenuVisible] = useState(false)
@@ -115,18 +118,22 @@ export default memo(() => {
       return
     }
     setDailyPlaying(true)
+    const requestSource = source
     try {
-      const result = await getDailyRecommend(source)
+      const result = await getDailyRecommend(requestSource)
+      // 请求期间切了音源：丢弃旧音源的结果
+      if (sourceRef.current != requestSource) return
       if (!result.list.length) {
         toast(t('recommend_load_failed'))
         return
       }
-      await setTempList(`recommend__${source}`, [...result.list])
+      await setTempList(`recommend__${requestSource}`, [...result.list])
       await playList(LIST_IDS.TEMP, 0)
     } catch (err) {
+      if (sourceRef.current != requestSource) return
       if (isAuthRequiredError(err)) {
         toast(t('account_login_required_tip'))
-        void logoutAccount(source)
+        void logoutAccount(requestSource)
       } else {
         toast(err instanceof Error && err.message ? err.message : String(err))
       }
@@ -499,7 +506,6 @@ const DailyCard = memo(({ sourceColor, sourceName, date, onPress, onPlayAll, pla
             })}
           >
             <IOSText size={14} weight="600" color={sourceColor}>{t('recommend_view_list')}</IOSText>
-            <IOSIcon name="chevron-right" size={12} color={sourceColor} />
           </Pressable>
         </View>
       </View>

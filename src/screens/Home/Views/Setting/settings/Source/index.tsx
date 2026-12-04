@@ -13,13 +13,11 @@ import { toast, confirmDialog } from '@/utils/tools'
 import { useSettingValue } from '@/store/setting/hook'
 import { useStatus, useUserApiList } from '@/store/userApi'
 import { setApiSource } from '@/core/apiSource'
-import { refreshUserApi, setUserApiUpdateUrl, removeUserApi } from '@/core/userApi'
+import { MAX_USER_API_NUM, refreshUserApi, setUserApiUpdateUrl, removeUserApi } from '@/core/userApi'
 import apiSourceInfo from '@/utils/musicSdk/api-source-info'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { importUserApiFromUrls, parseApiUrls } from '../Basic/UserApiEditModal/action'
 import ScriptImportExport, { type ScriptImportExportType } from '../Basic/UserApiEditModal/ScriptImportExport'
-
-const MAX_SOURCE_NUM = 20
 
 const formatVersion = (version: string) => /^\d/.test(version) ? `v${version}` : version
 
@@ -52,7 +50,13 @@ export default memo(() => {
     })
     if (!confirm) return
     const nextList = list.filter(api => api.id != item.id)
-    await removeUserApi([item.id])
+    try {
+      await removeUserApi([item.id])
+    } catch (err) {
+      console.log(err)
+      toast(t('source_manage_remove_failed'), 'long')
+      return
+    }
     if (item.id == activeId) {
       setApiSource(nextList[0]?.id ?? apiSourceInfo.find(api => !api.disabled)?.id ?? '')
     }
@@ -63,6 +67,7 @@ export default memo(() => {
       toast(t('source_manage_no_url'))
       return
     }
+    if (refreshing != null) return
     setRefreshing(item.id)
     try {
       await refreshUserApi(item.id)
@@ -72,7 +77,7 @@ export default memo(() => {
     } finally {
       setRefreshing(null)
     }
-  }, [t])
+  }, [refreshing, t])
 
   const handleEdit = useCallback((item: LX.UserApi.UserApiInfo) => {
     setEditTarget(item)
@@ -81,7 +86,16 @@ export default memo(() => {
 
   const handleSaveUrl = useCallback(async() => {
     if (!editTarget) return
-    await setUserApiUpdateUrl(editTarget.id, editUrl)
+    try {
+      if (!await setUserApiUpdateUrl(editTarget.id, editUrl)) {
+        toast(t('source_manage_url_update_failed'), 'long')
+        return
+      }
+    } catch (err) {
+      console.log(err)
+      toast(t('source_manage_url_update_failed'), 'long')
+      return
+    }
     setEditTarget(null)
     toast(t('source_manage_url_updated'))
   }, [editTarget, editUrl, t])
@@ -92,7 +106,7 @@ export default memo(() => {
       toast(t('user_api_btn_import_online_empty_tip'))
       return
     }
-    if (urls.length + list.length > MAX_SOURCE_NUM) {
+    if (urls.length + list.length > MAX_USER_API_NUM) {
       toast(t('user_api_max_tip'), 'long')
       return
     }

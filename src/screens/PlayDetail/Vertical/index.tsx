@@ -11,8 +11,9 @@ import Lyric from './Lyric'
 import PlayBackground from './components/PlayBackground'
 import CoverArt from '@/components/ios/CoverArt'
 import IOSText from '@/components/ios/Text'
-import { usePlayerMusicInfo, usePlayMusicInfo } from '@/store/player/hook'
-import { getMusicFormat } from '../format'
+import { usePlayerMusicInfo, usePlayMusicInfo, usePlayQuality } from '@/store/player/hook'
+import { useSettingValue } from '@/store/setting/hook'
+import { getMusicFormat, getQualityFormat } from '../format'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { screenkeepAwake, screenUnkeepAwake } from '@/utils/nativeModules/utils'
 import commonState, { type InitState as CommonState } from '@/store/common/state'
@@ -40,7 +41,10 @@ export default memo(({ componentId }: { componentId: string }) => {
   const musicInfo = usePlayerMusicInfo()
   const playMusicInfo = usePlayMusicInfo()
   const { colors } = useIOSTheme()
-  const format = getMusicFormat(playMusicInfo.musicInfo)
+  const playQuality = usePlayQuality()
+  const qualitySetting = useSettingValue('player.playQuality')
+  // 优先用实际解析到的音质；链接还没出来时用设置里选的音质，而不是歌曲最高可用音质
+  const format = getQualityFormat(playQuality) || getMusicFormat(playMusicInfo.musicInfo, qualitySetting)
   const stage = useRef(new Animated.Value(1)).current
 
   // 封面 / 歌词切换：当前舞台缩放淡出，切换后放大淡入（原型 5.3）
@@ -122,7 +126,7 @@ export default memo(({ componentId }: { componentId: string }) => {
                       position: 'absolute',
                       left: 20,
                       right: 20,
-                      top: 6,
+                      top: 16,
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: 12,

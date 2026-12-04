@@ -30,8 +30,11 @@ export default ({ componentId, onShowLyrics }: { componentId: string, onShowLyri
   const coverScale = useRef(new Animated.Value(1)).current
   const lyricLines = useLrcSet()
   const { line } = useLrcPlay()
-  const currentLine = lyricLines[line]?.text ?? ''
-  const nextLine = lyricLines[line + 1]?.text ?? ''
+  // 封面下方最多预览 5 行歌词：当前句 + 后面 4 句
+  const previewLines = useMemo(() => {
+    if (line < 0) return []
+    return lyricLines.slice(line, line + 5).map(item => item.text).filter(Boolean)
+  }, [line, lyricLines])
   const { width: winWidth, height: winHeight } = useWindowSize()
   const statusBarHeight = useStatusbarHeight()
   const { colors } = useIOSTheme()
@@ -94,29 +97,36 @@ export default ({ componentId, onShowLyrics }: { componentId: string, onShowLyri
           </CoverArt>
         </Animated.View>
       </Pressable>
-      {currentLine
+      {previewLines.length
         ? (
-            <View style={{ marginTop: 40, maxWidth: 330, alignItems: 'center', paddingHorizontal: 20 }}>
-              <IOSText
-                size={20}
-                weight="700"
-                align="center"
-                numberOfLines={1}
-                allowFontScaling={false}
-                style={{ lineHeight: 26 }}
-              >{currentLine}</IOSText>
-              {nextLine
-                ? (
-                    <IOSText
-                      size={15}
-                      color={colors.secondaryLabel}
-                      align="center"
-                      numberOfLines={1}
-                      allowFontScaling={false}
-                      style={{ marginTop: 6, lineHeight: 20 }}
-                    >{nextLine}</IOSText>
-                  )
-                : null}
+            <View style={{ marginTop: 32, maxWidth: 340, alignItems: 'center', paddingHorizontal: 20 }}>
+              {
+                previewLines.map((text, index) => (
+                  index == 0
+                    ? (
+                        <IOSText
+                          key={`${line}_${index}`}
+                          size={20}
+                          weight="700"
+                          align="center"
+                          numberOfLines={1}
+                          allowFontScaling={false}
+                          style={{ lineHeight: 26 }}
+                        >{text}</IOSText>
+                      )
+                    : (
+                        <IOSText
+                          key={`${line}_${index}`}
+                          size={15}
+                          color={colors.secondaryLabel}
+                          align="center"
+                          numberOfLines={1}
+                          allowFontScaling={false}
+                          style={{ marginTop: 6, lineHeight: 20 }}
+                        >{text}</IOSText>
+                      )
+                ))
+              }
             </View>
           )
         : null}

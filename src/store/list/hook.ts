@@ -74,9 +74,15 @@ export const useListMusics = (listId: string) => {
   const [list, setList] = useState<LX.List.ListMusics>([])
 
   useEffect(() => {
+    let cancelled = false
     const load = () => {
       void getListMusics(listId).then(musics => {
+        // 列表 id 切换或组件卸载后，旧请求的结果不能再覆盖新状态
+        if (cancelled) return
         setList([...musics])
+      }).catch(err => {
+        if (cancelled) return
+        console.log(err)
       })
     }
     const handleChange = (ids: string[]) => {
@@ -86,6 +92,7 @@ export const useListMusics = (listId: string) => {
     load()
     global.app_event.on('myListMusicUpdate', handleChange)
     return () => {
+      cancelled = true
       global.app_event.off('myListMusicUpdate', handleChange)
     }
   }, [listId])

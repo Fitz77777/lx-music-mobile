@@ -249,7 +249,7 @@ export default ({ componentId, source }: RecommendDailyProps) => {
               numberOfLines={1}
               allowFontScaling={false}
               style={{ flex: 1, lineHeight: 17 }}
-            >{account?.nickname ?? t('account_status_not_logged_in')}</IOSText>
+            >{account ? (account.nickname ? account.nickname : sourceName) : t('account_status_not_logged_in')}</IOSText>
           </View>
           <IOSText
             variant="footnote"

@@ -25,8 +25,16 @@ export default {
   },
   setPlayMusicInfo(listId: string | null, musicInfo: LX.Download.ListItem | LX.Music.MusicInfo | null, isTempPlay: boolean = false) {
     state.playMusicInfo = { listId, musicInfo, isTempPlay }
+    // 换歌/停止时先清掉旧音质，等新链接解析完再回填
+    if (state.playQuality != null) this.setPlayQuality(null)
 
     global.state_event.playMusicInfoChanged(state.playMusicInfo)
+  },
+  setPlayQuality(quality: LX.Quality | null) {
+    if (state.playQuality == quality) return
+    state.playQuality = quality
+
+    global.state_event.playQualityChanged(quality)
   },
   setMusicInfo(_musicInfo: Partial<LX.Player.MusicInfo>) {
     for (const key of musicInfoKeys) {

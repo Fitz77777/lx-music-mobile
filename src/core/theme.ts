@@ -21,11 +21,11 @@ export const applyTheme = () => {
 }
 
 export const setThemeMode = (mode: ThemeMode) => {
+  // configUpdated 监听里会调用 applyTheme，这里不要重复构建一次主题
   updateSetting({ 'theme.mode': mode })
-  applyTheme()
 }
 
 export const setThemeAccent = (accent: string) => {
+  // 拖动取色盘时每帧都会走到这里，只更新设置，主题由 configUpdated 统一应用
   updateSetting({ 'theme.accent': accent })
-  applyTheme()
 }

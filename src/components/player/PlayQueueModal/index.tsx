@@ -1,5 +1,10 @@
-import { forwardRef, memo, useCallback, useImperativeHandle, useMemo, useState } from 'react'
-import { FlatList, Pressable, View } from 'react-native'
+import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import {
+  Animated, FlatList, Pressable, View,
+  type GestureResponderEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native'
 
 import Image from '@/components/common/Image'
 import IOSBottomSheet from '@/components/ios/BottomSheet'
@@ -11,6 +16,7 @@ import { playList } from '@/core/player/player'
 import { getList } from '@/core/player/playInfo'
 
 const ITEM_HEIGHT = 56
+const LIST_MAX_HEIGHT = 322
 
 const ListItem = memo(({ item, index, active, onPress }: {
   item: LX.Music.MusicInfo
@@ -26,6 +32,8 @@ const ListItem = memo(({ item, index, active, onPress }: {
       onPress={() => { onPress(index) }}
       style={({ pressed }) => ({
         height: ITEM_HEIGHT,
+        marginHorizontal: 6,
+        borderRadius: 10,
         flexDirection: 'row',
         alignItems: 'center',
         paddingHorizontal: 12,
@@ -71,7 +79,8 @@ const ListItem = memo(({ item, index, active, onPress }: {
 
 const Separator = () => {
   const { colors, hairline } = useIOSTheme()
-  return <View style={{ height: hairline, backgroundColor: colors.rowSeparator }} />
+  // 与当前播放行的圆角高亮同宽，细线不会比高亮背景更宽
+  return <View style={{ height: hairline, marginHorizontal: 6, backgroundColor: colors.rowSeparator }} />
 }
 
 export interface PlayQueueModalType {
@@ -81,8 +90,18 @@ export interface PlayQueueModalType {
 /** iOS 播放队列：底部面板（原型 #queueSheet），点击歌曲直接切歌 */
 export default forwardRef<PlayQueueModalType, {}>((props, ref) => {
   const t = useI18n()
-  const { colors, accent, spacing } = useIOSTheme()
+  const { colors, spacing } = useIOSTheme()
   const [visible, setVisible] = useState(false)
+  // 列表在顶部时关掉原生滚动，才能拿到 move 事件做「继续下拉关闭面板」
+  const [scrollEnabled, setScrollEnabled] = useState(true)
+  const listRef = useRef<FlatList<LX.Music.MusicInfo>>(null)
+  const dragY = useRef(new Animated.Value(0)).current
+  const scrollYRef = useRef(0)
+  const touchRef = useRef({ y: 0, top: 0, mode: '' as '' | 'sheet' | 'list' })
+  // 从顶部往上拖时原生滚动是关掉的，松手用一次平滑滚动补一点惯性
+  const lastMoveRef = useRef({ y: 0, t: 0, v: 0 })
+  // 下拉关闭时手指可能还按在某一行的 Pressable 上，松手不要顺带切歌
+  const suppressPressRef = useRef(false)
   const playInfo = usePlayInfo()
 
   const listId = playInfo.playerListId
@@ -101,7 +120,87 @@ export default forwardRef<PlayQueueModalType, {}>((props, ref) => {
     },
   }))
 
+  const scrollToActive = useCallback(() => {
+    // 与 viewPosition: 0.5 等价：尽量居中，靠近首尾时贴边，不产生空白
+    const maxOffset = Math.max(0, list.length * ITEM_HEIGHT - LIST_MAX_HEIGHT)
+    const offset = Math.min(maxOffset, Math.max(0, activeIndex * ITEM_HEIGHT - (LIST_MAX_HEIGHT - ITEM_HEIGHT) / 2))
+    scrollYRef.current = offset
+    listRef.current?.scrollToOffset({ offset, animated: false })
+  }, [activeIndex, list.length])
+
+  // 每次打开都把当前播放歌曲滚到列表中间，并复位下拉位移
+  useEffect(() => {
+    if (!visible) return
+    dragY.setValue(0)
+    const timer = setTimeout(scrollToActive, 80)
+    return () => { clearTimeout(timer) }
+  }, [visible, scrollToActive, list.length, dragY])
+
+  const handleTouchStart = useCallback((e: GestureResponderEvent) => {
+    suppressPressRef.current = false
+    touchRef.current = { y: e.nativeEvent.pageY, top: scrollYRef.current, mode: '' }
+    lastMoveRef.current = { y: e.nativeEvent.pageY, t: e.nativeEvent.timestamp, v: 0 }
+  }, [])
+
+  // 滚到第一首时关掉原生滚动：这样下拉手势会交给面板（原生 ScrollView 会吃掉纵向手势），
+  // 往下拖就关闭、往上拖继续滚列表；离开顶部后再交还原生滚动，保留惯性。
+  const handleScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = e.nativeEvent.contentOffset.y
+    scrollYRef.current = y
+    setScrollEnabled(y > 0.5)
+  }, [])
+
+  const handleTouchMove = useCallback((e: GestureResponderEvent) => {
+    const touch = touchRef.current
+    const dy = e.nativeEvent.pageY - touch.y
+    if (!touch.mode) {
+      if (Math.abs(dy) < 4) return
+      touch.mode = dy > 0 ? 'sheet' : 'list'
+    }
+    if (touch.mode === 'sheet') {
+      suppressPressRef.current = true
+      dragY.setValue(Math.max(0, dy))
+    } else {
+      const last = lastMoveRef.current
+      const dt = e.nativeEvent.timestamp - last.t
+      if (dt > 0) last.v = (e.nativeEvent.pageY - last.y) / dt
+      last.y = e.nativeEvent.pageY
+      last.t = e.nativeEvent.timestamp
+      listRef.current?.scrollToOffset({ offset: Math.max(0, touch.top - dy), animated: false })
+    }
+  }, [dragY])
+
+  const handleTouchEnd = useCallback((e: GestureResponderEvent) => {
+    const touch = touchRef.current
+    const mode = touch.mode
+    touchRef.current = { ...touch, mode: '' }
+    // 留在顶部时继续保持原生滚动关闭，下一次下拉才能继续关闭面板
+    setScrollEnabled(scrollYRef.current > 0.5)
+    if (mode !== 'sheet') {
+      // 补一段惯性，避免从顶部往上滑时「松手就停」
+      const v = lastMoveRef.current.v
+      if (mode === 'list' && v < -0.05) {
+        const offset = scrollYRef.current + Math.min(600, -v * 300)
+        listRef.current?.scrollToOffset({ offset, animated: true })
+      }
+      return
+    }
+    const dy = e.nativeEvent.pageY - touch.y
+    if (dy > 80) {
+      setVisible(false)
+      return
+    }
+    Animated.spring(dragY, {
+      toValue: 0,
+      useNativeDriver: false,
+      damping: 22,
+      stiffness: 260,
+      mass: 0.9,
+    }).start()
+  }, [dragY])
+
   const handlePress = useCallback((index: number) => {
+    if (suppressPressRef.current) return
     if (!listId || index === activeIndex) return
     void playList(listId, index)
   }, [activeIndex, listId])
@@ -122,11 +221,25 @@ export default forwardRef<PlayQueueModalType, {}>((props, ref) => {
     <IOSBottomSheet
       visible={visible}
       onClose={() => { setVisible(false) }}
-      title={t('play_queue_title')}
-      description={t('play_queue_count', { num: list.length })}
+      dragY={dragY}
+      header={(
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+          <IOSText variant="title3" weight="700" numberOfLines={1} style={{ letterSpacing: 0.2 }}>{t('playing')}</IOSText>
+          <IOSText variant="footnote" color={colors.secondaryLabel} numberOfLines={1}>
+            {t('play_queue_count', { num: list.length })}
+          </IOSText>
+        </View>
+      )}
     >
+      <View
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchEnd}
+      >
       <FlatList
-        style={{ maxHeight: 322, flexGrow: 0, marginBottom: spacing.lg }}
+        ref={listRef}
+        style={{ maxHeight: LIST_MAX_HEIGHT, flexGrow: 0, marginBottom: spacing.lg }}
         contentContainerStyle={{
           borderRadius: 12,
           overflow: 'hidden',
@@ -137,25 +250,16 @@ export default forwardRef<PlayQueueModalType, {}>((props, ref) => {
         keyExtractor={keyExtractor}
         getItemLayout={getItemLayout}
         ItemSeparatorComponent={Separator}
-        initialScrollIndex={Math.max(0, activeIndex - 2)}
+        onLayout={() => { if (visible) requestAnimationFrame(scrollToActive) }}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
+        scrollEnabled={scrollEnabled}
         maxToRenderPerBatch={10}
         windowSize={5}
         removeClippedSubviews
         showsVerticalScrollIndicator={false}
       />
-      <Pressable
-        onPress={() => { setVisible(false) }}
-        accessibilityRole="button"
-        style={({ pressed }) => ({
-          height: 44,
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginTop: spacing.xs,
-          opacity: pressed ? 0.6 : 1,
-        })}
-      >
-        <IOSText color={accent}>{t('close')}</IOSText>
-      </Pressable>
+      </View>
     </IOSBottomSheet>
   )
 })

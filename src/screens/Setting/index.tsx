@@ -6,6 +6,7 @@ import IOSBackdrop from '@/components/ios/Backdrop'
 import IOSIcon from '@/components/ios/Icon'
 import IOSText from '@/components/ios/Text'
 import { closeOverlay } from '@/navigation/overlayTransition'
+import { isPageDragLocked } from '@/navigation/pageDragLock'
 import Basic from '@/screens/Home/Views/Setting/settings/Basic'
 import Network from '@/screens/Home/Views/Setting/settings/Network'
 import Player from '@/screens/Home/Views/Setting/settings/Player'
@@ -61,6 +62,7 @@ export default ({ componentId, id }: Props) => {
   // 二级设置页的右滑返回：优先由 overlay 转场处理，这里作为列表内手势的兜底
   const backPan = useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponderCapture: (_evt, gesture) => {
+      if (isPageDragLocked()) return false
       return gesture.dx > 12 && gesture.dx > Math.abs(gesture.dy) * 1.4
     },
     onPanResponderRelease: (_evt, gesture) => {

@@ -17,6 +17,8 @@ const hideKeys = [
   'list.isShowAlbumName',
   'list.isShowInterval',
 ] as Readonly<Array<keyof LX.AppSetting>>
+// 主题变化不卸载页面：页面都订阅了 useIOSTheme，颜色会直接重渲染。
+// 原来在设置页里改主题会卸载背景页，导致右滑返回时设置页下面是一片空白。
 
 const RecommendPage = () => {
   const [visible, setVisible] = useState(commonState.navActiveId == 'nav_recommend')
@@ -39,13 +41,11 @@ const RecommendPage = () => {
       if (keys.some(k => hideKeys.includes(k))) handleHide()
     }
     global.state_event.on('navActiveIdUpdated', handleNavIdUpdate)
-    global.state_event.on('themeUpdated', handleHide)
     global.state_event.on('languageChanged', handleHide)
     global.state_event.on('configUpdated', handleConfigUpdated)
 
     return () => {
       global.state_event.off('navActiveIdUpdated', handleNavIdUpdate)
-      global.state_event.off('themeUpdated', handleHide)
       global.state_event.off('languageChanged', handleHide)
       global.state_event.off('configUpdated', handleConfigUpdated)
     }
@@ -75,13 +75,11 @@ const SearchPage = () => {
       if (keys.some(k => hideKeys.includes(k))) handleHide()
     }
     global.state_event.on('navActiveIdUpdated', handleNavIdUpdate)
-    global.state_event.on('themeUpdated', handleHide)
     global.state_event.on('languageChanged', handleHide)
     global.state_event.on('configUpdated', handleConfigUpdated)
 
     return () => {
       global.state_event.off('navActiveIdUpdated', handleNavIdUpdate)
-      global.state_event.off('themeUpdated', handleHide)
       global.state_event.off('languageChanged', handleHide)
       global.state_event.off('configUpdated', handleConfigUpdated)
     }
@@ -110,13 +108,11 @@ const SongListPage = () => {
       if (keys.some(k => hideKeys.includes(k))) handleHide()
     }
     global.state_event.on('navActiveIdUpdated', handleNavIdUpdate)
-    global.state_event.on('themeUpdated', handleHide)
     global.state_event.on('languageChanged', handleHide)
     global.state_event.on('configUpdated', handleConfigUpdated)
 
     return () => {
       global.state_event.off('navActiveIdUpdated', handleNavIdUpdate)
-      global.state_event.off('themeUpdated', handleHide)
       global.state_event.off('languageChanged', handleHide)
       global.state_event.off('configUpdated', handleConfigUpdated)
     }
@@ -146,13 +142,11 @@ const LeaderboardPage = () => {
       if (keys.some(k => hideKeys.includes(k))) handleHide()
     }
     global.state_event.on('navActiveIdUpdated', handleNavIdUpdate)
-    global.state_event.on('themeUpdated', handleHide)
     global.state_event.on('languageChanged', handleHide)
     global.state_event.on('configUpdated', handleConfigUpdated)
 
     return () => {
       global.state_event.off('navActiveIdUpdated', handleNavIdUpdate)
-      global.state_event.off('themeUpdated', handleHide)
       global.state_event.off('languageChanged', handleHide)
       global.state_event.off('configUpdated', handleConfigUpdated)
     }
@@ -181,13 +175,11 @@ const MylistPage = () => {
       if (keys.some(k => hideKeys.includes(k))) handleHide()
     }
     global.state_event.on('navActiveIdUpdated', handleNavIdUpdate)
-    global.state_event.on('themeUpdated', handleHide)
     global.state_event.on('languageChanged', handleHide)
     global.state_event.on('configUpdated', handleConfigUpdated)
 
     return () => {
       global.state_event.off('navActiveIdUpdated', handleNavIdUpdate)
-      global.state_event.off('themeUpdated', handleHide)
       global.state_event.off('languageChanged', handleHide)
       global.state_event.off('configUpdated', handleConfigUpdated)
     }
@@ -283,7 +275,6 @@ const Main = () => {
     // 设置页是盖在「我的」上的全屏页：进入时不让「我的」淡出，
     // 这样右滑设置页时能直接露出完整的「我的」，和推入页返回一致
     const keepLove = activeId == 'nav_setting' && prevId == 'nav_love'
-    if (activeId == 'nav_setting' && !keepLove) pageAnims.nav_love.setValue(1)
 
     const animations = [
       Animated.timing(pageAnims[activeId], {

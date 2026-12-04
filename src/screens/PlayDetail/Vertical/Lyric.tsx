@@ -5,7 +5,6 @@ import { type Line, useLrcPlay, useLrcSet } from '@/plugins/lyric'
 import { createStyle } from '@/utils/tools'
 // import { useComponentIds } from '@/store/common/hook'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import { withAlpha } from '@/theme/ios/tokens'
 import { useSettingValue } from '@/store/setting/hook'
 import useIsPad from '@/utils/hooks/useIsPad'
 import Text, { AnimatedColorText } from '@/components/common/Text'
@@ -96,16 +95,6 @@ const LrcLine = memo(({ line, lineNum, activeLine, activeWordIndex, activeWordPr
       : [iosColors.secondaryLabel, iosColors.secondaryLabel, isNear ? 0.9 : 0.75] as const
   }, [isActive, isNear, accent, iosColors])
 
-  // 原型 .ll 用 filter: blur(2.5px) 把远处歌词虚化，RN 的文字没有模糊，
-  // 这里用「同色文字阴影」把字形边缘晕开做近似；相邻句按 .ll.near 只轻微晕开
-  const blurStyle = useMemo(() => (isActive
-    ? null
-    : {
-        textShadowColor: withAlpha(iosColors.secondaryLabel, isNear ? 0.55 : 0.8),
-        textShadowOffset: { width: 0, height: 0 },
-        textShadowRadius: isNear ? 2.5 : 5.5,
-      }), [isActive, isNear, iosColors.secondaryLabel])
-
   // 相邻句略微收小（原型 .ll.near 从 25px 收到 21px），用 transform 缩放避免重排
   const scale = useRef(new Animated.Value(isActive ? 1.02 : isNear ? 0.86 : 1)).current
   useEffect(() => {
@@ -115,6 +104,9 @@ const LrcLine = memo(({ line, lineNum, activeLine, activeWordIndex, activeWordPr
       useNativeDriver: true,
     }).start()
   }, [isActive, isNear, scale])
+  // 按对齐方式确定缩放原点：左对齐从左侧缩放（原型 .ll 的 transform-origin: left center），
+  // 否则相邻句缩小时会整体向中间收，看起来像凭空多了缩进
+  const transformOrigin = textAlign == 'left' ? 'left center' : textAlign == 'right' ? 'right center' : 'center'
 
   const handleLayout = ({ nativeEvent }: LayoutChangeEvent) => {
     onLayout(lineNum, nativeEvent.layout.height, nativeEvent.layout.width)
@@ -124,7 +116,7 @@ const LrcLine = memo(({ line, lineNum, activeLine, activeWordIndex, activeWordPr
   // textBreakStrategy="simple" 用于解决某些设备上字体被截断的问题
   // https://stackoverflow.com/a/72822360
   return (
-    <Animated.View style={[styles.line, { transform: [{ scale }] }]} onLayout={handleLayout}>
+    <Animated.View style={[styles.line, { transform: [{ scale }], transformOrigin }]} onLayout={handleLayout}>
       {
         lineNum == activeLine && line.words?.length
           ? (
@@ -142,7 +134,6 @@ const LrcLine = memo(({ line, lineNum, activeLine, activeWordIndex, activeWordPr
                 ...styles.lineText,
                 textAlign,
                 lineHeight,
-                ...blurStyle,
               }} textBreakStrategy="simple" color={colors[0]} opacity={colors[2]} size={size}>{line.text}</AnimatedColorText>
             )
       }
@@ -154,8 +145,6 @@ const LrcLine = memo(({ line, lineNum, activeLine, activeWordIndex, activeWordPr
             ...styles.lineTranslationText,
             textAlign,
             lineHeight: lineHeight * 0.8,
-            ...blurStyle,
-            textShadowRadius: isActive ? undefined : 3,
           }} textBreakStrategy="simple" key={index} color={colors[1]} opacity={colors[2]} size={size * 0.8}>{text}</AnimatedColorText>)
         })
       }
@@ -321,6 +310,10 @@ export default ({ componentId }: { componentId?: string }) => {
         clearTimeout(scrollTimoutRef.current)
         scrollTimoutRef.current = null
       }
+      if (scrollCancelRef.current) {
+        scrollCancelRef.current()
+        scrollCancelRef.current = null
+      }
     }
   }, [])
 
@@ -340,15 +333,17 @@ export default ({ componentId }: { componentId?: string }) => {
     if (!lyricLines.length) return
     playLineRef.current?.updateLyricLines(lyricLines)
     requestAnimationFrame(() => {
+      if (delayScrollTimeout.current) clearTimeout(delayScrollTimeout.current)
       if (isFirstSetLrc.current) {
         isFirstSetLrc.current = false
-        setTimeout(() => {
+        delayScrollTimeout.current = setTimeout(() => {
+          delayScrollTimeout.current = null
           isPauseScrollRef.current = false
           handleScrollToActive()
         }, 100)
       } else {
-        if (delayScrollTimeout.current) clearTimeout(delayScrollTimeout.current)
         delayScrollTimeout.current = setTimeout(() => {
+          delayScrollTimeout.current = null
           handleScrollToActive(0)
         }, 100)
       }
@@ -360,6 +355,10 @@ export default ({ componentId }: { componentId?: string }) => {
     if (line < 0) return
     lineRef.current.prevLine = lineRef.current.line
     lineRef.current.line = line
+    if (delayScrollTimeout.current) {
+      clearTimeout(delayScrollTimeout.current)
+      delayScrollTimeout.current = null
+    }
     if (!flatListRef.current || isPauseScrollRef.current) return
 
     if (line - lineRef.current.prevLine != 1) {
@@ -416,7 +415,8 @@ export default ({ componentId }: { componentId?: string }) => {
   ), [handleSpaceLayout])
 
   return (
-    <View style={{ flex: 1 }} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove}>
+    // 顶部让出歌曲信息行的高度，歌词不会被画到歌名上面
+    <View style={{ flex: 1, paddingTop: 74 }} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove}>
       <FlatList
         data={lyricLines}
         renderItem={renderItem}
@@ -429,7 +429,6 @@ export default ({ componentId }: { componentId?: string }) => {
         ListFooterComponent={spaceComponent}
         onScrollBeginDrag={handleScrollBeginDrag}
         onScrollEndDrag={onScrollEndDrag}
-        fadingEdgeLength={100}
         initialNumToRender={Math.max(line + 10, 10)}
         onScrollToIndexFailed={handleScrollToIndexFailed}
         onScroll={handleScroll}

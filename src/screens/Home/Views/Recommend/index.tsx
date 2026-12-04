@@ -499,7 +499,6 @@ const DailyCard = memo(({ sourceColor, sourceName, date, onPress, onPlayAll, pla
             })}
           >
             <IOSText size={14} weight="600" color={sourceColor}>{t('recommend_view_list')}</IOSText>
-            <IOSIcon name="chevron-right" size={12} color={sourceColor} />
           </Pressable>
         </View>
       </View>

@@ -75,7 +75,7 @@ export default memo(() => {
           popupRef.current?.show()
           break
       }
-    }, 140)
+    }, 200)
   }
 
   return (

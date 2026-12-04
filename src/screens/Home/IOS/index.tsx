@@ -9,6 +9,7 @@ import StatusBar from '@/components/common/StatusBar'
 import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import { FLOATING_CHROME_HEIGHT } from '@/components/player/FloatingChrome'
 import PageStack from '@/navigation/PageStack'
+import { isPageDragLocked } from '@/navigation/pageDragLock'
 import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 import {
   cancelSettingsSwipe,
@@ -44,7 +45,7 @@ export default () => {
   // 只在设置页生效，纵向滚动不受影响。
   const pan = useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponderCapture: (_evt, gesture) => {
-      if (!settingsActiveRef.current || isSettingsClosing()) return false
+      if (!settingsActiveRef.current || isSettingsClosing() || isPageDragLocked()) return false
       return gesture.dx > 12 && gesture.dx > Math.abs(gesture.dy) * 1.4
     },
     onPanResponderTerminationRequest: () => false,

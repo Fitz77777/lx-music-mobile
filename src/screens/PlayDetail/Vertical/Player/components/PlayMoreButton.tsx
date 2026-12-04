@@ -74,6 +74,8 @@ export default memo(() => {
 
   const handleSelect = (key: string) => {
     setMenuVisible(false)
+    // 等 Popover 的关闭动画（160ms）完全结束再打开二级弹层，
+    // 否则 iOS 上旧 Modal 退场时会把新 Modal 一起带走
     setTimeout(() => {
       switch (key) {
         case 'playLater':
@@ -106,7 +108,7 @@ export default memo(() => {
           popupRef.current?.show()
           break
       }
-    }, 140)
+    }, 200)
   }
 
   return (

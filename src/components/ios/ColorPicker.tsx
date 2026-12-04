@@ -85,7 +85,7 @@ export interface ColorPickerProps {
 
 /**
  * 强调色取色盘：饱和度/明度方块 + 色相滑条 + iOS 常见色。
- * 拖动时通过 requestAnimationFrame 节流，避免每一帧都重建整棵主题。
+ * 拖动时只更新取色器内部预览，松手才写入强调色，避免每一帧重建整棵主题。
  */
 export default memo(({ value, onChange }: ColorPickerProps) => {
   const { colors, hairline } = useIOSTheme()
@@ -94,12 +94,10 @@ export default memo(({ value, onChange }: ColorPickerProps) => {
   const [hsv, setHsv] = useState<HSV>(() => initial ? rgbToHsv(initial) : { h: 0, s: 0.8, v: 0.9 })
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [hueWidth, setHueWidth] = useState(0)
-  const stateRef = useRef(hsv)
+  // 同步记录最新的 HSV（setState 是异步的，松手时要拿得到最后一次拖动值）
+  const latestRef = useRef(hsv)
   const sizeRef = useRef(size)
   const hueWidthRef = useRef(hueWidth)
-  const rafRef = useRef<number | null>(null)
-  const pendingRef = useRef<string | null>(null)
-  stateRef.current = hsv
   sizeRef.current = size
   hueWidthRef.current = hueWidth
 
@@ -107,29 +105,32 @@ export default memo(({ value, onChange }: ColorPickerProps) => {
     const rgb = parseColor(value)
     if (!rgb) return
     const next = normalizeHex(value)
-    setHsv(prev => hsvToHex(prev) == next ? prev : rgbToHsv(rgb))
+    setHsv(prev => {
+      if (hsvToHex(prev) == next) return prev
+      const hsvNext = rgbToHsv(rgb)
+      latestRef.current = hsvNext
+      return hsvNext
+    })
   }, [value])
 
-  useEffect(() => () => {
-    if (rafRef.current != null) cancelAnimationFrame(rafRef.current)
-  }, [])
-
-  const emit = (next: HSV) => {
-    pendingRef.current = hsvToHex(next)
-    if (rafRef.current != null) return
-    rafRef.current = requestAnimationFrame(() => {
-      rafRef.current = null
-      if (pendingRef.current) onChange(pendingRef.current)
-    })
-  }
-
+  // 拖动时只更新取色器内部状态，松手才写入设置：
+  // 每帧重建整棵主题会卡顿，内部圆点和色值已经能实时预览
   const update = (next: HSV) => {
-    const safe = { h: ((next.h % 360) + 360) % 360, s: clamp(next.s), v: clamp(next.v) }
+    // 保留 360：色相条最右端按 360 定位，若归一化成 0 圆点会瞬间跳到最左边
+    const safe = {
+      h: next.h < 0 ? ((next.h % 360) + 360) % 360 : Math.min(next.h, 360),
+      s: clamp(next.s),
+      v: clamp(next.v),
+    }
+    latestRef.current = safe
     setHsv(safe)
-    emit(safe)
   }
+  const commit = () => { onChange(hsvToHex(latestRef.current)) }
   const updateRef = useRef(update)
   updateRef.current = update
+  // 让只创建一次的 responders 始终调用到最新的 onChange
+  const commitRef = useRef(commit)
+  commitRef.current = commit
 
   const svResponder = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => true,
@@ -138,7 +139,7 @@ export default memo(({ value, onChange }: ColorPickerProps) => {
       const { width, height } = sizeRef.current
       if (!width || !height) return
       updateRef.current({
-        h: stateRef.current.h,
+        h: latestRef.current.h,
         s: e.nativeEvent.locationX / width,
         v: 1 - e.nativeEvent.locationY / height,
       })
@@ -147,11 +148,13 @@ export default memo(({ value, onChange }: ColorPickerProps) => {
       const { width, height } = sizeRef.current
       if (!width || !height) return
       updateRef.current({
-        h: stateRef.current.h,
+        h: latestRef.current.h,
         s: e.nativeEvent.locationX / width,
         v: 1 - e.nativeEvent.locationY / height,
       })
     },
+    onPanResponderRelease: () => { commitRef.current() },
+    onPanResponderTerminate: () => { commitRef.current() },
   }), [])
 
   const hueResponder = useMemo(() => PanResponder.create({
@@ -160,13 +163,15 @@ export default memo(({ value, onChange }: ColorPickerProps) => {
     onPanResponderGrant: e => {
       const width = hueWidthRef.current
       if (!width) return
-      updateRef.current({ h: clamp(e.nativeEvent.locationX / width) * 360, s: stateRef.current.s, v: stateRef.current.v })
+      updateRef.current({ h: clamp(e.nativeEvent.locationX / width) * 360, s: latestRef.current.s, v: latestRef.current.v })
     },
     onPanResponderMove: e => {
       const width = hueWidthRef.current
       if (!width) return
-      updateRef.current({ h: clamp(e.nativeEvent.locationX / width) * 360, s: stateRef.current.s, v: stateRef.current.v })
+      updateRef.current({ h: clamp(e.nativeEvent.locationX / width) * 360, s: latestRef.current.s, v: latestRef.current.v })
     },
+    onPanResponderRelease: () => { commitRef.current() },
+    onPanResponderTerminate: () => { commitRef.current() },
   }), [])
 
   const base = hsvToHex({ h: hsv.h, s: 1, v: 1 })
@@ -201,8 +206,9 @@ export default memo(({ value, onChange }: ColorPickerProps) => {
           <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id}-val)`} />
         </Svg>
         <View pointerEvents="none" style={[styles.dot, styles.svDot, {
-          left: hsv.s * size.width - 11,
-          top: (1 - hsv.v) * size.height - 11,
+          // 圆点贴边时会被容器的圆角裁掉，把圆心限制在容器内侧
+          left: Math.max(0, Math.min(size.width - 22, hsv.s * size.width - 11)),
+          top: Math.max(0, Math.min(size.height - 22, (1 - hsv.v) * size.height - 11)),
           borderColor: '#FFFFFF',
         }]} />
       </View>
@@ -223,7 +229,7 @@ export default memo(({ value, onChange }: ColorPickerProps) => {
           <Rect x="0" y="0" width="100%" height="100%" rx={9} fill={`url(#${id}-hue)`} />
         </Svg>
         <View pointerEvents="none" style={[styles.dot, styles.hueDot, {
-          left: (hsv.h / 360) * hueWidth - 11,
+          left: Math.max(0, Math.min(hueWidth - 22, (hsv.h / 360) * hueWidth - 11)),
           borderColor: '#FFFFFF',
         }]} />
       </View>
@@ -248,7 +254,11 @@ export default memo(({ value, onChange }: ColorPickerProps) => {
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
                 onStartShouldSetResponder={() => true}
-                onResponderRelease={() => { update(rgbToHsv(parseColor(item.color)!)) }}
+                onResponderRelease={() => {
+                  const next = rgbToHsv(parseColor(item.color)!)
+                  update(next)
+                  onChange(hsvToHex(next))
+                }}
                 style={[styles.preset, { backgroundColor: item.color, borderColor: colors.rowSeparator }]}
               />
             </View>

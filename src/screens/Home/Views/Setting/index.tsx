@@ -1,11 +1,10 @@
 import { memo, useMemo } from 'react'
-import { PanResponder, ScrollView, View } from 'react-native'
+import { Animated, ScrollView, View, useWindowDimensions } from 'react-native'
 
 import { useI18n } from '@/lang'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useIOSHomeBottomInset } from '@/theme/ios/useIOSBottomInset'
 import { IOSListRow, IOSListSection } from '@/components/ios'
-import { setNavActiveId } from '@/core/common'
 import { pushSettingScreen } from '@/navigation/navigation'
 import { getIOSSettingGroups, type IOSSettingSection } from './iosSections'
 import SettingsIcon from './components/SettingsIcon'
@@ -13,6 +12,7 @@ import AccentRow from './components/AccentRow'
 import SelectRow, { type SelectRowOption } from './components/SelectRow'
 import { useSettingValue } from '@/store/setting/hook'
 import { setThemeMode, type ThemeMode } from '@/core/theme'
+import { settingsSwipeProgress } from '@/navigation/settingsSwipe'
 
 export type { SettingScreenIds } from './Main'
 
@@ -39,6 +39,13 @@ export default () => {
   const t = useI18n()
   const { colors } = useIOSTheme()
   const bottomInset = useIOSHomeBottomInset()
+  const { width } = useWindowDimensions()
+  // 右滑返回：整页（含标题栏）跟着手指走，下方「我的」保持不动
+  const translateX = settingsSwipeProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, width],
+    extrapolate: 'clamp',
+  })
   const groups = useMemo(getIOSSettingGroups, [])
   const themeMode = useSettingValue('theme.mode')
   const modeOptions = useMemo<SelectRowOption[]>(() => [
@@ -51,18 +58,8 @@ export default () => {
     pushSettingScreen(section.id)
   }
 
-  // 设置首页是标签页而不是 overlay，单独支持右滑返回「我的」
-  const backPan = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_evt, gesture) => {
-      return gesture.dx > 12 && gesture.dx > Math.abs(gesture.dy) * 1.4
-    },
-    onPanResponderRelease: (_evt, gesture) => {
-      if (gesture.dx > 70 || gesture.vx > 0.5) setNavActiveId('nav_love')
-    },
-  }), [])
-
   return (
-    <View style={{ flex: 1 }} {...backPan.panHandlers}>
+    <Animated.View style={{ flex: 1, backgroundColor: colors.solidBackground, transform: [{ translateX }] }}>
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.solidBackground }}
         contentContainerStyle={{ paddingTop: 8, paddingBottom: 32 + bottomInset }}
@@ -96,6 +93,6 @@ export default () => {
         ))
         }
       </ScrollView>
-    </View>
+    </Animated.View>
   )
 }

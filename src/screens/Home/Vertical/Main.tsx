@@ -8,6 +8,7 @@ import Leaderboard from '../Views/Leaderboard'
 import Setting from '../Views/Setting'
 import commonState, { type InitState as CommonState } from '@/store/common/state'
 import { useNavActiveId } from '@/store/common/hook'
+import { closeSettings } from '@/navigation/settingsSwipe'
 import { createStyle } from '@/utils/tools'
 import { useBackHandler } from '@/utils/hooks/useBackHandler'
 import { setNavActiveId } from '@/core/common'
@@ -279,24 +280,33 @@ const Main = () => {
       pageAnims[id].setValue(0)
     }
 
-    Animated.parallel([
+    // 设置页是盖在「我的」上的全屏页：进入时不让「我的」淡出，
+    // 这样右滑设置页时能直接露出完整的「我的」，和推入页返回一致
+    const keepLove = activeId == 'nav_setting' && prevId == 'nav_love'
+    if (activeId == 'nav_setting' && !keepLove) pageAnims.nav_love.setValue(1)
+
+    const animations = [
       Animated.timing(pageAnims[activeId], {
         toValue: 1,
         duration: TAB_TRANSITION_MS,
         easing: tabEase,
         useNativeDriver: true,
       }),
-      Animated.timing(pageAnims[prevId], {
+    ]
+    if (!keepLove) {
+      animations.push(Animated.timing(pageAnims[prevId], {
         toValue: 0,
         duration: TAB_TRANSITION_MS,
         easing: tabEase,
         useNativeDriver: true,
-      }),
-    ]).start(({ finished }) => {
+      }))
+    }
+
+    Animated.parallel(animations).start(({ finished }) => {
       // native driver 的动画被快速切换打断后可能停在中间值，这里把最终状态钉死
       if (!finished) return
       pageAnims[activeId].setValue(1)
-      pageAnims[prevId].setValue(0)
+      if (!keepLove) pageAnims[prevId].setValue(0)
     })
   }, [activeId, pageAnims])
 
@@ -311,9 +321,9 @@ const Main = () => {
       setNavActiveId('nav_recommend')
       return true
     }
-    // 设置是标签页，系统返回先回「我的」，不要直接退出应用
+    // 设置是标签页，系统返回先滑出设置页回「我的」，不要直接退出应用
     if (commonState.navActiveId == 'nav_setting') {
-      setNavActiveId('nav_love')
+      closeSettings()
       return true
     }
     return false

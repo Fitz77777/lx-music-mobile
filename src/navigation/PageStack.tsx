@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { Animated, Easing, StyleSheet, View } from 'react-native'
 
 import FloatingChrome, { FLOATING_CHROME_HEIGHT } from '@/components/player/FloatingChrome'
@@ -6,6 +6,7 @@ import { setNavActiveId } from '@/core/common'
 import { useNavActiveId } from '@/store/common/hook'
 import { useIsPad } from '@/utils/hooks'
 import { getPages, pageChromeProgress, subscribePages } from './pageStack'
+import { resetSettingsSwipe, settingsSwipeProgress } from './settingsSwipe'
 import { PAGE_COMPONENTS } from './pageScreens'
 
 const BASE_Z = 10
@@ -34,37 +35,29 @@ export default () => {
   const isSettings = activeId == 'nav_setting'
   // 设置页是标签页而不是推入页：进出时让整块 Chrome（迷你播放器 + 标签栏）
   // 沿 Y 轴滑出/滑入，和从歌单页返回时「向上呼出」的观感一致。
-  // 滑出屏幕后再卸载，避免迷你播放器残留在设置页底部。
-  const [chromeMounted, setChromeMounted] = useState(!isSettings)
-  const enteringSettingsRef = useRef(isSettings)
-  // 0 = Chrome 正常停在底部，1 = 整块滑出屏幕下方
+  // 0 = Chrome 正常停在底部，1 = 整块滑出屏幕下方。
+  // 设置页始终保留 Chrome 实例（停在屏幕外），右滑时才能跟着手指一起上升。
   const chromeSlide = useRef(new Animated.Value(isSettings ? 1 : 0)).current
 
   useEffect(() => {
-    if (isSettings) {
-      enteringSettingsRef.current = true
-      Animated.timing(chromeSlide, {
-        toValue: 1,
-        duration: CHROME_SLIDE_DURATION,
-        easing: chromeSlideEase,
-        useNativeDriver: true,
-      }).start(({ finished }) => {
-        // 滑出屏幕后再卸载，避免迷你播放器/标签栏残留在设置页上
-        if (finished && enteringSettingsRef.current) setChromeMounted(false)
-      })
-      return
-    }
-    enteringSettingsRef.current = false
-    setChromeMounted(true)
+    // 重新进入设置页时把右滑进度归零（监听器在下一个 effect 才挂上，不会打断入场动画）
+    if (isSettings) resetSettingsSwipe()
     Animated.timing(chromeSlide, {
-      toValue: 0,
+      toValue: isSettings ? 1 : 0,
       duration: CHROME_SLIDE_DURATION,
       easing: chromeSlideEase,
       useNativeDriver: true,
     }).start()
   }, [chromeSlide, isSettings])
 
-  const showBottom = chromeMounted
+  // 设置页右滑时，Chrome 的上升与页面位移用同一个进度，松手时自然同步
+  useEffect(() => {
+    if (!isSettings) return
+    const listenerId = settingsSwipeProgress.addListener(({ value }) => {
+      chromeSlide.setValue(1 - value)
+    })
+    return () => { settingsSwipeProgress.removeListener(listenerId) }
+  }, [chromeSlide, isSettings])
 
   return (
     <View pointerEvents="box-none" style={styles.root}>
@@ -102,8 +95,8 @@ export default () => {
                   progress={pageChromeProgress}
                   activeId={activeId}
                   onChange={id => { setNavActiveId(id as Parameters<typeof setNavActiveId>[0]) }}
-                  showMini={showBottom}
-                  showTabbar={showBottom}
+                  showMini
+                  showTabbar
                   miniIsHome={pages.length == 0}
                   interactiveTabbar={pages.length == 0 && !isSettings}
                 />

@@ -1,9 +1,9 @@
 import { Pressable, View } from 'react-native'
 import { useI18n } from '@/lang'
 import { useNavActiveId } from '@/store/common/hook'
-import { setNavActiveId } from '@/core/common'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import IOSText from '@/components/ios/Text'
+import { closeSettings } from '@/navigation/settingsSwipe'
 
 /**
  * iOS 26 大标题栏：只服务「设置」页。
@@ -31,7 +31,7 @@ export default () => {
       </IOSText>
       <View style={{ marginBottom: 5 }}>
         <Pressable
-          onPress={() => { setNavActiveId('nav_love') }}
+          onPress={closeSettings}
           hitSlop={8}
           accessibilityRole="button"
           style={{ paddingHorizontal: 8, paddingVertical: 6 }}

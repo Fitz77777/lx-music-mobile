@@ -638,16 +638,20 @@ const matchInfo = (scriptInfo: string) => {
 
   return infos as Record<keyof typeof INFO_NAMES, string>
 }
-export const addUserApi = async(script: string): Promise<LX.UserApi.UserApiInfo> => {
+export const parseUserApiScriptInfo = (script: string): Omit<LX.UserApi.UserApiInfo, 'id' | 'allowShowUpdateAlert'> => {
   const result = /^\/\*[\S|\s]+?\*\//.exec(script)
   if (!result) throw new Error(global.i18n.t('user_api_add_failed_tip'))
-
-  let scriptInfo = matchInfo(result[0])
-
+  const scriptInfo = matchInfo(result[0])
   scriptInfo.name ||= `user_api_${new Date().toLocaleString()}`
+  return scriptInfo
+}
+
+export const addUserApi = async(script: string, updateUrl = ''): Promise<LX.UserApi.UserApiInfo> => {
+  const scriptInfo = parseUserApiScriptInfo(script)
   const apiInfo: LX.UserApi.UserApiInfo = {
     id: `user_api_${Math.random().toString().substring(2, 5)}_${Date.now()}`,
     ...scriptInfo,
+    updateUrl: updateUrl || undefined,
     allowShowUpdateAlert: true,
   }
   userApis.push(apiInfo)

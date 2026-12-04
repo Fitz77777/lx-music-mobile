@@ -12,11 +12,13 @@ import Other from './settings/Other'
 import Version from './settings/Version'
 import About from './settings/About'
 import Account from './settings/Account'
+import Source from './settings/Source'
 
 export const SETTING_SCREENS = [
   'basic',
   'account',
   'player',
+  'source_manage',
   'search',
   'list',
   'sync',
@@ -58,6 +60,7 @@ const Main = forwardRef<MainType, {}>((props, ref) => {
     switch (id) {
       case 'player': return <Player />
       case 'account': return <Account />
+      case 'source_manage': return <Source />
       case 'search': return <Search />
       case 'list': return <List />
       case 'sync': return <Sync />

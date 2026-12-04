@@ -21,6 +21,11 @@ export type SettingsIconName =
   | 'ellipsis'
   | 'refresh'
   | 'music'
+  | 'link'
+  | 'pencil'
+  | 'trash'
+  | 'file'
+  | 'download'
 
 const ICONS: Record<SettingsIconName, JSX.Element> = {
   sliders: (
@@ -98,6 +103,40 @@ const ICONS: Record<SettingsIconName, JSX.Element> = {
     <>
       <Circle cx="8" cy="18" r="4" />
       <Path d="M12 18V2l7 4" />
+    </>
+  ),
+  link: (
+    <>
+      <Path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <Path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </>
+  ),
+  pencil: (
+    <>
+      <Path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
+      <Path d="m15 5 4 4" />
+    </>
+  ),
+  trash: (
+    <>
+      <Path d="M3 6h18" />
+      <Path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+      <Path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+      <Line x1="10" y1="11" x2="10" y2="17" />
+      <Line x1="14" y1="11" x2="14" y2="17" />
+    </>
+  ),
+  file: (
+    <>
+      <Path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+      <Path d="M14 2v4a2 2 0 0 0 2 2h4" />
+    </>
+  ),
+  download: (
+    <>
+      <Path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <Path d="m7 10 5 5 5-5" />
+      <Path d="M12 15V3" />
     </>
   ),
 }

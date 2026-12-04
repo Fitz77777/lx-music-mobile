@@ -7,8 +7,8 @@ import { httpFetch } from '@/utils/request'
 const MAX_SCRIPT_SIZE = 9_000_000
 
 
-export const handleImportScript = async(script: string) => {
-  await importUserApi(script).then(() => {
+export const handleImportScript = async(script: string, updateUrl = '') => {
+  await importUserApi(script, updateUrl).then(() => {
     toast(global.i18n.t('user_api_import_success_tip'))
   }).catch((error: any) => {
     log.error(error.stack)
@@ -62,7 +62,7 @@ export const importUserApiFromUrls = async(
     try {
       const script = await httpFetch(url).promise.then(resp => resp.body) as string
       if (script.length > MAX_SCRIPT_SIZE) throw new Error('Too large script')
-      await importUserApi(script)
+      await importUserApi(script, url)
       successCount++
     } catch (err: any) {
       log.error(`import script failed: ${url}\n${err?.stack ?? err}`)

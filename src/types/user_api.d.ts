@@ -22,6 +22,8 @@ declare namespace LX {
       author: string
       homepage: string
       version: string
+      /** 从 URL 导入时保存的更新地址；本地导入为空 */
+      updateUrl?: string
       sources?: UserApiSources
     }
 

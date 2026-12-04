@@ -32,6 +32,7 @@ export const IOS_SETTING_GROUPS: IOSSettingGroup[] = [
   {
     titleKey: 'setting_group_playback',
     items: [
+      { id: 'source_manage', titleKey: 'setting_source_manage', icon: 'link' },
       { id: 'player', titleKey: 'setting_player', icon: 'play' },
       // 桌面歌词仅有 Android 原生实现，iOS 不展示该入口
     ],

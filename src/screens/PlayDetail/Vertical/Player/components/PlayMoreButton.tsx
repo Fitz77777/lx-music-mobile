@@ -112,7 +112,7 @@ export default memo(() => {
   return (
     <>
       <GlassIconButton ref={anchorRef} onPress={() => { setMenuVisible(true) }} label={t('play_detail_setting_title')}>
-        <PlayerDots size={19} color={colors.label} />
+        <PlayerDots size={22} color={colors.label} />
       </GlassIconButton>
       <IOSPopover
         visible={menuVisible}

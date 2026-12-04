@@ -100,10 +100,10 @@ export default memo(() => {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <IconButton onPress={handleToggleLove} label="like">
-          <PlayerHeart size={19} color={isLove ? accent : colors.label} filled={isLove} />
+          <PlayerHeart size={22} color={isLove ? accent : colors.label} filled={isLove} />
         </IconButton>
         <IconButton onPress={handleComment} label="comment">
-          <PlayerComment size={19} color={colors.label} />
+          <PlayerComment size={22} color={colors.label} />
         </IconButton>
         <PlayMoreButton />
       </View>

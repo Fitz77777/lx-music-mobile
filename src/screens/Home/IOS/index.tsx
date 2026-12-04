@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react'
-import { Animated, PanResponder, Platform, SafeAreaView, View, useWindowDimensions } from 'react-native'
+import { PanResponder, Platform, SafeAreaView, View, useWindowDimensions } from 'react-native'
 import { useNavActiveId, useStatusbarHeight } from '@/store/common/hook'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import IOSBackdrop from '@/components/ios/Backdrop'
@@ -17,7 +17,6 @@ import {
   settingsSwipeProgress,
 } from '@/navigation/settingsSwipe'
 import Main from '../Vertical/Main'
-import Header from './Header'
 
 /** 右滑超过这个比例就收起设置页 */
 const DISMISS_RATIO = 0.28
@@ -31,8 +30,8 @@ const DISMISS_VELOCITY = 0.4
 export default () => {
   const activeId = useNavActiveId()
   const { colors } = useIOSTheme()
-  const statusBarHeight = useStatusbarHeight()
   const insets = useSafeAreaInsets()
+  const statusBarHeight = useStatusbarHeight()
   const { width } = useWindowDimensions()
   // 设置页是推入式全屏页 / 设置标签页，隐藏底部标签栏与迷你播放器
   const showBottomOverlay = activeId != 'nav_setting'
@@ -63,34 +62,18 @@ export default () => {
     },
   }), [width])
 
-  const translateX = settingsSwipeProgress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, width],
-    extrapolate: 'clamp',
-  })
-
   return (
     <View style={{ flex: 1, backgroundColor: colors.solidBackground }}>
       <IOSBackdrop />
       <StatusBar />
       <SizeView />
       <View style={{ flex: 1 }} {...pan.panHandlers}>
-        {/* 大标题栏跟着设置页一起位移；内容区整体不动，「我的」才会在滑动时露出来 */}
-        <Animated.View style={{ transform: [{ translateX }] }}>
-          {
-            Platform.OS == 'ios'
-              ? (
-                  <SafeAreaView style={{ backgroundColor: 'transparent' }}>
-                    <Header />
-                  </SafeAreaView>
-                )
-              : (
-                  <View style={{ paddingTop: statusBarHeight }}>
-                    <Header />
-                  </View>
-                )
-          }
-        </Animated.View>
+        {/* 顶部安全区固定占位：设置页的标题栏画在页面内部，进出设置时不再改变内容区高度 */}
+        {
+          Platform.OS == 'ios'
+            ? <SafeAreaView style={{ backgroundColor: 'transparent' }} />
+            : <View style={{ height: statusBarHeight }} />
+        }
         <View style={{ flex: 1 }}>
           <BottomOverlayInsetProvider value={showBottomOverlay ? FLOATING_CHROME_HEIGHT : insets.bottom}>
             <Main />

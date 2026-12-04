@@ -10,13 +10,15 @@ export interface ListSectionProps {
   footer?: string
   children: ReactNode
   style?: StyleProp<ViewStyle>
+  /** 页面第一个分组：标题不再额外留出分组间距 */
+  first?: boolean
 }
 
 /**
  * iOS 内嵌分组列表（inset grouped）。
  * 自动给最后一个 ListRow 打上 isLast，避免末尾出现多余分隔线。
  */
-export default memo(({ title, footer, children, style }: ListSectionProps) => {
+export default memo(({ title, footer, children, style, first = false }: ListSectionProps) => {
   const { colors, spacing } = useIOSTheme()
   const items = Children.toArray(children).filter(Boolean)
 
@@ -28,7 +30,7 @@ export default memo(({ title, footer, children, style }: ListSectionProps) => {
               variant="footnote"
               color={colors.secondaryLabel}
               style={{
-                marginTop: spacing.xl,
+                marginTop: first ? 0 : spacing.xl,
                 marginBottom: spacing.sm,
                 marginHorizontal: 26,
                 fontSize: 13,

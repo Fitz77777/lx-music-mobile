@@ -13,6 +13,7 @@ import SelectRow, { type SelectRowOption } from './components/SelectRow'
 import { useSettingValue } from '@/store/setting/hook'
 import { setThemeMode, type ThemeMode } from '@/core/theme'
 import { settingsSwipeProgress } from '@/navigation/settingsSwipe'
+import Header from '../../IOS/Header'
 
 export type { SettingScreenIds } from './Main'
 
@@ -60,12 +61,14 @@ export default () => {
 
   return (
     <Animated.View style={{ flex: 1, backgroundColor: colors.solidBackground, transform: [{ translateX }] }}>
+      {/* 大标题栏放在设置页内部，进出设置时「我的」页不会被它改变布局高度 */}
+      <Header />
       <ScrollView
         style={{ flex: 1, backgroundColor: colors.solidBackground }}
         contentContainerStyle={{ paddingTop: 8, paddingBottom: 32 + bottomInset }}
         contentInsetAdjustmentBehavior="automatic"
       >
-      <IOSListSection title={t('setting_appearance')}>
+      <IOSListSection first title={t('setting_appearance')}>
         <SelectRow
           label={t('appearance_mode')}
           value={themeMode}

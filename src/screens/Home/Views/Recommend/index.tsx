@@ -16,6 +16,9 @@ import { getSourceColor } from '@/components/ios/sourceColor'
 import { useAccounts } from '@/store/account'
 import { useTheme } from '@/store/theme/hook'
 import { useListMusics } from '@/store/list/hook'
+import { usePlayerMusicInfo } from '@/store/player/hook'
+import { useSettingValue } from '@/store/setting/hook'
+import { useQualityTag } from '@/components/OnlineList/ListItem'
 import { useI18n } from '@/lang'
 import { getDailyDateKey, getDailyRecommend, isAuthRequiredError, logoutAccount } from '@/core/account'
 import { supportedAccountSources, getAccountApi } from '@/utils/musicSdk/account'
@@ -254,39 +257,23 @@ export default memo(() => {
                 justifyContent: 'space-between',
                 paddingHorizontal: 20,
                 marginTop: 26,
-                marginBottom: 12,
+                marginBottom: 6,
               }}>
                 <IOSText size={20} weight="700" style={{ letterSpacing: -0.2 }}>{t('list_name_default')}</IOSText>
                 <Pressable onPress={openTrialList} hitSlop={8}>
                   <IOSText size={14} weight="500" color={getSourceColor(source)}>{t('all')} ›</IOSText>
                 </Pressable>
               </View>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ paddingHorizontal: 20, gap: 14 }}
-              >
-                {
-                  trialList.map((musicInfo, index) => (
-                    <Pressable
-                      key={`${musicInfo.id}_${index}`}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${musicInfo.name} - ${musicInfo.singer}`}
-                      style={({ pressed }) => ({ width: 104, opacity: pressed ? 0.7 : 1 })}
-                      onPress={() => { playTrial(index) }}
-                    >
-                      <CoverArt
-                        url={musicInfo.meta.picUrl ?? undefined}
-                        seed={musicInfo.id}
-                        radius={18}
-                        style={{ width: 104, height: 104 }}
-                      />
-                      <IOSText size={13} weight="600" numberOfLines={1} style={{ marginTop: 7 }}>{musicInfo.name}</IOSText>
-                      <IOSText size={11.5} color={theme['c-font-label']} numberOfLines={1} style={{ marginTop: 1 }}>{musicInfo.singer}</IOSText>
-                    </Pressable>
-                  ))
-                }
-              </ScrollView>
+              {
+                trialList.slice(0, TRIAL_LIST_LIMIT).map((musicInfo, index) => (
+                  <TrialRow
+                    key={`${musicInfo.id}_${index}`}
+                    musicInfo={musicInfo}
+                    index={index}
+                    onPress={() => { playTrial(index) }}
+                  />
+                ))
+              }
             </>
           )
         : null}
@@ -315,6 +302,109 @@ export default memo(() => {
         {header}
       </ScrollView>
     </View>
+  )
+})
+
+const TRIAL_LIST_LIMIT = 10
+/** 与歌单详情歌曲行一致：58pt 行高、20pt 左缩进、序号 + 标题 + 音源/音质/歌手 */
+const TrialRow = memo(({ musicInfo, index, onPress }: {
+  musicInfo: LX.Music.MusicInfo
+  index: number
+  onPress: () => void
+}) => {
+  const t = useI18n()
+  const { colors, accent, withAlpha } = useIOSTheme()
+  const sourceNameType = useSettingValue('common.sourceNameType')
+  const isShowAlbumName = useSettingValue('list.isShowAlbumName')
+  const playMusicInfo = usePlayerMusicInfo()
+  const tagInfo = useQualityTag(musicInfo)
+  const isCurrent = (playMusicInfo as unknown as { id?: string } | null)?.id == musicInfo.id
+  const sourceColor = getSourceColor(musicInfo.source)
+  const sourceName = musicInfo.source == 'local'
+    ? t('source_local')
+    : t(`source_${sourceNameType}_${musicInfo.source}` as 'source_alias_wy')
+  const singer = `${musicInfo.singer}${isShowAlbumName && musicInfo.meta.albumName ? ` · ${musicInfo.meta.albumName}` : ''}`
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${musicInfo.name} - ${musicInfo.singer}`}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        height: 58,
+        marginHorizontal: 12,
+        paddingHorizontal: 8,
+        borderRadius: 16,
+        flexDirection: 'row',
+        alignItems: 'center',
+        transform: [{ scale: pressed ? 0.985 : 1 }],
+      })}
+    >
+      <IOSText
+        size={15}
+        weight="500"
+        color={isCurrent ? accent : colors.tertiaryLabel}
+        numberOfLines={1}
+        allowFontScaling={false}
+        style={{ width: 22, textAlign: 'center', lineHeight: 20 }}
+      >{index + 1}</IOSText>
+      <View style={{ flex: 1, marginLeft: 10, justifyContent: 'center' }}>
+        <IOSText
+          size={16}
+          weight="500"
+          color={isCurrent ? accent : undefined}
+          numberOfLines={1}
+          allowFontScaling={false}
+          style={{ lineHeight: 20 }}
+        >{musicInfo.name}</IOSText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 3, gap: 6 }}>
+          <View style={{
+            borderRadius: 4,
+            paddingHorizontal: 4,
+            backgroundColor: withAlpha(sourceColor, 0.12),
+            flexShrink: 0,
+          }}>
+            <IOSText
+              size={9.5}
+              weight="700"
+              color={sourceColor}
+              numberOfLines={1}
+              allowFontScaling={false}
+              style={{ lineHeight: 15, letterSpacing: 0.2 }}
+            >{sourceName}</IOSText>
+          </View>
+          {
+            tagInfo.variant
+              ? (
+                  <View style={{
+                    borderRadius: 4,
+                    borderWidth: 1,
+                    borderColor: colors.tertiaryLabel,
+                    paddingHorizontal: 4,
+                    flexShrink: 0,
+                  }}>
+                    <IOSText
+                      size={9}
+                      weight="700"
+                      color={colors.tertiaryLabel}
+                      numberOfLines={1}
+                      allowFontScaling={false}
+                      style={{ lineHeight: 12, letterSpacing: 0.3 }}
+                    >{tagInfo.text}</IOSText>
+                  </View>
+                )
+              : null
+          }
+          <IOSText
+            size={13}
+            color={colors.secondaryLabel}
+            numberOfLines={1}
+            allowFontScaling={false}
+            style={{ flexShrink: 1, lineHeight: 17 }}
+          >{singer}</IOSText>
+        </View>
+      </View>
+    </Pressable>
   )
 })
 

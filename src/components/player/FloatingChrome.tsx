@@ -14,6 +14,8 @@ const MINI_HEIGHT = 54
 const CHROME_GAP = 8
 const CHROME_BOTTOM = 21
 const MINI_BOTTOM = CHROME_BOTTOM + TABBAR_HEIGHT + CHROME_GAP
+/** 底部 Chrome 的实际高度（不含屏幕安全区），首页内容需要留出这么多 */
+export const FLOATING_CHROME_HEIGHT = MINI_BOTTOM + MINI_HEIGHT
 
 export interface FloatingChromeProps {
   /** 0 = 首页状态，1 = 推入页完全展开 */
@@ -25,6 +27,8 @@ export interface FloatingChromeProps {
   miniIsHome?: boolean
   interactiveTabbar?: boolean
   onLayout?: (e: LayoutChangeEvent) => void
+  /** 被推入页自带的 Chrome 盖住时直接不渲染，避免两套玻璃叠加 */
+  covered?: boolean
 }
 
 /**
@@ -42,11 +46,12 @@ export default ({
   miniIsHome = false,
   interactiveTabbar = true,
   onLayout,
+  covered = false,
 }: FloatingChromeProps) => {
   const t = useI18n()
   // 多选模式：整块底部 Chrome 让位给批量操作条
   const hidden = useSyncExternalStore(subscribeFloatingChromeHidden, getFloatingChromeHidden)
-  const chromeAnim = useRef(new Animated.Value(1)).current
+  const chromeAnim = useRef(new Animated.Value(hidden ? 0 : 1)).current
 
   useEffect(() => {
     Animated.timing(chromeAnim, {
@@ -65,15 +70,13 @@ export default ({
       icon: menu.icon,
     }))
 
-  if (!showMini && !showTabbar) return null
-
-  const chromeHeight = MINI_BOTTOM + MINI_HEIGHT
+  if (covered || (!showMini && !showTabbar)) return null
 
   return (
     <View
       pointerEvents={hidden ? 'none' : 'box-none'}
       onLayout={onLayout}
-      style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: chromeHeight }}
+      style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: FLOATING_CHROME_HEIGHT }}
     >
       <Animated.View
         style={{

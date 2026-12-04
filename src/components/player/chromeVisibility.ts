@@ -24,3 +24,39 @@ export const subscribeFloatingChromeHidden = (listener: () => void) => {
     listeners.delete(listener)
   }
 }
+
+/**
+ * 首页 Chrome 是否被推入页自带的 Chrome 盖住。
+ *
+ * 每个推入页（歌单/歌手/专辑等）都会在页面窗口里渲染自己的迷你播放器与标签栏，
+ * 它位于首页 Chrome 之上。两套玻璃同时可见时会互相叠加、重复采样背景，
+ * 看起来就是一次「重绘」。所以只要有一个推入页 Chrome 已经完成布局，
+ * 就把首页 Chrome 整个卸载；等推入页 Chrome 回到首页位置后再恢复，
+ * 交接时两者位置/状态完全一致，视觉上没有跳变。
+ */
+const coveringPages = new Set<string>()
+const coverListeners = new Set<() => void>()
+
+const emitCover = () => {
+  coverListeners.forEach(listener => { listener() })
+}
+
+export const addHomeChromeCover = (id: string) => {
+  if (coveringPages.has(id)) return
+  coveringPages.add(id)
+  emitCover()
+}
+
+export const removeHomeChromeCover = (id: string) => {
+  if (!coveringPages.delete(id)) return
+  emitCover()
+}
+
+export const getHomeChromeCovered = () => coveringPages.size > 0
+
+export const subscribeHomeChromeCovered = (listener: () => void) => {
+  coverListeners.add(listener)
+  return () => {
+    coverListeners.delete(listener)
+  }
+}

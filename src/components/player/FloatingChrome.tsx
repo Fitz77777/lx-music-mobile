@@ -23,8 +23,6 @@ export interface FloatingChromeProps {
   showTabbar?: boolean
   showMini?: boolean
   miniIsHome?: boolean
-  /** 推入页 chrome 的淡入淡出（与首页 chrome 交叉淡化，避免颜色硬切） */
-  reveal?: Animated.Value
   interactiveTabbar?: boolean
   onLayout?: (e: LayoutChangeEvent) => void
 }
@@ -42,7 +40,6 @@ export default ({
   showTabbar = true,
   showMini = true,
   miniIsHome = false,
-  reveal,
   interactiveTabbar = true,
   onLayout,
 }: FloatingChromeProps) => {
@@ -70,7 +67,6 @@ export default ({
 
   if (!showMini && !showTabbar) return null
 
-  const chromeOpacity = reveal ? Animated.multiply(chromeAnim, reveal) : chromeAnim
   const chromeHeight = MINI_BOTTOM + MINI_HEIGHT
 
   return (
@@ -82,7 +78,7 @@ export default ({
       <Animated.View
         style={{
           flex: 1,
-          opacity: chromeOpacity,
+          opacity: chromeAnim,
           transform: [
             { translateY: chromeAnim.interpolate({ inputRange: [0, 1], outputRange: [30, 0] }) },
           ],

@@ -63,8 +63,6 @@ export function withOverlayTransition<P extends { componentId: string }>(
     const radius = useRef(new Animated.Value(PAGE_RADIUS)).current
     // 迷你播放器/标签栏单独用一条 500ms 的曲线，避免和页面 420ms 完全同步而显得生硬
     const chromeProgress = useRef(new Animated.Value(0)).current
-    // 推入页 chrome 的透明度：与首页 chrome 交叉淡化，避免底部栏颜色硬切
-    const chromeReveal = useRef(new Animated.Value(0)).current
     const closingRef = useRef(false)
     const isVertical = mode == 'vertical'
 
@@ -72,41 +70,21 @@ export function withOverlayTransition<P extends { componentId: string }>(
       if (closingRef.current) return
       closingRef.current = true
       closers.delete(componentId)
-      if (chrome == 'none') {
-        Animated.timing(progress, {
-          toValue: 0,
-          duration: CLOSE_DURATION,
-          easing: overlayEase,
-          useNativeDriver: true,
-        }).start(() => {
-          void Navigation.dismissOverlay(componentId)
-        })
-      } else {
-        Animated.timing(progress, {
-          toValue: 0,
-          duration: CLOSE_DURATION,
-          easing: overlayEase,
-          useNativeDriver: true,
-        }).start()
-        // 先把底部栏滑回首页位置，再淡出推入页的 chrome，由首页 chrome 接手；
-        // 页面此时已经移出屏幕，所以不会露出空白或颜色硬切。
-        Animated.sequence([
-          Animated.timing(chromeProgress, {
-            toValue: 0,
-            duration: CLOSE_DURATION,
-            easing: overlayEase,
-            useNativeDriver: true,
-          }),
-          Animated.timing(chromeReveal, {
-            toValue: 0,
-            duration: 120,
-            easing: Easing.out(Easing.quad),
-            useNativeDriver: true,
-          }),
-        ]).start(() => {
-          void Navigation.dismissOverlay(componentId)
-        })
-      }
+      Animated.timing(progress, {
+        toValue: 0,
+        duration: CLOSE_DURATION,
+        easing: overlayEase,
+        useNativeDriver: true,
+      }).start()
+      // 页面和底部 chrome 同时滑回原位，chrome 到原位后再 dismiss
+      Animated.timing(chromeProgress, {
+        toValue: 0,
+        duration: CLOSE_DURATION,
+        easing: overlayEase,
+        useNativeDriver: true,
+      }).start(() => {
+        void Navigation.dismissOverlay(componentId)
+      })
       Animated.timing(radius, {
         toValue: PAGE_RADIUS,
         duration: CLOSE_DURATION,
@@ -121,7 +99,7 @@ export function withOverlayTransition<P extends { componentId: string }>(
           useNativeDriver: true,
         }).start()
       }
-    }, [chromeProgress, chromeReveal, componentId, progress, radius])
+    }, [chromeProgress, componentId, progress, radius])
 
     useEffect(() => {
       closers.set(componentId, close)
@@ -150,13 +128,6 @@ export function withOverlayTransition<P extends { componentId: string }>(
         easing: overlayEase,
         useNativeDriver: true,
       }).start()
-      // 首页 chrome 在底下，推入页 chrome 在前 260ms 淡入，颜色变化被交叉淡化
-      Animated.timing(chromeReveal, {
-        toValue: 1,
-        duration: 260,
-        easing: overlayEase,
-        useNativeDriver: true,
-      }).start()
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
         close()
         return true
@@ -168,7 +139,7 @@ export function withOverlayTransition<P extends { componentId: string }>(
           overlayUnderlay.setValue(0)
         }
       }
-    }, [chromeProgress, chromeReveal, close, componentId, progress, radius])
+    }, [chromeProgress, close, componentId, progress, radius])
 
     const pan = useMemo(() => PanResponder.create({
       // 横向推入页在 capture 阶段接管右滑，避免被列表的水平手势吃掉；
@@ -190,7 +161,6 @@ export function withOverlayTransition<P extends { componentId: string }>(
         progress.setValue(next)
         overlayUnderlay.setValue(next)
         chromeProgress.setValue(next)
-        chromeReveal.setValue(1)
         radius.setValue(PAGE_RADIUS * (1 - next))
       },
       onPanResponderRelease: (_evt, gesture) => {
@@ -229,7 +199,7 @@ export function withOverlayTransition<P extends { componentId: string }>(
           mass: 0.9,
         }).start()
       },
-    }), [chromeProgress, chromeReveal, close, height, isVertical, progress, radius, width])
+    }), [chromeProgress, close, height, isVertical, progress, radius, width])
 
     const transform = isVertical
       ? [
@@ -252,7 +222,6 @@ export function withOverlayTransition<P extends { componentId: string }>(
           ? (
               <FloatingChrome
                 progress={chromeProgress}
-                reveal={chromeReveal}
                 activeId={activeId}
                 onChange={id => { setNavActiveId(id as Parameters<typeof setNavActiveId>[0]) }}
                 showMini

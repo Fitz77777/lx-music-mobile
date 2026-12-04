@@ -311,6 +311,11 @@ const Main = () => {
       setNavActiveId('nav_recommend')
       return true
     }
+    // 设置是标签页，系统返回先回「我的」，不要直接退出应用
+    if (commonState.navActiveId == 'nav_setting') {
+      setNavActiveId('nav_love')
+      return true
+    }
     return false
   }, []))
 

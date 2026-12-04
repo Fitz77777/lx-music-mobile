@@ -59,12 +59,12 @@ export default () => {
   }), [])
 
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: solidBackground ? (isDark ? '#000000' : '#FFFFFF') : colors.canvas }}
-      contentContainerStyle={{ paddingTop: 8, paddingBottom: 32 + bottomInset }}
-      contentInsetAdjustmentBehavior="automatic"
-      {...backPan.panHandlers}
-    >
+    <View style={{ flex: 1 }} {...backPan.panHandlers}>
+      <ScrollView
+        style={{ flex: 1, backgroundColor: solidBackground ? (isDark ? '#000000' : '#FFFFFF') : colors.canvas }}
+        contentContainerStyle={{ paddingTop: 8, paddingBottom: 32 + bottomInset }}
+        contentInsetAdjustmentBehavior="automatic"
+      >
       {
         groups.map(group => (
           <IOSListSection key={group.titleKey} title={t(group.titleKey)}>
@@ -82,7 +82,8 @@ export default () => {
             }
           </IOSListSection>
         ))
-      }
-    </ScrollView>
+        }
+      </ScrollView>
+    </View>
   )
 }

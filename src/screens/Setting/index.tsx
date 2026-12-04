@@ -68,7 +68,7 @@ export default ({ componentId, id }: Props) => {
   }), [componentId])
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1 }} {...backPan.panHandlers}>
       <IOSBackdrop />
       <View
         style={{ flex: 1, backgroundColor: pageBackground }}
@@ -81,7 +81,6 @@ export default ({ componentId, id }: Props) => {
             keyboardDismissMode="on-drag"
             automaticallyAdjustKeyboardInsets
             contentInsetAdjustmentBehavior="never"
-            {...backPan.panHandlers}
           >
             <View style={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 14 }}>
               <IOSText size={28} weight="700" numberOfLines={1} style={{ letterSpacing: -0.4 }}>

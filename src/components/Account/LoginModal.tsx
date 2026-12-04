@@ -1,16 +1,17 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
-import { Image, ScrollView, View } from 'react-native'
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
 import IOSBottomSheet from '@/components/ios/BottomSheet'
+import IOSButton from '@/components/ios/Button'
+import IOSSegmentedControl from '@/components/ios/SegmentedControl'
+import IOSText from '@/components/ios/Text'
 import Input from '@/components/common/Input'
-import Text from '@/components/common/Text'
-import Button from '@/components/common/Button'
+import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import QrCode from './QrCode'
 import WebLoginModal from './WebLoginModal'
 import WyQrBridge from './WyQrBridge'
-import { useTheme } from '@/store/theme/hook'
 import { useI18n } from '@/lang'
-import { toast, createStyle } from '@/utils/tools'
+import { toast } from '@/utils/tools'
 import { getAccountApi } from '@/utils/musicSdk/account'
 import { saveAccount } from '@/core/account'
 
@@ -38,7 +39,7 @@ const getErrorMessage = (err: unknown, fallback: string) => {
 
 export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
   const t = useI18n()
-  const theme = useTheme()
+  const { colors, accent } = useIOSTheme()
   const api = source ? getAccountApi(source) : undefined
 
   const [qr, setQr] = useState<LX.Account.QrStartInfo | null>(null)
@@ -233,6 +234,11 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
     }
   }
 
+  const supportedMethods = api
+    ? api.loginMethods.filter((item): item is SupportedMethod => item in METHOD_LABEL_KEYS)
+    : []
+  const methodIndex = Math.max(0, supportedMethods.indexOf(method as SupportedMethod))
+
   // 网页登录是独立的全屏页面：只渲染它本身，避免「底部弹层 + 全屏 Modal」两层叠在一起
   if (visible && source && webActive && method == 'web' && api?.loginMethods.includes('web')) {
     const otherMethod = api.loginMethods.find(item => item != 'web')
@@ -257,25 +263,18 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
         style={styles.contentScroll}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        showsVerticalScrollIndicator={false}
       >
         {
-          api && api.loginMethods.length > 1
+          supportedMethods.length > 1
             ? (
-                <View style={[styles.methodTabs, { borderBottomColor: theme['c-border-background'] }]}>
-                  {
-                    api.loginMethods
-                      .filter((item): item is SupportedMethod => item in METHOD_LABEL_KEYS)
-                      .map(item => (
-                        <Button
-                          key={item}
-                          onPress={() => { handleMethodChange(item) }}
-                          style={[styles.methodTab, method == item ? { borderBottomColor: theme['c-primary'] } : null]}
-                        >
-                          <Text size={14} color={method == item ? theme['c-primary'] : theme['c-font']}>{t(METHOD_LABEL_KEYS[item])}</Text>
-                        </Button>
-                      ))
-                  }
-                </View>
+                <IOSSegmentedControl
+                  values={supportedMethods.map(item => t(METHOD_LABEL_KEYS[item]))}
+                  selectedIndex={methodIndex}
+                  onChange={index => { handleMethodChange(supportedMethods[index]) }}
+                  style={styles.segments}
+                />
               )
             : null
         }
@@ -284,15 +283,22 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
           method == 'qr' && api?.loginMethods.includes('qr')
             ? (
                 <View style={styles.qrArea}>
-                  {qr ? <QrCode value={qr.content} size={220} /> : null}
-                  {loading && !qr ? <Text size={14}>{t('account_login_loading')}</Text> : null}
-                  <Text size={15} style={styles.status}>{qrStatusText()}</Text>
-                  {error ? <Text size={13} color={'#e5484d'} style={styles.status}>{error}</Text> : null}
-                  <Button onPress={() => { void startQrLogin() }}>
-                    <View style={[styles.btn, { borderColor: theme['c-border-background'] }]}>
-                      <Text size={15}>{t('account_qr_refresh')}</Text>
-                    </View>
-                  </Button>
+                  <View style={styles.qrCard}>
+                    {qr
+                      ? <QrCode value={qr.content} size={190} />
+                      : loading
+                        ? <ActivityIndicator size="large" color={accent} />
+                        : <IOSText variant="footnote" color="#8E8E93">{t('account_qr_expired')}</IOSText>}
+                  </View>
+                  <IOSText variant="subheadline" color={colors.secondaryLabel} style={styles.status}>{qrStatusText()}</IOSText>
+                  {error ? <IOSText variant="footnote" color={colors.systemRed} style={styles.error}>{error}</IOSText> : null}
+                  <IOSButton
+                    size="small"
+                    variant="tinted"
+                    title={t('account_qr_refresh')}
+                    onPress={() => { void startQrLogin() }}
+                    style={styles.qrRefresh}
+                  />
                 </View>
               )
             : null
@@ -302,22 +308,26 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
           method == 'cookie' && api?.loginMethods.includes('cookie')
             ? (
                 <View style={styles.form}>
-                  <Text size={13} color={theme['c-font-label']} style={styles.cookieTip}>{t('account_cookie_tip')}</Text>
-                  <View style={[styles.cookieInputWrap, { backgroundColor: theme['c-primary-input-background'] }]}>
+                  <IOSText variant="footnote" color={colors.secondaryLabel} style={styles.hint}>{t('account_cookie_tip')}</IOSText>
+                  <View style={[styles.textArea, { backgroundColor: colors.fill }]}>
                     <Input
                       value={cookieText}
                       onChangeText={setCookieText}
                       placeholder={t('account_cookie_placeholder')}
+                      placeholderTextColor={colors.placeholderText}
+                      selectionColor={accent}
                       multiline
-                      style={styles.cookieInput}
+                      style={[styles.cookieInput, { color: colors.label }]}
                     />
                   </View>
-                  {error ? <Text size={13} color={'#e5484d'} style={styles.status}>{error}</Text> : null}
-                  <Button disabled={loading} onPress={() => { void handleCookieLogin() }}>
-                    <View style={[styles.submitBtn, { backgroundColor: theme['c-primary'] }]}>
-                      <Text size={15} color="#fff">{loading ? t('account_login_loading') : t('account_login_btn')}</Text>
-                    </View>
-                  </Button>
+                  {error ? <IOSText variant="footnote" color={colors.systemRed} style={styles.error}>{error}</IOSText> : null}
+                  <IOSButton
+                    variant="filled"
+                    title={loading ? t('account_login_loading') : t('account_login_btn')}
+                    disabled={loading}
+                    onPress={() => { void handleCookieLogin() }}
+                    style={styles.submit}
+                  />
                 </View>
               )
             : null
@@ -327,12 +337,13 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
           method == 'web' && api?.loginMethods.includes('web')
             ? (
                 <View style={styles.form}>
-                  <Text size={13} color={theme['c-font-label']} style={styles.webTip}>{t('account_web_tip')}</Text>
-                  <Button onPress={() => { setWebActive(true) }}>
-                    <View style={[styles.submitBtn, { backgroundColor: theme['c-primary'] }]}>
-                      <Text size={15} color="#fff">{t('account_web_open')}</Text>
-                    </View>
-                  </Button>
+                  <IOSText variant="footnote" color={colors.secondaryLabel} style={styles.hint}>{t('account_web_tip')}</IOSText>
+                  <IOSButton
+                    variant="filled"
+                    title={t('account_web_open')}
+                    onPress={() => { setWebActive(true) }}
+                    style={styles.submit}
+                  />
                 </View>
               )
             : null
@@ -342,41 +353,69 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
           method == 'password' && api?.loginMethods.includes('password')
             ? (
                 <View style={styles.form}>
-                  <Text size={14} style={styles.label}>{t('account_username')}</Text>
-                  <View style={[styles.inputWrap, { backgroundColor: theme['c-primary-input-background'] }]}>
-                    <Input value={username} onChangeText={setUsername} placeholder={t('account_username_tip')} clearBtn />
+                  <IOSText variant="footnote" color={colors.secondaryLabel} style={styles.label}>{t('account_username')}</IOSText>
+                  <View style={[styles.field, { backgroundColor: colors.fill }]}>
+                    <Input
+                      value={username}
+                      onChangeText={setUsername}
+                      placeholder={t('account_username_tip')}
+                      placeholderTextColor={colors.placeholderText}
+                      selectionColor={accent}
+                      clearBtn
+                      style={[styles.input, { color: colors.label }]}
+                    />
                   </View>
-                  <Text size={14} style={styles.label}>{t('account_password')}</Text>
-                  <View style={[styles.inputWrap, { backgroundColor: theme['c-primary-input-background'] }]}>
-                    <Input value={password} onChangeText={setPassword} placeholder={t('account_password_tip')} secureTextEntry />
+                  <IOSText variant="footnote" color={colors.secondaryLabel} style={styles.label}>{t('account_password')}</IOSText>
+                  <View style={[styles.field, { backgroundColor: colors.fill }]}>
+                    <Input
+                      value={password}
+                      onChangeText={setPassword}
+                      placeholder={t('account_password_tip')}
+                      placeholderTextColor={colors.placeholderText}
+                      selectionColor={accent}
+                      secureTextEntry
+                      style={[styles.input, { color: colors.label }]}
+                    />
                   </View>
                   {
                     api.getCaptcha
                       ? (
                           <>
-                            <Text size={14} style={styles.label}>{t('account_captcha')}</Text>
+                            <IOSText variant="footnote" color={colors.secondaryLabel} style={styles.label}>{t('account_captcha')}</IOSText>
                             <View style={styles.captchaRow}>
-                              <View style={[styles.captchaInput, { backgroundColor: theme['c-primary-input-background'] }]}>
-                                <Input value={captchaText} onChangeText={setCaptchaText} placeholder={t('account_captcha_code')} clearBtn />
+                              <View style={[styles.field, styles.captchaField, { backgroundColor: colors.fill }]}>
+                                <Input
+                                  value={captchaText}
+                                  onChangeText={setCaptchaText}
+                                  placeholder={t('account_captcha_code')}
+                                  placeholderTextColor={colors.placeholderText}
+                                  selectionColor={accent}
+                                  clearBtn
+                                  style={[styles.input, { color: colors.label }]}
+                                />
                               </View>
-                              <Button onPress={() => { void loadCaptcha() }}>
+                              <Pressable
+                                accessibilityRole="button"
+                                onPress={() => { void loadCaptcha() }}
+                                style={[styles.captchaBox, { borderColor: colors.rowSeparator }]}
+                              >
                                 {captcha
                                   ? <Image source={{ uri: captcha.image }} style={styles.captchaImage} resizeMode="contain" fadeDuration={0} />
-                                  : <View style={[styles.captchaImage, styles.captchaEmpty, { borderColor: theme['c-border-background'] }]}>
-                                      <Text size={12}>{t('account_captcha_refresh')}</Text>
-                                    </View>}
-                              </Button>
+                                  : <IOSText variant="caption1" color="#8E8E93">{t('account_captcha_refresh')}</IOSText>}
+                              </Pressable>
                             </View>
                           </>
                         )
                       : null
                   }
-                  {error ? <Text size={13} color={'#e5484d'} style={styles.status}>{error}</Text> : null}
-                  <Button disabled={loading} onPress={() => { void handlePasswordLogin() }}>
-                    <View style={[styles.submitBtn, { backgroundColor: theme['c-primary'] }]}>
-                      <Text size={15} color="#fff">{loading ? t('account_login_loading') : t('account_login_btn')}</Text>
-                    </View>
-                  </Button>
+                  {error ? <IOSText variant="footnote" color={colors.systemRed} style={styles.error}>{error}</IOSText> : null}
+                  <IOSButton
+                    variant="filled"
+                    title={loading ? t('account_login_loading') : t('account_login_btn')}
+                    disabled={loading}
+                    onPress={() => { void handlePasswordLogin() }}
+                    style={styles.submit}
+                  />
                 </View>
               )
             : null
@@ -388,105 +427,101 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
   )
 })
 
-const styles = createStyle({
+const styles = StyleSheet.create({
   contentScroll: {
     flexGrow: 0,
     flexShrink: 1,
   },
   content: {
-    paddingBottom: 10,
+    paddingBottom: 8,
   },
-  methodTabs: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 24,
-    borderBottomWidth: 1,
-    marginBottom: 4,
-  },
-  methodTab: {
-    paddingVertical: 9,
-    paddingHorizontal: 6,
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
-  },
-  cookieTip: {
-    marginTop: 10,
-    lineHeight: 18,
-  },
-  webTip: {
-    marginTop: 12,
-    marginBottom: 4,
-    lineHeight: 20,
-  },
-  cookieInputWrap: {
-    marginTop: 10,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    minHeight: 110,
-  },
-  cookieInput: {
-    height: 96,
-    textAlignVertical: 'top',
+  segments: {
+    marginBottom: 18,
   },
   qrArea: {
     alignItems: 'center',
-    paddingTop: 10,
-  },
-  status: {
-    marginTop: 10,
-    textAlign: 'center',
-  },
-  btn: {
-    marginTop: 14,
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-  },
-  form: {
     paddingTop: 4,
   },
-  label: {
-    // 车机 / 平板竖屏的可视高度很小（约 430dp），这里压缩行距让整张表单能塞进一张卡片
-    marginTop: 8,
-    marginBottom: 4,
-  },
-  inputWrap: {
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    height: 42,
+  qrCard: {
+    width: 214,
+    height: 214,
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(0, 0, 0, 0.08)',
+  },
+  status: {
+    marginTop: 14,
+    textAlign: 'center',
+  },
+  error: {
+    marginTop: 8,
+    textAlign: 'center',
+  },
+  qrRefresh: {
+    marginTop: 14,
+  },
+  form: {
+    paddingTop: 2,
+  },
+  hint: {
+    lineHeight: 19,
+    marginBottom: 10,
+  },
+  label: {
+    marginTop: 12,
+    marginBottom: 6,
+  },
+  field: {
+    height: 44,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    justifyContent: 'center',
+  },
+  input: {
+    height: 44,
+    paddingHorizontal: 0,
+    fontSize: 16,
+  },
+  textArea: {
+    height: 120,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  cookieInput: {
+    height: 96,
+    paddingHorizontal: 0,
+    fontSize: 15,
+    textAlignVertical: 'top',
   },
   captchaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
   },
-  captchaInput: {
+  captchaField: {
     flex: 1,
     minWidth: 0,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    height: 42,
+  },
+  captchaBox: {
+    width: 110,
+    height: 44,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden',
+    alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
   },
   captchaImage: {
-    // 酷我验证码原图是 125x40，宽度不够时 cover 会把首尾字符裁掉，导致怎么输都不对
     width: 110,
-    height: 40,
-    borderRadius: 6,
-  },
-  captchaEmpty: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-  },
-  submitBtn: {
-    marginTop: 12,
     height: 42,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
+  },
+  submit: {
+    marginTop: 16,
+    alignSelf: 'stretch',
   },
 })

@@ -15,7 +15,7 @@ import IOSPopover from '@/components/ios/Popover'
 import { getSourceColor } from '@/components/ios/sourceColor'
 import { useAccounts } from '@/store/account'
 import { useTheme } from '@/store/theme/hook'
-import { usePlayHistory } from '@/store/player/hook'
+import { useListMusics } from '@/store/list/hook'
 import { useI18n } from '@/lang'
 import { getDailyDateKey, getDailyRecommend, isAuthRequiredError, logoutAccount } from '@/core/account'
 import { supportedAccountSources, getAccountApi } from '@/utils/musicSdk/account'
@@ -44,20 +44,19 @@ export default memo(() => {
   const [recommendPlaylists, setRecommendPlaylists] = useState<ListInfoItem[]>([])
   const bottomInset = useIOSHomeBottomInset()
 
-  const playHistory = usePlayHistory()
-  // 最近播放里可能混有下载条目（metadata.musicInfo），统一取出歌曲信息用于展示与播放
-  const recentMusicList = useMemo(() => playHistory.map(item => (
-    'metadata' in item.musicInfo ? item.musicInfo.metadata.musicInfo : item.musicInfo
-  )), [playHistory])
+  // 试听列表（内置的 LIST_IDS.DEFAULT），直接用「我的」页同一份数据
+  const trialList = useListMusics(LIST_IDS.DEFAULT)
 
-  const playRecent = async(index: number) => {
-    if (!recentMusicList.length) return
-    try {
-      await setTempList('play_history', [...recentMusicList] as LX.Music.MusicInfoOnline[])
-      await playList(LIST_IDS.TEMP, index)
-    } catch (err) {
-      toast(err instanceof Error && err.message ? err.message : String(err))
-    }
+  const playTrial = (index: number) => {
+    void playList(LIST_IDS.DEFAULT, index).catch((err: unknown) => {
+      toast(err instanceof Error ? err.message : String(err))
+    })
+  }
+
+  const openTrialList = () => {
+    const componentId = commonState.componentIds.home
+    if (!componentId) return
+    navigations.pushListDetailScreen(componentId, LIST_IDS.DEFAULT, t('list_name_default'))
   }
 
   const sourceItems = useMemo(() => supportedAccountSources.map(item => {
@@ -246,7 +245,7 @@ export default memo(() => {
           )
         : null}
 
-      {playHistory.length
+      {trialList.length
         ? (
             <>
               <View style={{
@@ -257,7 +256,10 @@ export default memo(() => {
                 marginTop: 26,
                 marginBottom: 12,
               }}>
-                <IOSText size={20} weight="700" style={{ letterSpacing: -0.2 }}>{t('recommend_recent_played')}</IOSText>
+                <IOSText size={20} weight="700" style={{ letterSpacing: -0.2 }}>{t('list_name_default')}</IOSText>
+                <Pressable onPress={openTrialList} hitSlop={8}>
+                  <IOSText size={14} weight="500" color={getSourceColor(source)}>{t('all')} ›</IOSText>
+                </Pressable>
               </View>
               <ScrollView
                 horizontal
@@ -265,27 +267,24 @@ export default memo(() => {
                 contentContainerStyle={{ paddingHorizontal: 20, gap: 14 }}
               >
                 {
-                  playHistory.map((item, index) => {
-                    const musicInfo = recentMusicList[index]
-                    return (
-                      <Pressable
-                        key={`${musicInfo.id}_${index}`}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${musicInfo.name} - ${musicInfo.singer}`}
-                        style={({ pressed }) => ({ width: 104, opacity: pressed ? 0.7 : 1 })}
-                        onPress={() => { void playRecent(index) }}
-                      >
-                        <CoverArt
-                          url={musicInfo.meta.picUrl ?? undefined}
-                          seed={musicInfo.id}
-                          radius={18}
-                          style={{ width: 104, height: 104 }}
-                        />
-                        <IOSText size={13} weight="600" numberOfLines={1} style={{ marginTop: 7 }}>{musicInfo.name}</IOSText>
-                        <IOSText size={11.5} color={theme['c-font-label']} numberOfLines={1} style={{ marginTop: 1 }}>{musicInfo.singer}</IOSText>
-                      </Pressable>
-                    )
-                  })
+                  trialList.map((musicInfo, index) => (
+                    <Pressable
+                      key={`${musicInfo.id}_${index}`}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${musicInfo.name} - ${musicInfo.singer}`}
+                      style={({ pressed }) => ({ width: 104, opacity: pressed ? 0.7 : 1 })}
+                      onPress={() => { playTrial(index) }}
+                    >
+                      <CoverArt
+                        url={musicInfo.meta.picUrl ?? undefined}
+                        seed={musicInfo.id}
+                        radius={18}
+                        style={{ width: 104, height: 104 }}
+                      />
+                      <IOSText size={13} weight="600" numberOfLines={1} style={{ marginTop: 7 }}>{musicInfo.name}</IOSText>
+                      <IOSText size={11.5} color={theme['c-font-label']} numberOfLines={1} style={{ marginTop: 1 }}>{musicInfo.singer}</IOSText>
+                    </Pressable>
+                  ))
                 }
               </ScrollView>
             </>

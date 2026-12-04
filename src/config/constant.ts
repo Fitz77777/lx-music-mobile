@@ -63,7 +63,6 @@ export const storageDataPrefix = {
   ignoringBatteryOptimizationTipEnable: '@ignoring_battery_optimization_tip_enable',
 
   searchHistoryList: '@search_history_list',
-  playHistory: '@play_history',
   account: '@account',
   wyDevice: '@wy_device',
   listUpdateInfo: '@list_update_info',

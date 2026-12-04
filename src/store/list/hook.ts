@@ -70,6 +70,29 @@ export const useMusicList = () => {
   return list
 }
 
+export const useListMusics = (listId: string) => {
+  const [list, setList] = useState<LX.List.ListMusics>([])
+
+  useEffect(() => {
+    const load = () => {
+      void getListMusics(listId).then(musics => {
+        setList([...musics])
+      })
+    }
+    const handleChange = (ids: string[]) => {
+      if (!ids.includes(listId)) return
+      load()
+    }
+    load()
+    global.app_event.on('myListMusicUpdate', handleChange)
+    return () => {
+      global.app_event.off('myListMusicUpdate', handleChange)
+    }
+  }, [listId])
+
+  return list
+}
+
 export const useMusicExistsList = (list: LX.List.MyListInfo, musicInfo: LX.Music.MusicInfo) => {
   const [isExists, setExists] = useState(false)
 

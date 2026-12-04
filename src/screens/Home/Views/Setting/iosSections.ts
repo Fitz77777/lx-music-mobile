@@ -61,9 +61,8 @@ export const IOS_SETTING_GROUPS: IOSSettingGroup[] = [
   },
 ]
 
-/** Android 独有设置项（网络代理、桌面歌词没有 iOS 实现） */
+/** Android 独有设置项（网络代理没有 iOS 实现） */
 export const ANDROID_EXTRA_SECTIONS: Record<string, IOSSettingSection> = {
-  lyric_desktop: { id: 'lyric_desktop', titleKey: 'setting_lyric_desktop', icon: 'lyric-on', color: '#BF5AF2' },
   network: { id: 'network', titleKey: 'setting_network', icon: 'globe', color: '#5E5CE6' },
 }
 
@@ -72,7 +71,6 @@ export const getIOSSettingGroups = (): IOSSettingGroup[] => {
   if (Platform.OS != 'android') return IOS_SETTING_GROUPS
   return IOS_SETTING_GROUPS.map((group) => {
     const items = [...group.items]
-    if (group.titleKey == 'setting_group_playback') items.push(ANDROID_EXTRA_SECTIONS.lyric_desktop)
     if (group.titleKey == 'setting_group_data') items.unshift(ANDROID_EXTRA_SECTIONS.network)
     return { titleKey: group.titleKey, items }
   })

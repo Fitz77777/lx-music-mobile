@@ -9,7 +9,6 @@ import Basic from '@/screens/Home/Views/Setting/settings/Basic'
 import Network from '@/screens/Home/Views/Setting/settings/Network'
 import Player from '@/screens/Home/Views/Setting/settings/Player'
 import Account from '@/screens/Home/Views/Setting/settings/Account'
-import LyricDesktop from '@/screens/Home/Views/Setting/settings/LyricDesktop'
 import Search from '@/screens/Home/Views/Setting/settings/Search'
 import List from '@/screens/Home/Views/Setting/settings/List'
 import Sync from '@/screens/Home/Views/Setting/settings/Sync'
@@ -31,7 +30,6 @@ const SettingContent = ({ id }: { id: SettingScreenIds }) => {
   switch (id) {
     case 'player': return <Player />
     case 'account': return <Account />
-    case 'lyric_desktop': return <LyricDesktop />
     case 'search': return <Search />
     case 'list': return <List />
     case 'sync': return <Sync />

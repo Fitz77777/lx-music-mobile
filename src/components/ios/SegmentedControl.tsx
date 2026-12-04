@@ -10,6 +10,8 @@ export interface SegmentedControlProps {
   style?: StyleProp<ViewStyle>
   /** 更紧凑的尺寸，用于工具栏 */
   small?: boolean
+  /** 自定义高度；传入时优先于 small，用于与同一行的其它控件对齐 */
+  height?: number
 }
 
 const HEIGHT = 32
@@ -17,11 +19,11 @@ const SMALL_HEIGHT = 28
 const PADDING = 2
 
 /** iOS 分段控件（UISegmentedControl 风格） */
-export default memo(({ values, selectedIndex, onChange, style, small = false }: SegmentedControlProps) => {
+export default memo(({ values, selectedIndex, onChange, style, small = false, height: heightOverride }: SegmentedControlProps) => {
   const { colors, isDark, typography } = useIOSTheme()
-  const height = small ? SMALL_HEIGHT : HEIGHT
+  const height = heightOverride ?? (small ? SMALL_HEIGHT : HEIGHT)
   const thumbHeight = height - PADDING * 2
-  const cornerRadius = small ? 8 : 9
+  const cornerRadius = Math.round(height * 0.28)
   const [width, setWidth] = useState(0)
   const animation = useRef(new Animated.Value(selectedIndex)).current
 

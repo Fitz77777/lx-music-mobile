@@ -1,9 +1,11 @@
-import { forwardRef, useImperativeHandle, useMemo, useRef, useState } from 'react'
-import { Pressable, ScrollView } from 'react-native'
+import { forwardRef, useImperativeHandle, useMemo, useState } from 'react'
+
 import songlistState, { type SortInfo, type Source } from '@/store/songlist/state'
 import { useI18n } from '@/lang'
-import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import IOSText from '@/components/ios/Text'
+import IOSSegmentedControl from '@/components/ios/SegmentedControl'
+
+/** 与右侧标签胶囊同高，保证同一行高度一致 */
+const SORT_HEIGHT = 34
 
 export interface SortTabProps {
   onSortChange: (id: string) => void
@@ -13,17 +15,17 @@ export interface SortTabType {
   setSource: (source: Source, activeTab: SortInfo['id']) => void
 }
 
-/** iOS 歌单排序：胶囊 chips（选中强调色实底，未选中浅灰底） */
+/**
+ * iOS 歌单排序：系统分段控件（和搜索页的「歌曲/歌单/歌手」同款），
+ * 分段数量随音源变化（2～5 个），高度与标签筛选胶囊对齐。
+ */
 export default forwardRef<SortTabType, SortTabProps>(({ onSortChange }, ref) => {
   const [sortList, setSortList] = useState<SortInfo[]>([])
   const [activeId, setActiveId] = useState<SortInfo['id']>('')
   const t = useI18n()
-  const { colors, accent, spacing } = useIOSTheme()
-  const scrollViewRef = useRef<ScrollView>(null)
 
   useImperativeHandle(ref, () => ({
     setSource(source, activeTab) {
-      scrollViewRef.current?.scrollTo({ x: 0 })
       setSortList(songlistState.sortList[source]!)
       setActiveId(activeTab)
     },
@@ -33,48 +35,22 @@ export default forwardRef<SortTabType, SortTabProps>(({ onSortChange }, ref) => 
     return sortList.map(s => ({ label: t(`songlist_${s.tid}`), id: s.id }))
   }, [sortList, t])
 
-  const handleSortChange = (id: string) => {
-    onSortChange(id)
-    setActiveId(id)
-  }
+  const selectedIndex = Math.max(0, sorts.findIndex(s => s.id == activeId))
+
+  if (!sorts.length) return null
 
   return (
-    <ScrollView
-      ref={scrollViewRef}
-      style={{ flexGrow: 1, flexShrink: 1 }}
-      contentContainerStyle={{ alignItems: 'center', paddingRight: spacing.md }}
-      keyboardShouldPersistTaps="always"
-      horizontal
-      showsHorizontalScrollIndicator={false}
-    >
-      {
-        sorts.map(s => {
-          const active = activeId == s.id
-          return (
-            <Pressable
-              key={s.id}
-              onPress={() => { handleSortChange(s.id) }}
-              style={({ pressed }) => ({
-                paddingHorizontal: 15,
-                paddingVertical: 8,
-                marginRight: spacing.sm,
-                borderRadius: 999,
-                borderWidth: 1,
-                borderColor: active ? 'transparent' : colors.glassBorder,
-                backgroundColor: active ? accent : colors.glass,
-                opacity: pressed ? 0.7 : 1,
-              })}
-            >
-              <IOSText
-                size={14}
-                weight="600"
-                color={active ? colors.onAccent : colors.label}
-                numberOfLines={1}
-              >{s.label}</IOSText>
-            </Pressable>
-          )
-        })
-      }
-    </ScrollView>
+    <IOSSegmentedControl
+      values={sorts.map(s => s.label)}
+      selectedIndex={selectedIndex}
+      onChange={index => {
+        const next = sorts[index]
+        if (!next || next.id == activeId) return
+        onSortChange(next.id)
+        setActiveId(next.id)
+      }}
+      height={SORT_HEIGHT}
+      style={{ flex: 1 }}
+    />
   )
 })

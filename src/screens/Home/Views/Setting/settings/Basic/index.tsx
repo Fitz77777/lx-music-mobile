@@ -1,6 +1,5 @@
 import { memo } from 'react'
 
-import Appearance from '../Appearance'
 import Section from '../../components/Section'
 import Source from './Source'
 import SourceName from './SourceName'
@@ -25,7 +24,6 @@ export default memo(() => {
       <IsAutoHidePlayBar />
       <IsUseSystemFileSelector />
       <IsAlwaysKeepStatusbarHeight />
-      <Appearance />
       <Language />
       <FontSize />
       <ShareType />

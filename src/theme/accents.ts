@@ -34,8 +34,18 @@ export const IOS_ACCENTS: readonly IOSAccent[] = [
 
 export const DEFAULT_ACCENT_ID = 'red'
 
+const HEX_COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i
+
+/** 自定义强调色以 #rgb / #rrggbb 存进 theme.accent */
+export const isCustomAccent = (id?: string): id is string => !!id && HEX_COLOR_RE.test(id)
+
 export const getAccent = (id?: string): IOSAccent => {
   return IOS_ACCENTS.find(accent => accent.id == id) ?? IOS_ACCENTS[0]
 }
 
-export const getAccentColor = (id?: string): string => getAccent(id).color
+export const getAccentColor = (id?: string): string => {
+  if (!isCustomAccent(id)) return getAccent(id).color
+  const raw = id.slice(1)
+  const full = raw.length == 3 ? raw.split('').map(c => c + c).join('') : raw
+  return `rgb(${parseInt(full.slice(0, 2), 16)}, ${parseInt(full.slice(2, 4), 16)}, ${parseInt(full.slice(4, 6), 16)})`
+}

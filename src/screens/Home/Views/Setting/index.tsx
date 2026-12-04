@@ -9,6 +9,10 @@ import { setNavActiveId } from '@/core/common'
 import { pushSettingScreen } from '@/navigation/navigation'
 import { getIOSSettingGroups, type IOSSettingSection } from './iosSections'
 import SettingsIcon from './components/SettingsIcon'
+import AccentRow from './components/AccentRow'
+import SelectRow, { type SelectRowOption } from './components/SelectRow'
+import { useSettingValue } from '@/store/setting/hook'
+import { setThemeMode, type ThemeMode } from '@/core/theme'
 
 export type { SettingScreenIds } from './Main'
 
@@ -36,6 +40,12 @@ export default () => {
   const { colors } = useIOSTheme()
   const bottomInset = useIOSHomeBottomInset()
   const groups = useMemo(getIOSSettingGroups, [])
+  const themeMode = useSettingValue('theme.mode')
+  const modeOptions = useMemo<SelectRowOption[]>(() => [
+    { value: 'system', label: t('appearance_system') },
+    { value: 'light', label: t('appearance_light') },
+    { value: 'dark', label: t('appearance_dark') },
+  ], [t])
 
   const handlePress = (section: IOSSettingSection) => {
     pushSettingScreen(section.id)
@@ -58,6 +68,15 @@ export default () => {
         contentContainerStyle={{ paddingTop: 8, paddingBottom: 32 + bottomInset }}
         contentInsetAdjustmentBehavior="automatic"
       >
+      <IOSListSection title={t('setting_appearance')}>
+        <SelectRow
+          label={t('appearance_mode')}
+          value={themeMode}
+          options={modeOptions}
+          onSelect={value => { setThemeMode(value as ThemeMode) }}
+        />
+        <AccentRow />
+      </IOSListSection>
       {
         groups.map(group => (
           <IOSListSection key={group.titleKey} title={t(group.titleKey)}>

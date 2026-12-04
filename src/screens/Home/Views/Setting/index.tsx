@@ -4,10 +4,12 @@ import { PanResponder, ScrollView, View } from 'react-native'
 import { useI18n } from '@/lang'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useIOSHomeBottomInset } from '@/theme/ios/useIOSBottomInset'
-import { IOSListRow, IOSListSection } from '@/components/ios'
+import { IOSListRow, IOSListSection, IOSText } from '@/components/ios'
 import { setNavActiveId } from '@/core/common'
 import { pushSettingScreen } from '@/navigation/navigation'
 import { getIOSSettingGroups, type IOSSettingSection } from './iosSections'
+import { useAccounts } from '@/store/account'
+import { supportedAccountSources } from '@/utils/musicSdk/account'
 import SettingsIcon from './components/SettingsIcon'
 
 export type { SettingScreenIds } from './Main'
@@ -33,9 +35,24 @@ const IconTile = memo(({ section }: { section: IOSSettingSection }) => {
  */
 export default () => {
   const t = useI18n()
-  const { colors } = useIOSTheme()
+  const { colors, accent } = useIOSTheme()
   const bottomInset = useIOSHomeBottomInset()
   const groups = useMemo(getIOSSettingGroups, [])
+  const accounts = useAccounts()
+  const accountStatus = useMemo(() => {
+    const logged = supportedAccountSources
+      .map(source => ({ source, account: accounts[source] }))
+      .filter(item => item.account)
+    if (!logged.length) {
+      return { text: t('account_status_not_logged_in'), loggedIn: false }
+    }
+    const first = logged[0]
+    const nickname = first.account?.nickname?.trim() ?? ''
+    const name = nickname.length > 0
+      ? nickname
+      : t('account_status_logged_in')
+    return { text: name, loggedIn: true }
+  }, [accounts, t])
 
   const handlePress = (section: IOSSettingSection) => {
     pushSettingScreen(section.id)
@@ -62,16 +79,29 @@ export default () => {
         groups.map(group => (
           <IOSListSection key={group.titleKey} title={t(group.titleKey)}>
             {
-              group.items.map(section => (
-                <IOSListRow
-                  key={section.id}
-                  title={t(section.titleKey)}
-                  leading={<IconTile section={section} />}
-                  accessory="chevron"
-                  minHeight={52}
-                  onPress={() => { handlePress(section) }}
-                />
-              ))
+              group.items.map(section => {
+                const isAccount = section.id == 'account'
+                return (
+                  <IOSListRow
+                    key={section.id}
+                    title={t(section.titleKey)}
+                    leading={isAccount ? undefined : <IconTile section={section} />}
+                    trailing={isAccount
+                      ? (
+                          <IOSText
+                            variant="callout"
+                            color={accountStatus.loggedIn ? colors.secondaryLabel : accent}
+                            numberOfLines={1}
+                            style={{ maxWidth: 150 }}
+                          >{accountStatus.text}</IOSText>
+                        )
+                      : undefined}
+                    accessory="chevron"
+                    minHeight={52}
+                    onPress={() => { handlePress(section) }}
+                  />
+                )
+              })
             }
           </IOSListSection>
         ))

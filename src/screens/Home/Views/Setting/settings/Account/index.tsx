@@ -1,27 +1,31 @@
-import { memo, useState } from 'react'
-import { View } from 'react-native'
+import { memo, useCallback, useRef, useState } from 'react'
+import { View, type View as ViewType } from 'react-native'
 
 import Section from '../../components/Section'
-import SubTitle from '../../components/SubTitle'
-import Text from '@/components/common/Text'
-import Image from '@/components/common/Image'
-import IOSButton from '@/components/ios/Button'
+import IOSPopover, { type IOSPopoverItem } from '@/components/ios/Popover'
+import IOSListRow from '@/components/ios/ListRow'
+import IOSText from '@/components/ios/Text'
 import LoginModal from '@/components/Account/LoginModal'
 import { useAccounts } from '@/store/account'
-import { useTheme } from '@/store/theme/hook'
+import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useI18n } from '@/lang'
-import { createStyle, toast } from '@/utils/tools'
+import { toast } from '@/utils/tools'
 import { supportedAccountSources, getAccountApi } from '@/utils/musicSdk/account'
 import { logoutAccount, refreshAccount } from '@/core/account'
 
+/**
+ * 账号管理：聚合所有支持的音源账号。
+ *
+ * 不再展示头像/图标，每行与普通设置项同高；未登录时右侧显示强调色的「未登录」，
+ * 点击行直接打开该音源的登录面板；已登录时右侧显示昵称，点击行弹出刷新/退出菜单。
+ */
 export default memo(() => {
   const t = useI18n()
-  const theme = useTheme()
   const accounts = useAccounts()
   const [loginSource, setLoginSource] = useState<LX.OnlineSource | null>(null)
   const [checking, setChecking] = useState<LX.OnlineSource | null>(null)
 
-  const handleRefresh = async(source: LX.OnlineSource) => {
+  const handleRefresh = useCallback(async(source: LX.OnlineSource) => {
     setChecking(source)
     try {
       const account = await refreshAccount(source)
@@ -31,116 +35,110 @@ export default memo(() => {
     } finally {
       setChecking(null)
     }
-  }
+  }, [t])
 
-  const handleLogout = async(source: LX.OnlineSource) => {
+  const handleLogout = useCallback(async(source: LX.OnlineSource) => {
     await logoutAccount(source)
     toast(t('account_status_not_logged_in'))
-  }
+  }, [t])
 
   return (
-    <Section title={t('setting_account')}>
-      <SubTitle title={t('account_management')}>
-        <View>
-          {
-            supportedAccountSources.map(source => {
-              const api = getAccountApi(source)
-              const account = accounts[source]
-              return (
-                <View key={source} style={[styles.row, { borderBottomColor: theme['c-border-background'] }]}>
-                  {
-                    account?.avatar
-                      ? <Image url={account.avatar} style={styles.avatar} />
-                      : (
-                          <View style={[styles.avatar, styles.avatarPlaceholder, { backgroundColor: theme['c-primary-light-900-alpha-200'] }]}>
-                            <Text size={16} color={theme['c-primary']}>{(account?.nickname ? account.nickname : (api?.name ?? source)).slice(0, 1)}</Text>
-                          </View>
-                        )
-                  }
-                  <View style={styles.info}>
-                    <Text size={15}>{api?.name ?? source}</Text>
-                    <Text size={12} color={account ? theme['c-primary'] : theme['c-font-label']} style={styles.status}>
-                      {account
-                        ? `${t('account_status_logged_in')}${account.nickname ? ` · ${account.nickname}` : ''}`
-                        : t('account_status_not_logged_in')}
-                    </Text>
-                  </View>
-                  <View style={styles.actions}>
-                    {account
-                      ? (
-                        <>
-                          <IOSButton
-                            size="small"
-                            variant="tinted"
-                            title={t('account_refresh_status')}
-                            disabled={checking == source}
-                            onPress={() => { void handleRefresh(source) }}
-                          />
-                          <IOSButton
-                            size="small"
-                            variant="tinted"
-                            tone="destructive"
-                            title={t('account_logout')}
-                            onPress={() => { void handleLogout(source) }}
-                          />
-                        </>
-                        )
-                      : (
-                        <IOSButton
-                          size="small"
-                          variant="filled"
-                          title={t('account_login')}
-                          onPress={() => { setLoginSource(source) }}
-                        />
-                        )}
-                  </View>
-                </View>
-              )
-            })
-          }
-        </View>
-      </SubTitle>
+    <>
+      <Section>
+        {
+          supportedAccountSources.map(source => (
+            <AccountRow
+              key={source}
+              source={source}
+              account={accounts[source]}
+              checking={checking == source}
+              onLogin={() => { setLoginSource(source) }}
+              onRefresh={() => { void handleRefresh(source) }}
+              onLogout={() => { void handleLogout(source) }}
+            />
+          ))
+        }
+      </Section>
       <LoginModal
         visible={loginSource != null}
         source={loginSource}
         onClose={() => { setLoginSource(null) }}
         onLoggedIn={() => { setLoginSource(null) }}
       />
-    </Section>
+    </>
   )
 })
 
-const styles = createStyle({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    rowGap: 8,
-    paddingVertical: 12,
-    paddingHorizontal: 25,
-    borderBottomWidth: 1,
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 999,
-    marginRight: 12,
-  },
-  avatarPlaceholder: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  info: {
-    flex: 1,
-    minWidth: 140,
-  },
-  status: {
-    marginTop: 3,
-  },
-  actions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginLeft: 'auto',
-  },
+const AccountRow = memo(({
+  source,
+  account,
+  checking,
+  onLogin,
+  onRefresh,
+  onLogout,
+}: {
+  source: LX.OnlineSource
+  account?: LX.Account.Info
+  checking: boolean
+  onLogin: () => void
+  onRefresh: () => void
+  onLogout: () => void
+}) => {
+  const t = useI18n()
+  const { colors, accent } = useIOSTheme()
+  const [menuVisible, setMenuVisible] = useState(false)
+  const anchorRef = useRef<ViewType>(null)
+  const api = getAccountApi(source)
+  const nickname = account?.nickname?.trim() ?? ''
+
+  const items: IOSPopoverItem[] = [
+    { key: 'refresh', label: t('account_refresh_status'), icon: 'available_updates' },
+    { key: 'logout', label: t('account_logout'), icon: 'exit2' },
+  ]
+
+  const handleSelect = (key: string) => {
+    setMenuVisible(false)
+    if (key == 'refresh') onRefresh()
+    else if (key == 'logout') onLogout()
+  }
+
+  return (
+    <View ref={anchorRef} collapsable={false}>
+      <IOSListRow
+        title={api?.name ?? source}
+        showSeparator={false}
+        accessory="chevron"
+        minHeight={52}
+        onPress={() => {
+          if (account) setMenuVisible(true)
+          else onLogin()
+        }}
+        trailing={account
+          ? (
+              <IOSText
+                variant="callout"
+                color={colors.secondaryLabel}
+                numberOfLines={1}
+                style={{ maxWidth: 150 }}
+              >
+                {checking ? t('account_login_loading') : (nickname.length > 0 ? nickname : t('account_status_logged_in'))}
+              </IOSText>
+            )
+          : (
+              <IOSText variant="callout" color={accent} numberOfLines={1}>
+                {t('account_status_not_logged_in')}
+              </IOSText>
+            )}
+      />
+      <IOSPopover
+        visible={menuVisible}
+        onClose={() => { setMenuVisible(false) }}
+        anchorRef={anchorRef}
+        items={items}
+        onSelect={handleSelect}
+        variant="context"
+        minWidth={190}
+      />
+    </View>
+  )
 })

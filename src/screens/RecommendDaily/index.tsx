@@ -6,6 +6,7 @@ import StatusBar from '@/components/common/StatusBar'
 import OnlineList, { type OnlineListType, type OnlineListProps } from '@/components/OnlineList'
 import LoginModal from '@/components/Account/LoginModal'
 import MusicToggleModal, { type MusicToggleModalType } from '@/screens/Home/Views/Mylist/MusicList/MusicToggleModal'
+import CoverGlow from '@/components/ios/CoverGlow'
 import IOSText from '@/components/ios/Text'
 import IOSIcon from '@/components/ios/Icon'
 import IOSButton from '@/components/ios/Button'
@@ -188,6 +189,7 @@ export default ({ componentId, source }: RecommendDailyProps) => {
     <PageContent safeArea={false}>
       <StatusBar />
       <View style={{ flex: 1 }}>
+        <CoverGlow seed={sourceName} height={insets.top + 240} />
         <View style={{ flex: 1 }}>
           <View style={{
             paddingTop: insets.top + 2,

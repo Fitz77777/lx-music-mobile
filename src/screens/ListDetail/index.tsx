@@ -6,6 +6,7 @@ import PageContent from '@/components/PageContent'
 import IOSIcon from '@/components/ios/Icon'
 import IOSText from '@/components/ios/Text'
 import CoverArt from '@/components/ios/CoverArt'
+import CoverGlow from '@/components/ios/CoverGlow'
 import MusicList from '@/screens/Home/Views/Mylist/MusicList'
 import { setActiveList } from '@/core/list'
 import { playList } from '@/core/player/player'
@@ -52,6 +53,7 @@ export default ({ componentId, listId, title }: ListDetailProps) => {
   return (
     <PageContent safeArea={false}>
       <View style={{ flex: 1 }}>
+        <CoverGlow seed={title} height={insets.top + 300} />
         <View style={{ flex: 1 }}>
           <View style={{ paddingTop: insets.top + 6 }}>
             <View style={{ flexDirection: 'row', paddingHorizontal: 20, alignItems: 'center', gap: 16 }}>

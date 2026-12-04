@@ -15,6 +15,8 @@ import { COMPONENT_IDS, LIST_IDS } from '@/config/constant'
 import { setTempList } from '@/core/list'
 import { playList } from '@/core/player/player'
 import { toNewMusicInfo } from '@/utils'
+import CoverGlow from '@/components/ios/CoverGlow'
+import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 
 export interface AlbumInfo {
@@ -39,6 +41,7 @@ const getApi = (source?: string) => {
 }
 
 export default memo(({ componentId, albumInfo }: { componentId: string, albumInfo: AlbumInfo }) => {
+  const insets = useSafeAreaInsets()
   const [albumDetail, setAlbumDetail] = useState<{ info: any, list: LX.Music.MusicInfoOnline[] }>({ info: null, list: [] })
   const listRef = useRef<OnlineListType>(null)
   const api = getApi(albumInfo.source)
@@ -77,6 +80,10 @@ export default memo(({ componentId, albumInfo }: { componentId: string, albumInf
   return (
     <PageContent safeArea={false}>
       <View style={styles.container}>
+        <CoverGlow
+          uri={(albumDetail.info || albumInfo).picUrl ?? (albumDetail.info || albumInfo).img}
+          height={insets.top + 280}
+        />
         <BottomOverlayInsetProvider value={92}>
           <OnlineList
             ref={listRef}

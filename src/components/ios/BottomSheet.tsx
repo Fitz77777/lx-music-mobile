@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Animated,
   Easing,
@@ -8,6 +8,7 @@ import {
   StyleSheet,
   View,
   useWindowDimensions,
+  type GestureResponderEvent,
   type LayoutChangeEvent,
 } from 'react-native'
 
@@ -27,6 +28,8 @@ export interface BottomSheetProps {
   description?: string
   /** 自定义头部（传入后替代 title/description，例如左右布局的标题行） */
   header?: ReactNode
+  /** 外部拖拽位移（用于下拉关闭）：会叠加到面板的进出场位移上 */
+  dragY?: Animated.Value
   children: ReactNode
   /** 点击遮罩是否关闭，默认 true */
   dismissOnBackdrop?: boolean
@@ -47,6 +50,7 @@ export default memo(({
   title,
   description,
   header,
+  dragY,
   children,
   dismissOnBackdrop = true,
   onShow,
@@ -57,6 +61,43 @@ export default memo(({
   const [mounted, setMounted] = useState(visible)
   const [sheetHeight, setSheetHeight] = useState(420)
   const anim = useRef(new Animated.Value(visible ? 1 : 0)).current
+  // dragY 是 JS 驱动的值，和它相加的 anim 也必须走 JS 驱动
+  const useNative = !dragY
+  // 列表是原生 ScrollView，纵向手势会被它整个吃掉（JS 收不到 move），
+  // 所以下拉关闭放在顶部拖动区（拖动条 + 标题），用 touch 事件跟手。
+  const dragStartRef = useRef({ x: 0, y: 0 })
+  const dragActiveRef = useRef(false)
+  const handleDragTouchStart = useCallback((e: GestureResponderEvent) => {
+    dragStartRef.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }
+    dragActiveRef.current = false
+  }, [])
+  const handleDragTouchMove = useCallback((e: GestureResponderEvent) => {
+    if (!dragY) return
+    const dx = e.nativeEvent.pageX - dragStartRef.current.x
+    const dy = e.nativeEvent.pageY - dragStartRef.current.y
+    if (!dragActiveRef.current) {
+      // 只在明确向下拖动时接管，避免和横向手势打架
+      if (dy <= 4 || dy <= Math.abs(dx)) return
+      dragActiveRef.current = true
+    }
+    dragY.setValue(Math.max(0, dy))
+  }, [dragY])
+  const handleDragTouchEnd = useCallback((e: GestureResponderEvent) => {
+    if (!dragY || !dragActiveRef.current) return
+    dragActiveRef.current = false
+    const dy = e.nativeEvent.pageY - dragStartRef.current.y
+    if (dy > 80) {
+      onClose()
+      return
+    }
+    Animated.spring(dragY, {
+      toValue: 0,
+      useNativeDriver: false,
+      damping: 22,
+      stiffness: 260,
+      mass: 0.9,
+    }).start()
+  }, [dragY, onClose])
 
   // 面板里的列表滚动不能触发页面的下拉收起手势
   useEffect(() => {
@@ -69,7 +110,7 @@ export default memo(({
       setMounted(true)
       Animated.spring(anim, {
         toValue: 1,
-        useNativeDriver: true,
+        useNativeDriver: useNative,
         damping: 22,
         stiffness: 260,
         mass: 0.9,
@@ -79,12 +120,12 @@ export default memo(({
         toValue: 0,
         duration: CLOSE_DURATION,
         easing: Easing.in(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: useNative,
       }).start(({ finished }) => {
         if (finished) setMounted(false)
       })
     }
-  }, [anim, visible])
+  }, [anim, useNative, visible])
 
   const handleLayout = (e: LayoutChangeEvent) => {
     const height = e.nativeEvent.layout.height
@@ -98,12 +139,13 @@ export default memo(({
   const sheetWidth = Math.min(iosPad.sheetWidth, windowWidth - 48)
   const raisedShadow = centered ? iosShadow.raised : null
 
-  const translateY = centered
+  const baseTranslateY = centered
     ? anim.interpolate({ inputRange: [0, 1], outputRange: [18, 0] })
     : anim.interpolate({
       inputRange: [0, 1],
       outputRange: [sheetHeight, 0],
     })
+  const translateY = dragY ? Animated.add(baseTranslateY, dragY) : baseTranslateY
   const scale = centered
     ? anim.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] })
     : undefined
@@ -152,47 +194,54 @@ export default memo(({
                 : null),
             }}
           >
-            {!centered
-              ? (
-                  <View style={{ alignItems: 'center', marginBottom: 14 }}>
-                    <View style={{
-                      width: 36,
-                      height: 5,
-                      borderRadius: 3,
-                      backgroundColor: colors.tertiaryLabel,
-                    }} />
-                  </View>
+            <View
+              onTouchStart={dragY ? handleDragTouchStart : undefined}
+              onTouchMove={dragY ? handleDragTouchMove : undefined}
+              onTouchEnd={dragY ? handleDragTouchEnd : undefined}
+              onTouchCancel={dragY ? handleDragTouchEnd : undefined}
+            >
+              {!centered
+                ? (
+                    <View style={{ alignItems: 'center', paddingVertical: 6 }}>
+                      <View style={{
+                        width: 36,
+                        height: 5,
+                        borderRadius: 3,
+                        backgroundColor: colors.tertiaryLabel,
+                      }} />
+                    </View>
+                  )
+                : null}
+              {
+                header ?? (
+                  <>
+                    {title
+                      ? (
+                          <IOSText
+                            variant="title3"
+                            weight="700"
+                            align="center"
+                            numberOfLines={1}
+                            style={{ letterSpacing: 0.2 }}
+                          >{title}</IOSText>
+                        )
+                      : null}
+                    {description
+                      ? (
+                          <IOSText
+                            variant="footnote"
+                            color={colors.secondaryLabel}
+                            align="center"
+                            style={{ marginTop: spacing.sm, paddingHorizontal: spacing.xs }}
+                          >{description}</IOSText>
+                        )
+                      : null}
+                  </>
                 )
-              : null}
-            {
-              header ?? (
-                <>
-                  {title
-                    ? (
-                        <IOSText
-                          variant="title3"
-                          weight="700"
-                          align="center"
-                          numberOfLines={1}
-                          style={{ letterSpacing: 0.2 }}
-                        >{title}</IOSText>
-                      )
-                    : null}
-                  {description
-                    ? (
-                        <IOSText
-                          variant="footnote"
-                          color={colors.secondaryLabel}
-                          align="center"
-                          style={{ marginTop: spacing.sm, paddingHorizontal: spacing.xs }}
-                        >{description}</IOSText>
-                      )
-                    : null}
-                </>
-              )
-            }
+              }
+            </View>
             {/* flexShrink 让超高的内容（如登录表单）在卡片 maxHeight 内可滚动，而不是被裁掉 */}
-            <View style={{ marginTop: (header ?? title) ? spacing.lg : spacing.sm, flexShrink: 1 }}>{children}</View>
+            <View style={{ marginTop: (header ?? title) ? spacing.md : spacing.sm, flexShrink: 1 }}>{children}</View>
           </Animated.View>
         </KeyboardAvoidingView>
       </View>

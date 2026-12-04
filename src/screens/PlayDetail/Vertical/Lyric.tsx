@@ -310,6 +310,10 @@ export default ({ componentId }: { componentId?: string }) => {
         clearTimeout(scrollTimoutRef.current)
         scrollTimoutRef.current = null
       }
+      if (scrollCancelRef.current) {
+        scrollCancelRef.current()
+        scrollCancelRef.current = null
+      }
     }
   }, [])
 
@@ -329,15 +333,17 @@ export default ({ componentId }: { componentId?: string }) => {
     if (!lyricLines.length) return
     playLineRef.current?.updateLyricLines(lyricLines)
     requestAnimationFrame(() => {
+      if (delayScrollTimeout.current) clearTimeout(delayScrollTimeout.current)
       if (isFirstSetLrc.current) {
         isFirstSetLrc.current = false
-        setTimeout(() => {
+        delayScrollTimeout.current = setTimeout(() => {
+          delayScrollTimeout.current = null
           isPauseScrollRef.current = false
           handleScrollToActive()
         }, 100)
       } else {
-        if (delayScrollTimeout.current) clearTimeout(delayScrollTimeout.current)
         delayScrollTimeout.current = setTimeout(() => {
+          delayScrollTimeout.current = null
           handleScrollToActive(0)
         }, 100)
       }
@@ -349,6 +355,10 @@ export default ({ componentId }: { componentId?: string }) => {
     if (line < 0) return
     lineRef.current.prevLine = lineRef.current.line
     lineRef.current.line = line
+    if (delayScrollTimeout.current) {
+      clearTimeout(delayScrollTimeout.current)
+      delayScrollTimeout.current = null
+    }
     if (!flatListRef.current || isPauseScrollRef.current) return
 
     if (line - lineRef.current.prevLine != 1) {

@@ -155,6 +155,8 @@ export const setMusicUrl = (musicInfo: LX.Music.MusicInfo | LX.Download.ListItem
   void getMusicPlayUrl(musicInfo, isRefresh).then(async(result) => {
     if (!result) return
     const currentTime = await currentTimePromise
+    // getPosition 期间可能已经切歌，旧请求不能覆盖新歌的资源与音质
+    if (createGettingUrlId(musicInfo) != global.lx.gettingUrlId || musicInfo.id != playerState.playMusicInfo.musicInfo?.id) return
     currentStreamInfo.musicId = musicInfo.id
     currentStreamInfo.url = result.url
     currentStreamInfo.quality = result.quality

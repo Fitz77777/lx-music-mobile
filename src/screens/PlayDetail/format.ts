@@ -37,7 +37,13 @@ export const getMusicFormat = (
   const quality = info.meta && 'qualitys' in info.meta ? info.meta._qualitys : undefined
   if (!quality) return ''
   if (preferredQuality) {
-    const format = getQualityFormat(getPlayQuality(preferredQuality, info as LX.Music.MusicInfoOnline))
+    // 源脚本还没初始化时 qualityList 为空，getPlayQuality 会一律回落到 128k；
+    // 这时先按设置显示，等链接解析成功后以实际音质为准
+    const supported = global.lx.qualityList?.[info.source]
+    const target = supported?.length
+      ? getPlayQuality(preferredQuality, info as LX.Music.MusicInfoOnline)
+      : preferredQuality
+    const format = getQualityFormat(target)
     if (format) return format
   }
   return getAvailableFormat(quality)

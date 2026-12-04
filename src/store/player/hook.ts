@@ -1,5 +1,6 @@
 import { isActive } from '@/utils/tools'
 import { useEffect, useState } from 'react'
+import { getPlayHistoryList, subscribePlayHistory } from '@/core/player/playHistory'
 import state, { type InitState } from './state'
 
 export const usePlayerMusicInfo = () => {
@@ -64,6 +65,24 @@ export const useIsPlay = () => {
     }
   }, [])
 
+  return value
+}
+
+export const usePlayHistory = () => {
+  const [value, update] = useState<LX.Player.PlayMusicInfo[]>([])
+  useEffect(() => {
+    let active = true
+    void getPlayHistoryList().then(list => {
+      if (active) update(list)
+    })
+    const unsubscribe = subscribePlayHistory(list => {
+      if (active) update(list)
+    })
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [])
   return value
 }
 

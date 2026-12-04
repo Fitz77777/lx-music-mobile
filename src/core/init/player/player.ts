@@ -1,4 +1,5 @@
 import { addPlayedList, clearPlayedList } from '@/core/player/playedList'
+import { addPlayHistory } from '@/core/player/playHistory'
 import { pause, playNext } from '@/core/player/player'
 import { setStatusText, setIsPlay } from '@/core/player/playStatus'
 // import { resetPlayerMusicInfo } from '@/core/player/playInfo'
@@ -51,6 +52,13 @@ export default async(setting: LX.AppSetting) => {
     void updateMetaData(playerState.musicInfo, playerState.isPlay, playerState.lastLyric, true)
   }
 
+  // 记录最近播放：playMusicInfo 变化表示开始播放一首新歌（停止时会变成 null）
+  const handlePlayMusicInfoChanged: typeof global.state_event.playMusicInfoChanged = () => {
+    const { musicInfo, listId, isTempPlay } = playerState.playMusicInfo
+    if (!musicInfo) return
+    void addPlayHistory({ musicInfo, listId, isTempPlay })
+  }
+
   const handleConfigUpdated: typeof global.state_event.configUpdated = (keys, settings) => {
     if (keys.includes('player.togglePlayMethod')) {
       const newValue = settings['player.togglePlayMethod']
@@ -71,6 +79,7 @@ export default async(setting: LX.AppSetting) => {
   global.app_event.on('musicToggled', refreshNowPlaying)
   global.app_event.on('lyricUpdated', refreshNowPlaying)
   global.state_event.on('configUpdated', handleConfigUpdated)
+  global.state_event.on('playMusicInfoChanged', handlePlayMusicInfoChanged)
   void soundEffectController.applyCurrentConfig()
 
   if (Platform.OS == 'ios') {

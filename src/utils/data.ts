@@ -18,6 +18,7 @@ const ignoreVersionKey = storageDataPrefix.ignoreVersion
 const ignoreVersionFailTipTimeKey = storageDataPrefix.ignoreVersionFailTipTimeKey
 const searchSettingKey = storageDataPrefix.searchSetting
 const searchHistoryListKey = storageDataPrefix.searchHistoryList
+const playHistoryKey = storageDataPrefix.playHistory
 const songListSettingKey = storageDataPrefix.songListSetting
 const leaderboardSettingKey = storageDataPrefix.leaderboardSetting
 const listPrevSelectIdKey = storageDataPrefix.listPrevSelectId
@@ -41,6 +42,7 @@ let searchSetting: typeof DEFAULT_SETTING['search']
 let songListSetting: typeof DEFAULT_SETTING['songList']
 let leaderboardSetting: typeof DEFAULT_SETTING['leaderboard']
 let searchHistoryList: string[]
+let playHistoryList: LX.Player.PlayMusicInfo[]
 
 const saveListPositionThrottle = throttle(() => {
   void saveData(listScrollPositionKey, listPosition)
@@ -50,6 +52,9 @@ const saveSearchSettingThrottle = throttle(() => {
 }, 1000)
 const saveSearchHistoryThrottle = throttle(() => {
   void saveData(searchHistoryListKey, searchHistoryList)
+}, 1000)
+const savePlayHistoryThrottle = throttle(() => {
+  void saveData(playHistoryKey, playHistoryList)
 }, 1000)
 const saveSongListSettingThrottle = throttle(() => {
   void saveData(songListSettingKey, songListSetting)
@@ -238,6 +243,16 @@ export const saveSearchHistory = async(historyList: typeof searchHistoryList) =>
   // if (!searchHistoryList) await getSearchHistory()
   searchHistoryList = historyList
   saveSearchHistoryThrottle()
+}
+
+export const getPlayHistory = async() => {
+  // eslint-disable-next-line require-atomic-updates
+  playHistoryList ??= await getData(playHistoryKey) ?? []
+  return [...playHistoryList]
+}
+export const savePlayHistory = async(list: LX.Player.PlayMusicInfo[]) => {
+  playHistoryList = list
+  savePlayHistoryThrottle()
 }
 
 export const getSongListSetting = async() => {

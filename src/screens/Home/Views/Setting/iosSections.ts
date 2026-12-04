@@ -2,14 +2,13 @@ import { Platform } from 'react-native'
 
 import type { Message } from '@/lang'
 import type { SettingScreenIds } from './Main'
+import type { SettingsIconName } from './components/SettingsIcon'
 
 export interface IOSSettingSection {
   id: SettingScreenIds
   titleKey: keyof Message
-  /** icomoon 图标名 */
-  icon: string
-  /** 图标底色（原型 .gi-ic），白色线性图标盖在上面 */
-  color: string
+  /** 设置首页的 Lucide 风格线性图标 */
+  icon: SettingsIconName
 }
 
 export interface IOSSettingGroup {
@@ -20,50 +19,50 @@ export interface IOSSettingGroup {
 /**
  * iOS 设置首页的分组结构。
  * 网络代理目前只有 Android 实现，因此 iOS 不展示 network 分组。
- * 图标使用彩色圆角方块（原型 .gi-ic）。
+ * 图标统一使用强调色线性图标。
  */
 export const IOS_SETTING_GROUPS: IOSSettingGroup[] = [
   {
     titleKey: 'setting_group_general',
     items: [
-      { id: 'basic', titleKey: 'setting_basic', icon: 'setting', color: '#8E8E93' },
-      { id: 'account', titleKey: 'setting_account', icon: 'account', color: '#0A84FF' },
+      { id: 'basic', titleKey: 'setting_basic', icon: 'sliders' },
+      { id: 'account', titleKey: 'setting_account', icon: 'user' },
     ],
   },
   {
     titleKey: 'setting_group_playback',
     items: [
-      { id: 'player', titleKey: 'setting_player', icon: 'play', color: '#FF2D55' },
+      { id: 'player', titleKey: 'setting_player', icon: 'play' },
       // 桌面歌词仅有 Android 原生实现，iOS 不展示该入口
     ],
   },
   {
     titleKey: 'setting_group_content',
     items: [
-      { id: 'search', titleKey: 'setting_search', icon: 'search-2', color: '#0A84FF' },
-      { id: 'list', titleKey: 'setting_list', icon: 'list-order', color: '#FF9500' },
+      { id: 'search', titleKey: 'setting_search', icon: 'search' },
+      { id: 'list', titleKey: 'setting_list', icon: 'list' },
     ],
   },
   {
     titleKey: 'setting_group_data',
     items: [
-      { id: 'sync', titleKey: 'setting_sync', icon: 'sync-cloud', color: '#34C759' },
-      { id: 'backup', titleKey: 'setting_backup', icon: 'sd-card', color: '#5AC8FA' },
+      { id: 'sync', titleKey: 'setting_sync', icon: 'cloud' },
+      { id: 'backup', titleKey: 'setting_backup', icon: 'drive' },
     ],
   },
   {
     titleKey: 'setting_group_more',
     items: [
-      { id: 'other', titleKey: 'setting_other', icon: 'dots-vertical', color: '#8E8E93' },
-      { id: 'version', titleKey: 'setting_version', icon: 'available_updates', color: '#0A84FF' },
-      { id: 'about', titleKey: 'setting_about', icon: 'logo', color: '#FF2D55' },
+      { id: 'other', titleKey: 'setting_other', icon: 'ellipsis' },
+      { id: 'version', titleKey: 'setting_version', icon: 'refresh' },
+      { id: 'about', titleKey: 'setting_about', icon: 'music' },
     ],
   },
 ]
 
 /** Android 独有设置项（网络代理没有 iOS 实现） */
 export const ANDROID_EXTRA_SECTIONS: Record<string, IOSSettingSection> = {
-  network: { id: 'network', titleKey: 'setting_network', icon: 'globe', color: '#5E5CE6' },
+  network: { id: 'network', titleKey: 'setting_network', icon: 'globe' },
 }
 
 /** 当前平台可见的设置分组 */

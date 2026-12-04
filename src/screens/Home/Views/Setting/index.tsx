@@ -4,10 +4,11 @@ import { PanResponder, ScrollView, View } from 'react-native'
 import { useI18n } from '@/lang'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useIOSHomeBottomInset } from '@/theme/ios/useIOSBottomInset'
-import { IOSIcon, IOSListRow, IOSListSection } from '@/components/ios'
+import { IOSListRow, IOSListSection } from '@/components/ios'
 import { setNavActiveId } from '@/core/common'
 import { pushSettingScreen } from '@/navigation/navigation'
 import { getIOSSettingGroups, type IOSSettingSection } from './iosSections'
+import SettingsIcon from './components/SettingsIcon'
 
 export type { SettingScreenIds } from './Main'
 
@@ -21,7 +22,7 @@ const IconTile = memo(({ section }: { section: IOSSettingSection }) => {
       alignItems: 'center',
       justifyContent: 'center',
     }}>
-      <IOSIcon name={section.icon} size={21} color={accent} />
+      <SettingsIcon name={section.icon} size={22} color={accent} />
     </View>
   )
 })

@@ -8,15 +8,12 @@ import { setComponentId } from '@/core/common'
 import { COMPONENT_IDS } from '@/config/constant'
 import { type ListInfoItem } from '@/store/songlist/state'
 import { ListInfoContext } from './state'
-import CoverGlow from '@/components/ios/CoverGlow'
-import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 
 
 export default ({ componentId, info }: { componentId: string, info: ListInfoItem }) => {
   const musicListRef = useRef<MusicListType>(null)
   const isUnmountedRef = useRef(false)
-  const insets = useSafeAreaInsets()
 
   useEffect(() => {
     setComponentId(COMPONENT_IDS.songlistDetail, componentId)
@@ -37,7 +34,6 @@ export default ({ componentId, info }: { componentId: string, info: ListInfoItem
     <PageContent safeArea={false}>
       <StatusBar />
       <View style={{ flex: 1 }}>
-        <CoverGlow uri={info.img} height={insets.top + 300} />
         <BottomOverlayInsetProvider value={92}>
           <ListInfoContext.Provider value={info}>
             <MusicList ref={musicListRef} componentId={componentId} />

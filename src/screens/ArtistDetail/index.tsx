@@ -15,8 +15,6 @@ import { COMPONENT_IDS, LIST_IDS } from '@/config/constant'
 import { setTempList } from '@/core/list'
 import { playList } from '@/core/player/player'
 import { toNewMusicInfo } from '@/utils'
-import CoverGlow from '@/components/ios/CoverGlow'
-import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 
 // 单页数量要跟各源接口的上限保持一致（QQ音乐搜索接口单页最多 60 首歌 / 40 张专辑）
@@ -57,7 +55,6 @@ interface AlbumsState {
 }
 
 export default memo(({ componentId, artistInfo }: { componentId: string, artistInfo: ArtistInfo }) => {
-  const insets = useSafeAreaInsets()
   const [artistDetail, setArtistDetail] = useState<any>(null)
   const [songs, setSongs] = useState<SongsState>({ list: [], hasMore: true, page: 1, loading: false, sort: 'hot', error: false })
   const [albums, setAlbums] = useState<AlbumsState>({ list: [], hasMore: true, page: 1, loading: false, error: false })
@@ -170,11 +167,9 @@ export default memo(({ componentId, artistInfo }: { componentId: string, artistI
 
   const displayArtist = artistDetail || artistInfo
 
-  const artistPic = displayArtist?.picUrl || displayArtist?.img1v1Url || displayArtist?.img
   return (
     <PageContent safeArea={false}>
       <View style={styles.container}>
-        <CoverGlow uri={artistPic} height={insets.top + 260} />
         <Header artist={displayArtist} componentId={componentId} />
         <BottomOverlayInsetProvider value={92}>
           <SongList

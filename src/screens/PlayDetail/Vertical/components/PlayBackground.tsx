@@ -66,11 +66,6 @@ export default memo(() => {
         backgroundColor: colors.solidBackground,
         opacity: isDark ? 0.58 : 0.55,
       }} />
-      <View style={{
-        ...StyleSheet.absoluteFillObject,
-        backgroundColor: colors.glassThin,
-        opacity: 0.35,
-      }} />
     </View>
   )
 })

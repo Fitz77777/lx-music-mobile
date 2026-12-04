@@ -7,7 +7,6 @@ import Modal, { type ModalType } from './Modal'
 import { createStyle } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import GlassBlur from '@/components/ios/GlassBlur'
 import Text from './Text'
 import { scaleSizeH, scaleSizeW } from '@/utils/pixelRatio'
 
@@ -147,7 +146,7 @@ const Menu = ({
         backgroundColor: isIOS ? colors.menuBackground : theme['c-content-background'],
         borderRadius: isIOS ? 22 : undefined,
         borderWidth: isIOS ? 1 : 0,
-        borderColor: colors.glassBorder,
+        borderColor: colors.rowSeparator,
         shadowColor: '#000000',
         shadowOpacity: isIOS ? 0.16 : 0,
         shadowRadius: isIOS ? 24 : 0,
@@ -158,7 +157,6 @@ const Menu = ({
       }]}
       onStartShouldSetResponder={() => true}
     >
-      {isIOS ? <GlassBlur radius={22} /> : null}
       <Animated.ScrollView keyboardShouldPersistTaps={'always'}>
         {
           menus.map((menu, index) => (

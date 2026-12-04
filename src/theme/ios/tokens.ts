@@ -122,7 +122,7 @@ export const iosColorsLight: IOSColors = {
   groupedBackground: '#FAFAFA',
   solidBackground: '#FAFAFA',
   solidCard: '#FFFFFF',
-  secondaryGroupedBackground: 'rgba(255, 255, 255, 0.58)',
+  secondaryGroupedBackground: '#FFFFFF',
   tertiaryGroupedBackground: '#F2F2F7',
   cardPressed: 'rgba(60, 60, 67, 0.06)',
 
@@ -151,33 +151,33 @@ export const iosColorsLight: IOSColors = {
 
   switchTrackOff: 'rgba(118, 118, 128, 0.20)',
 
-  barBackgroundOpaque: 'rgba(255, 255, 255, 0.52)',
+  barBackgroundOpaque: '#FFFFFF',
 
   overlay: 'rgba(20, 20, 30, 0.34)',
   shadow: 'rgba(20, 20, 40, 0.12)',
 
-  toastBackground: 'rgba(255, 255, 255, 0.82)',
+  toastBackground: '#FFFFFF',
   toastLabel: '#0B0B0D',
 
   onAccent: '#FFFFFF',
   imageOverlay: 'rgba(0, 0, 0, 0.28)',
   scrim: 'rgba(0, 0, 0, 0.45)',
 
-  glass: 'rgba(255, 255, 255, 0.50)',
-  glassStrong: 'rgba(255, 255, 255, 0.74)',
-  glassThin: 'rgba(255, 255, 255, 0.30)',
+  glass: '#FFFFFF',
+  glassStrong: '#FFFFFF',
+  glassThin: '#FFFFFF',
   glassBorder: 'rgba(255, 255, 255, 0.72)',
   glassHighlight: 'rgba(255, 255, 255, 0.92)',
-  menuBackground: 'rgba(255, 255, 255, 0.82)',
-  sheetBackground: 'rgba(248, 248, 252, 0.86)',
-  tabBarBackground: 'rgba(255, 255, 255, 0.36)',
-  tabSelected: 'rgba(255, 255, 255, 0.48)',
-  miniBackground: 'rgba(255, 255, 255, 0.44)',
+  menuBackground: '#FFFFFF',
+  sheetBackground: '#FFFFFF',
+  tabBarBackground: '#FFFFFF',
+  tabSelected: '#F2F2F7',
+  miniBackground: '#FFFFFF',
   accentSoft: 'rgba(232, 53, 46, 0.12)',
   accentGlow: 'rgba(232, 53, 46, 0.30)',
   coverRing: 'rgba(255, 255, 255, 0.55)',
   press: 'rgba(60, 60, 67, 0.08)',
-  cardBackground: 'rgba(255, 255, 255, 0.55)',
+  cardBackground: '#FFFFFF',
 }
 
 export const iosColorsDark: IOSColors = {
@@ -188,7 +188,7 @@ export const iosColorsDark: IOSColors = {
   groupedBackground: '#161618',
   solidBackground: '#161618',
   solidCard: '#242426',
-  secondaryGroupedBackground: 'rgba(44, 44, 52, 0.55)',
+  secondaryGroupedBackground: '#242426',
   tertiaryGroupedBackground: '#2C2C2E',
   cardPressed: 'rgba(255, 255, 255, 0.07)',
 
@@ -217,33 +217,33 @@ export const iosColorsDark: IOSColors = {
 
   switchTrackOff: 'rgba(120, 120, 128, 0.32)',
 
-  barBackgroundOpaque: 'rgba(30, 30, 36, 0.58)',
+  barBackgroundOpaque: '#242426',
 
   overlay: 'rgba(0, 0, 0, 0.5)',
   shadow: 'rgba(0, 0, 0, 0.5)',
 
-  toastBackground: 'rgba(48, 48, 56, 0.88)',
+  toastBackground: '#2C2C2E',
   toastLabel: '#F5F5F7',
 
   onAccent: '#FFFFFF',
   imageOverlay: 'rgba(0, 0, 0, 0.28)',
   scrim: 'rgba(0, 0, 0, 0.45)',
 
-  glass: 'rgba(44, 44, 52, 0.52)',
-  glassStrong: 'rgba(64, 64, 74, 0.72)',
-  glassThin: 'rgba(28, 28, 34, 0.40)',
+  glass: '#242426',
+  glassStrong: '#242426',
+  glassThin: '#242426',
   glassBorder: 'rgba(255, 255, 255, 0.14)',
   glassHighlight: 'rgba(255, 255, 255, 0.22)',
-  menuBackground: 'rgba(48, 48, 56, 0.88)',
-  sheetBackground: 'rgba(30, 30, 36, 0.90)',
-  tabBarBackground: 'rgba(20, 20, 26, 0.46)',
-  tabSelected: 'rgba(28, 28, 34, 0.58)',
-  miniBackground: 'rgba(28, 28, 34, 0.56)',
+  menuBackground: '#2C2C2E',
+  sheetBackground: '#2C2C2E',
+  tabBarBackground: '#242426',
+  tabSelected: '#3A3A3C',
+  miniBackground: '#242426',
   accentSoft: 'rgba(232, 53, 46, 0.20)',
   accentGlow: 'rgba(232, 53, 46, 0.30)',
   coverRing: 'rgba(255, 255, 255, 0.10)',
   press: 'rgba(255, 255, 255, 0.08)',
-  cardBackground: 'rgba(44, 44, 52, 0.52)',
+  cardBackground: '#242426',
 }
 
 export const getIOSColors = (isDark: boolean): IOSColors => isDark ? iosColorsDark : iosColorsLight

@@ -70,21 +70,33 @@ export function withOverlayTransition<P extends { componentId: string }>(
       if (closingRef.current) return
       closingRef.current = true
       closers.delete(componentId)
-      Animated.timing(progress, {
-        toValue: 0,
-        duration: CLOSE_DURATION,
-        easing: overlayEase,
-        useNativeDriver: true,
-      }).start()
-      // 页面和底部 chrome 同时滑回原位，chrome 到原位后再 dismiss
-      Animated.timing(chromeProgress, {
-        toValue: 0,
-        duration: CLOSE_DURATION,
-        easing: overlayEase,
-        useNativeDriver: true,
-      }).start(() => {
-        void Navigation.dismissOverlay(componentId)
-      })
+      const dismiss = () => { void Navigation.dismissOverlay(componentId) }
+      if (chrome == 'none') {
+        Animated.timing(progress, {
+          toValue: 0,
+          duration: CLOSE_DURATION,
+          easing: overlayEase,
+          useNativeDriver: true,
+        }).start(dismiss)
+      } else {
+        Animated.timing(progress, {
+          toValue: 0,
+          duration: CLOSE_DURATION,
+          easing: overlayEase,
+          useNativeDriver: true,
+        }).start()
+        // 首页 chrome 和推入页 chrome 用同一条 500ms 曲线，完全重叠；
+        // 页面移出后再停留 120ms 让玻璃重新采样首页背景，最后才 dismiss。
+        Animated.sequence([
+          Animated.timing(chromeProgress, {
+            toValue: 0,
+            duration: CHROME_DURATION,
+            easing: overlayEase,
+            useNativeDriver: true,
+          }),
+          Animated.delay(120),
+        ]).start(dismiss)
+      }
       Animated.timing(radius, {
         toValue: PAGE_RADIUS,
         duration: CLOSE_DURATION,
@@ -94,7 +106,7 @@ export function withOverlayTransition<P extends { componentId: string }>(
       if (closers.size == 0) {
         Animated.timing(overlayUnderlay, {
           toValue: 0,
-          duration: CLOSE_DURATION,
+          duration: CHROME_DURATION,
           easing: overlayEase,
           useNativeDriver: true,
         }).start()
@@ -117,7 +129,7 @@ export function withOverlayTransition<P extends { componentId: string }>(
       }).start()
       Animated.timing(overlayUnderlay, {
         toValue: 1,
-        duration: OPEN_DURATION,
+        duration: CHROME_DURATION,
         easing: overlayEase,
         useNativeDriver: true,
       }).start()

@@ -28,9 +28,17 @@ export default () => {
 
   const top = pages[pages.length - 1]
   const topZ = BASE_Z + Math.max(0, pages.length - 1) * 2
-  // 顶部页面本身不显示 Chrome（播放页/设置）时，把 Chrome 放在它下面、
-  // 但仍高于更下层的页面；这样页面滑出时会自然露出 Chrome，不需要淡入淡出。
-  const chromeZ = !top || top.chrome != 'none' ? topZ + 1 : topZ - 1
+  // 顶部页面本身不显示 Chrome（播放页/设置/评论）时，把 Chrome 放在它下面。
+  // 连续多个「不显示 Chrome」的页面（播放页 → 评论页）要放到最下面那层之下，
+  // 否则推入/返回的转场里会从页面边缘露出迷你播放器和标签栏。
+  let chromeHostZ = topZ
+  if (top && top.chrome == 'none') {
+    for (let i = pages.length - 1; i >= 0; i--) {
+      if (pages[i].chrome != 'none') break
+      chromeHostZ = BASE_Z + i * 2
+    }
+  }
+  const chromeZ = !top || top.chrome != 'none' ? topZ + 1 : chromeHostZ - 1
   const showChrome = !isPad || pages.length > 0
   const isSettings = activeId == 'nav_setting'
   // 设置页是标签页而不是推入页：进出时让整块 Chrome（迷你播放器 + 标签栏）

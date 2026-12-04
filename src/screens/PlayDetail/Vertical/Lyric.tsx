@@ -403,7 +403,7 @@ export default ({ componentId }: { componentId?: string }) => {
 
   return (
     // 顶部让出歌曲信息行的高度，歌词不会被画到歌名上面
-    <View style={{ flex: 1, paddingTop: 64 }} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove}>
+    <View style={{ flex: 1, paddingTop: 74 }} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove}>
       <FlatList
         data={lyricLines}
         renderItem={renderItem}

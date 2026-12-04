@@ -124,7 +124,7 @@ export default memo(({ componentId }: { componentId: string }) => {
                       position: 'absolute',
                       left: 20,
                       right: 20,
-                      top: 6,
+                      top: 16,
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: 12,

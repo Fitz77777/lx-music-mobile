@@ -13,10 +13,10 @@ const updateStatusBarStyle = (isDark: boolean) => {
   }
   // iOS 下 RN 的 StatusBar 模块受 UIViewControllerBasedStatusBarAppearance 限制，
   // 需要通过 react-native-navigation 的 statusBar 选项更新已挂载页面的状态栏样式。
+  // 推入页现在渲染在首页内部，状态栏只需要更新首页这个 RNN 组件。
   const style = isDark ? 'light' : 'dark'
-  for (const componentId of Object.values(commonState.componentIds)) {
-    if (componentId) Navigation.mergeOptions(componentId, { statusBar: { style } })
-  }
+  const homeId = commonState.componentIds.home
+  if (homeId) Navigation.mergeOptions(homeId, { statusBar: { style } })
 }
 
 export default async(_setting: LX.AppSetting) => {

@@ -11,6 +11,7 @@ import IOSToast from '@/components/ios/Toast'
 import PadPlayerBar from '@/components/player/PadPlayerBar'
 import SizeView from '@/components/SizeView'
 import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
+import PageStack from '@/navigation/PageStack'
 import Main from '../Vertical/Main'
 import Header from '../IOS/Header'
 
@@ -97,6 +98,7 @@ export default () => {
           </View>
         </View>
       </View>
+      <PageStack />
       <IOSToast bottomOffset={iosPadBottomInset} />
     </View>
   )

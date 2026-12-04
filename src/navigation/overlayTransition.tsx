@@ -9,10 +9,16 @@ import {
   View,
 } from 'react-native'
 import { Navigation } from 'react-native-navigation'
-import FloatingChrome from '@/components/player/FloatingChrome'
-import { addHomeChromeCover, removeHomeChromeCover } from '@/components/player/chromeVisibility'
-import { useNavActiveId } from '@/store/common/hook'
-import { setNavActiveId } from '@/core/common'
+
+import { removeComponentId } from '@/core/common'
+import type { PageChromeMode, PageTransitionMode } from './pageConfig'
+import {
+  animatePageChrome,
+  emitPageAppear,
+  hasChromePageBelow,
+  pageChromeProgress,
+  removePage,
+} from './pageStack'
 
 /** 推入页进度：0 = 完全在右/下方，1 = 完全展开。供页内 mini player 等做联动 */
 export const OverlayProgressContext = createContext<Animated.Value | null>(null)
@@ -25,46 +31,31 @@ export const closeOverlay = (componentId: string) => {
   else void Navigation.dismissOverlay(componentId)
 }
 
-type TransitionMode = 'horizontal' | 'vertical'
-type ChromeMode = 'both' | 'mini' | 'none'
-
 const OPEN_DURATION = 420
 const CLOSE_DURATION = 420
-/** 底部 chrome（迷你播放器/标签栏）比页面稍慢，和原型 0.5s 的过渡一致 */
-const CHROME_DURATION = 500
 /** 圆角不能走 native driver，单独用一个 JS 值跟随 progress */
 const PAGE_RADIUS = 62
 const DISMISS_DISTANCE = 95
-/** 页面滑出、Chrome 回到首页位置后，再留一点时间让首页 Chrome 完成布局再销毁页面 */
-const HANDOFF_DELAY = 100
 /** 原型 --ease: cubic-bezier(.32,.72,0,1) */
 const overlayEase = Easing.bezier(0.32, 0.72, 0, 1)
 
 /**
- * 把 RNN push 页改成 overlay 页，由 JS 控制整段转场：
- * - 横向：页面从右侧滑入，右滑 1:1 跟手返回
- * - 纵向（播放页）：页面从底部滑入，顶部区域下拉 1:1 位移并微缩
- *
- * 每个带 Chrome 的推入页会渲染自己的一套迷你播放器/标签栏（在页面窗口里，
- * 位于页面内容之上）。它一旦完成布局，就把首页 Chrome 卸载，保证任何时刻
- * 只有一套玻璃可见；关闭时等这套 Chrome 回到首页位置，再交接回首页 Chrome。
- *
- * overlay 的原生背景必须透明，内容整体移动后左侧/顶部会露出下层主页面。
+ * 推入页的转场包装。页面渲染在首页内的页面栈里（见 PageStack），
+ * 因此底部 Chrome 不会随页面打开而重建，只会在同一个实例上收起/展开；
+ * 玻璃始终采样它背后当前的内容，和首页标签切换的观感一致。
  */
 export function withOverlayTransition<P extends { componentId: string }>(
   Component: React.ComponentType<P>,
-  mode: TransitionMode,
-  chrome: ChromeMode = 'none',
+  mode: PageTransitionMode,
+  chrome: PageChromeMode = 'none',
 ) {
   return function OverlayTransition(props: P) {
     const { componentId } = props
-    const activeId = useNavActiveId()
     const { width, height } = Dimensions.get('window')
     const progress = useRef(new Animated.Value(0)).current
     // 圆角不能走 native driver，单独用一个 JS 值跟随 progress：
     // 完全展开时 0（贴合屏幕），开始下拉/滑动时逐渐变成 62 的卡片
     const radius = useRef(new Animated.Value(PAGE_RADIUS)).current
-    const chromeProgress = useRef(new Animated.Value(0)).current
     const closingRef = useRef(false)
     const isVertical = mode == 'vertical'
 
@@ -72,19 +63,14 @@ export function withOverlayTransition<P extends { componentId: string }>(
       if (closingRef.current) return
       closingRef.current = true
       closers.delete(componentId)
-      const hasLowerPage = closers.size > 0
 
-      const dismiss = () => { void Navigation.dismissOverlay(componentId) }
-      const dismissAndRelease = () => {
-        removeHomeChromeCover(componentId)
-        dismiss()
-      }
-
-      const pageAnim = Animated.timing(progress, {
+      Animated.timing(progress, {
         toValue: 0,
         duration: CLOSE_DURATION,
         easing: overlayEase,
         useNativeDriver: true,
+      }).start(() => {
+        removePage(componentId)
       })
       Animated.timing(radius, {
         toValue: PAGE_RADIUS,
@@ -92,39 +78,14 @@ export function withOverlayTransition<P extends { componentId: string }>(
         easing: overlayEase,
         useNativeDriver: false,
       }).start()
-
-      // 没有推入页 Chrome 的页面（播放页 / 设置）直接滑出，首页 Chrome 全程在下层
-      if (chrome == 'none') {
-        pageAnim.start(dismissAndRelease)
-        return
+      // 还有下层带 Chrome 的页面时保持收起位置；回到首页/无 Chrome 页才落回底部
+      if (chrome != 'none') {
+        animatePageChrome(hasChromePageBelow(componentId) ? 1 : 0)
       }
-
-      // 下面还有页面：本页 Chrome 保持「收起」，直接露出下层的 Chrome
-      if (hasLowerPage) {
-        Animated.timing(chromeProgress, {
-          toValue: 1,
-          duration: CHROME_DURATION,
-          easing: overlayEase,
-          useNativeDriver: true,
-        }).start()
-        pageAnim.start(dismissAndRelease)
-        return
-      }
-
-      // 回到首页：两套 Chrome 用同一条曲线回到首页位置，再交接给首页 Chrome
-      pageAnim.start()
-      Animated.timing(chromeProgress, {
-        toValue: 0,
-        duration: CHROME_DURATION,
-        easing: overlayEase,
-        useNativeDriver: true,
-      }).start(() => {
-        removeHomeChromeCover(componentId)
-        setTimeout(dismiss, HANDOFF_DELAY)
-      })
-    }, [chromeProgress, componentId, progress, radius])
+    }, [componentId, progress, radius])
 
     useEffect(() => {
+      closingRef.current = false
       closers.set(componentId, close)
       Animated.timing(progress, {
         toValue: 1,
@@ -138,23 +99,22 @@ export function withOverlayTransition<P extends { componentId: string }>(
         easing: overlayEase,
         useNativeDriver: false,
       }).start()
-      Animated.timing(chromeProgress, {
-        toValue: 1,
-        duration: CHROME_DURATION,
-        easing: overlayEase,
-        useNativeDriver: true,
-      }).start()
+      if (chrome != 'none') animatePageChrome(1)
+
+      // 替代 RNN 的 componentDidAppear
+      const appearTimer = setTimeout(() => { emitPageAppear(componentId) }, 0)
 
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
         close()
         return true
       })
       return () => {
+        clearTimeout(appearTimer)
         sub.remove()
         closers.delete(componentId)
-        removeHomeChromeCover(componentId)
+        removeComponentId(componentId)
       }
-    }, [chromeProgress, close, componentId, progress, radius])
+    }, [close, componentId, progress, radius])
 
     const pan = useMemo(() => PanResponder.create({
       // 横向推入页在 capture 阶段接管右滑，避免被列表的水平手势吃掉；
@@ -174,7 +134,9 @@ export function withOverlayTransition<P extends { componentId: string }>(
         const size = isVertical ? height : width
         const next = Math.max(0, Math.min(1, 1 - delta / size))
         progress.setValue(next)
-        chromeProgress.setValue(next)
+        if (chrome != 'none') {
+          pageChromeProgress.setValue(hasChromePageBelow(componentId) ? 1 : next)
+        }
         radius.setValue(PAGE_RADIUS * (1 - next))
       },
       onPanResponderRelease: (_evt, gesture) => {
@@ -197,15 +159,17 @@ export function withOverlayTransition<P extends { componentId: string }>(
           easing: Easing.out(Easing.cubic),
           useNativeDriver: false,
         }).start()
-        Animated.spring(chromeProgress, {
-          toValue: 1,
-          useNativeDriver: true,
-          damping: 20,
-          stiffness: 240,
-          mass: 0.9,
-        }).start()
+        if (chrome != 'none') {
+          Animated.spring(pageChromeProgress, {
+            toValue: 1,
+            useNativeDriver: true,
+            damping: 20,
+            stiffness: 240,
+            mass: 0.9,
+          }).start()
+        }
       },
-    }), [chromeProgress, close, height, isVertical, progress, radius, width])
+    }), [close, componentId, height, isVertical, progress, radius, width])
 
     const transform = isVertical
       ? [
@@ -224,23 +188,6 @@ export function withOverlayTransition<P extends { componentId: string }>(
             </OverlayProgressContext.Provider>
           </Animated.View>
         </Animated.View>
-        {chrome != 'none'
-          ? (
-              <FloatingChrome
-                progress={chromeProgress}
-                activeId={activeId}
-                onChange={id => { setNavActiveId(id as Parameters<typeof setNavActiveId>[0]) }}
-                showMini
-                showTabbar={chrome == 'both'}
-                miniIsHome={false}
-                interactiveTabbar={false}
-                // 页面 Chrome 完成布局后才卸载首页 Chrome，避免出现底部空白帧
-                onLayout={() => {
-                  if (!closingRef.current) addHomeChromeCover(componentId)
-                }}
-              />
-            )
-          : null}
       </View>
     )
   }
@@ -248,7 +195,7 @@ export function withOverlayTransition<P extends { componentId: string }>(
 
 const styles = StyleSheet.create({
   root: {
-    flex: 1,
+    ...StyleSheet.absoluteFillObject,
     backgroundColor: 'transparent',
   },
   content: {

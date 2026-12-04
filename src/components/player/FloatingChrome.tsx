@@ -27,8 +27,6 @@ export interface FloatingChromeProps {
   miniIsHome?: boolean
   interactiveTabbar?: boolean
   onLayout?: (e: LayoutChangeEvent) => void
-  /** 被推入页自带的 Chrome 盖住时直接不渲染，避免两套玻璃叠加 */
-  covered?: boolean
 }
 
 /**
@@ -46,7 +44,6 @@ export default ({
   miniIsHome = false,
   interactiveTabbar = true,
   onLayout,
-  covered = false,
 }: FloatingChromeProps) => {
   const t = useI18n()
   // 多选模式：整块底部 Chrome 让位给批量操作条
@@ -70,7 +67,7 @@ export default ({
       icon: menu.icon,
     }))
 
-  if (covered || (!showMini && !showTabbar)) return null
+  if (!showMini && !showTabbar) return null
 
   return (
     <View

@@ -1,14 +1,12 @@
 import { memo, useMemo } from 'react'
 import { PanResponder, ScrollView, View } from 'react-native'
-import { Navigation } from 'react-native-navigation'
 
 import { useI18n } from '@/lang'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useIOSHomeBottomInset } from '@/theme/ios/useIOSBottomInset'
 import { IOSIcon, IOSListRow, IOSListSection } from '@/components/ios'
 import { setNavActiveId } from '@/core/common'
-import { getIOSSettingSubpageOptions } from '@/navigation/iosOptions'
-import { SETTING_SCREEN } from '@/navigation/screenNames'
+import { pushSettingScreen } from '@/navigation/navigation'
 import { getIOSSettingGroups, type IOSSettingSection } from './iosSections'
 
 export type { SettingScreenIds } from './Main'
@@ -39,13 +37,7 @@ export default () => {
   const groups = useMemo(getIOSSettingGroups, [])
 
   const handlePress = (section: IOSSettingSection) => {
-    void Navigation.showOverlay({
-      component: {
-        name: SETTING_SCREEN,
-        passProps: { id: section.id },
-        options: getIOSSettingSubpageOptions(),
-      },
-    })
+    pushSettingScreen(section.id)
   }
 
   // 设置首页是标签页而不是 overlay，单独支持右滑返回「我的」

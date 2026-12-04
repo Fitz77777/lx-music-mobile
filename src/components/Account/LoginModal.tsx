@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import IOSBottomSheet from '@/components/ios/BottomSheet'
 import IOSButton from '@/components/ios/Button'
@@ -40,6 +40,7 @@ const getErrorMessage = (err: unknown, fallback: string) => {
 export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
   const t = useI18n()
   const { colors, accent } = useIOSTheme()
+  const { height: windowHeight } = useWindowDimensions()
   const api = source ? getAccountApi(source) : undefined
 
   const [qr, setQr] = useState<LX.Account.QrStartInfo | null>(null)
@@ -238,6 +239,14 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
     ? api.loginMethods.filter((item): item is SupportedMethod => item in METHOD_LABEL_KEYS)
     : []
   const methodIndex = Math.max(0, supportedMethods.indexOf(method as SupportedMethod))
+  // 固定内容区高度：切换登录方式时面板不跳动，表单超高时在内部滚动。
+  // 密码表单最高，扫码其次，Cookie / 网页登录留白即可。
+  const maxContentHeight = supportedMethods.includes('password')
+    ? 420
+    : supportedMethods.includes('qr')
+      ? 390
+      : 320
+  const contentHeight = Math.min(Math.max(280, windowHeight * 0.62), maxContentHeight)
 
   // 网页登录是独立的全屏页面：只渲染它本身，避免「底部弹层 + 全屏 Modal」两层叠在一起
   if (visible && source && webActive && method == 'web' && api?.loginMethods.includes('web')) {
@@ -259,13 +268,7 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
       onClose={onClose}
       title={source ? t('account_login_title', { name: api?.name ?? '' }) : ''}
     >
-      <ScrollView
-        style={styles.contentScroll}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
-        showsVerticalScrollIndicator={false}
-      >
+      <View style={{ height: contentHeight }}>
         {
           supportedMethods.length > 1
             ? (
@@ -278,7 +281,13 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
               )
             : null
         }
-
+        <ScrollView
+          style={styles.bodyScroll}
+          contentContainerStyle={[styles.content, (method == 'web' || method == 'cookie') ? styles.centeredContent : null]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          showsVerticalScrollIndicator={false}
+        >
         {
           method == 'qr' && api?.loginMethods.includes('qr')
             ? (
@@ -420,7 +429,8 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
               )
             : null
         }
-      </ScrollView>
+        </ScrollView>
+      </View>
       {/* 只有停在扫码 tab 时才挂隐藏 WebView，避免只为看一眼登录面板就常驻一个网页进程 */}
       {source == 'wy' && method == 'qr' ? <WyQrBridge /> : null}
     </IOSBottomSheet>
@@ -428,12 +438,15 @@ export default memo(({ visible, source, onClose, onLoggedIn }: Props) => {
 })
 
 const styles = StyleSheet.create({
-  contentScroll: {
-    flexGrow: 0,
-    flexShrink: 1,
+  bodyScroll: {
+    flex: 1,
   },
   content: {
     paddingBottom: 8,
+  },
+  centeredContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
   },
   segments: {
     marginBottom: 18,

@@ -84,7 +84,7 @@ export interface PlayQueueModalType {
 /** iOS 播放队列：底部面板（原型 #queueSheet），点击歌曲直接切歌 */
 export default forwardRef<PlayQueueModalType, {}>((props, ref) => {
   const t = useI18n()
-  const { colors, accent, spacing } = useIOSTheme()
+  const { colors, spacing } = useIOSTheme()
   const [visible, setVisible] = useState(false)
   const listRef = useRef<FlatList<LX.Music.MusicInfo>>(null)
   const playInfo = usePlayInfo()
@@ -141,8 +141,14 @@ export default forwardRef<PlayQueueModalType, {}>((props, ref) => {
     <IOSBottomSheet
       visible={visible}
       onClose={() => { setVisible(false) }}
-      title={t('play_queue_title')}
-      description={t('play_queue_count', { num: list.length })}
+      header={(
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+          <IOSText variant="title3" weight="700" numberOfLines={1} style={{ letterSpacing: 0.2 }}>{t('playing')}</IOSText>
+          <IOSText variant="footnote" color={colors.secondaryLabel} numberOfLines={1}>
+            {t('play_queue_count', { num: list.length })}
+          </IOSText>
+        </View>
+      )}
     >
       <FlatList
         ref={listRef}
@@ -164,19 +170,6 @@ export default forwardRef<PlayQueueModalType, {}>((props, ref) => {
         removeClippedSubviews
         showsVerticalScrollIndicator={false}
       />
-      <Pressable
-        onPress={() => { setVisible(false) }}
-        accessibilityRole="button"
-        style={({ pressed }) => ({
-          height: 44,
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginTop: spacing.xs,
-          opacity: pressed ? 0.6 : 1,
-        })}
-      >
-        <IOSText color={accent}>{t('close')}</IOSText>
-      </Pressable>
     </IOSBottomSheet>
   )
 })

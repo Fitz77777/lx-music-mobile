@@ -25,6 +25,8 @@ export interface BottomSheetProps {
   title?: string
   /** 标题下方的说明文字 */
   description?: string
+  /** 自定义头部（传入后替代 title/description，例如左右布局的标题行） */
+  header?: ReactNode
   children: ReactNode
   /** 点击遮罩是否关闭，默认 true */
   dismissOnBackdrop?: boolean
@@ -44,6 +46,7 @@ export default memo(({
   onClose,
   title,
   description,
+  header,
   children,
   dismissOnBackdrop = true,
   onShow,
@@ -161,29 +164,35 @@ export default memo(({
                   </View>
                 )
               : null}
-            {title
-              ? (
-                  <IOSText
-                    variant="title3"
-                    weight="700"
-                    align="center"
-                    numberOfLines={1}
-                    style={{ letterSpacing: 0.2 }}
-                  >{title}</IOSText>
-                )
-              : null}
-            {description
-              ? (
-                  <IOSText
-                    variant="footnote"
-                    color={colors.secondaryLabel}
-                    align="center"
-                    style={{ marginTop: spacing.sm, paddingHorizontal: spacing.xs }}
-                  >{description}</IOSText>
-                )
-              : null}
+            {
+              header ?? (
+                <>
+                  {title
+                    ? (
+                        <IOSText
+                          variant="title3"
+                          weight="700"
+                          align="center"
+                          numberOfLines={1}
+                          style={{ letterSpacing: 0.2 }}
+                        >{title}</IOSText>
+                      )
+                    : null}
+                  {description
+                    ? (
+                        <IOSText
+                          variant="footnote"
+                          color={colors.secondaryLabel}
+                          align="center"
+                          style={{ marginTop: spacing.sm, paddingHorizontal: spacing.xs }}
+                        >{description}</IOSText>
+                      )
+                    : null}
+                </>
+              )
+            }
             {/* flexShrink 让超高的内容（如登录表单）在卡片 maxHeight 内可滚动，而不是被裁掉 */}
-            <View style={{ marginTop: title ? spacing.lg : spacing.sm, flexShrink: 1 }}>{children}</View>
+            <View style={{ marginTop: (header ?? title) ? spacing.lg : spacing.sm, flexShrink: 1 }}>{children}</View>
           </Animated.View>
         </KeyboardAvoidingView>
       </View>

@@ -4931,41 +4931,73 @@ static void LXInstallGlassDebugOverlay(void) {
   UIWindow *window = UIApplication.sharedApplication.keyWindow;
   if (window == nil) return;
 
-  UIView *host = [[UIView alloc] initWithFrame:CGRectMake(24, 140, 140, 140)];
-  host.userInteractionEnabled = NO;
-  CAGradientLayer *gradient = [CAGradientLayer layer];
-  gradient.frame = host.bounds;
-  gradient.colors = @[
-    (id)[UIColor systemRedColor].CGColor,
-    (id)[UIColor systemYellowColor].CGColor,
-    (id)[UIColor systemGreenColor].CGColor,
-    (id)[UIColor systemBlueColor].CGColor,
-  ];
-  gradient.startPoint = CGPointMake(0, 0);
-  gradient.endPoint = CGPointMake(1, 1);
-  [host.layer addSublayer:gradient];
-
-  LXGlassView *glass = [[LXGlassView alloc] initWithFrame:host.bounds];
-  glass.effect = @"regular";
-  [host addSubview:glass];
-
-  UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, host.bounds.size.width, 16)];
-  label.textAlignment = NSTextAlignmentCenter;
-  label.font = [UIFont boldSystemFontOfSize:9];
-  label.textColor = [UIColor whiteColor];
-  label.backgroundColor = [UIColor colorWithWhite:0 alpha:0.55];
   NSOperatingSystemVersion osVersion = [[NSProcessInfo processInfo] operatingSystemVersion];
   NSString *build = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleVersion"] ?: @"";
-  label.adjustsFontSizeToFitWidth = YES;
-  label.minimumScaleFactor = 0.6;
-  label.text = [NSString stringWithFormat:@"STANDALONE b%@ RT%d OS%ld.%ld",
+  NSString *info = [NSString stringWithFormat:@"b%@ OS%ld.%ld RT%d",
     build,
-    UIAccessibilityIsReduceTransparencyEnabled() ? 1 : 0,
     (long)osVersion.majorVersion,
-    (long)osVersion.minorVersion];
-  [host addSubview:label];
+    (long)osVersion.minorVersion,
+    UIAccessibilityIsReduceTransparencyEnabled() ? 1 : 0];
 
-  [window addSubview:host];
+  // kind: 0 = 纯 UIVisualEffectView + UIGlassEffect（最小样例，不使用我们的 wrapper）
+  //       1 = 我们的 LXGlassView（含 UIGlassContainerEffect）
+  //       2 = 纯 UIVisualEffectView + UIBlurEffect（对照组，验证任何 vitural effect 是否能渲染）
+  void (^addCard)(CGFloat, NSString *, NSInteger) = ^(CGFloat x, NSString *title, NSInteger kind) {
+    CGFloat size = 110;
+    UIView *host = [[UIView alloc] initWithFrame:CGRectMake(x, 160, size, size)];
+    host.userInteractionEnabled = NO;
+    CAGradientLayer *gradient = [CAGradientLayer layer];
+    gradient.frame = host.bounds;
+    gradient.colors = @[
+      (id)[UIColor systemRedColor].CGColor,
+      (id)[UIColor systemYellowColor].CGColor,
+      (id)[UIColor systemGreenColor].CGColor,
+      (id)[UIColor systemBlueColor].CGColor,
+    ];
+    gradient.startPoint = CGPointMake(0, 0);
+    gradient.endPoint = CGPointMake(1, 1);
+    [host.layer addSublayer:gradient];
+
+    if (kind == 0) {
+      Class cls = NSClassFromString(@"UIGlassEffect");
+      UIVisualEffect *effect = nil;
+      SEL initSelector = NSSelectorFromString(@"initWithStyle:");
+      if ([cls instancesRespondToSelector:initSelector]) {
+        id allocated = ((id (*)(id, SEL))objc_msgSend)(cls, @selector(alloc));
+        effect = ((id (*)(id, SEL, NSInteger))objc_msgSend)(allocated, initSelector, UIGlassEffectStyleRegular);
+      }
+      UIVisualEffectView *plain = [[UIVisualEffectView alloc] initWithEffect:effect];
+      plain.frame = host.bounds;
+      plain.userInteractionEnabled = NO;
+      [host addSubview:plain];
+    } else if (kind == 1) {
+      LXGlassView *glass = [[LXGlassView alloc] initWithFrame:host.bounds];
+      glass.effect = @"regular";
+      [host addSubview:glass];
+    } else {
+      UIVisualEffectView *blur = [[UIVisualEffectView alloc]
+        initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial]];
+      blur.frame = host.bounds;
+      blur.userInteractionEnabled = NO;
+      [host addSubview:blur];
+    }
+
+    UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, size, 14)];
+    label.textAlignment = NSTextAlignmentCenter;
+    label.font = [UIFont boldSystemFontOfSize:8];
+    label.textColor = [UIColor whiteColor];
+    label.backgroundColor = [UIColor colorWithWhite:0 alpha:0.6];
+    label.adjustsFontSizeToFitWidth = YES;
+    label.minimumScaleFactor = 0.5;
+    label.text = [NSString stringWithFormat:@"%@ %@", title, info];
+    [host addSubview:label];
+
+    [window addSubview:host];
+  };
+
+  addCard(20, @"PLAIN", 0);
+  addCard(146, @"LXGLASS", 1);
+  addCard(272, @"BLUR", 2);
 }
 
 @implementation AppDelegate

@@ -5,6 +5,7 @@
 #import <React/RCTBundleURLProvider.h>
 #import <React/RCTEventEmitter.h>
 #import <React/RCTViewManager.h>
+#import <React/RCTView.h>
 #import <React/RCTConvert.h>
 #import <objc/message.h>
 #import <ReactNativeNavigation/ReactNativeNavigation.h>
@@ -4698,7 +4699,7 @@ RCT_EXPORT_MODULE(LXGlassModule)
 
 @end
 
-@interface LXGlassView : UIView
+@interface LXGlassView : RCTView
 @property (nonatomic, copy) NSString *effect;
 @property (nonatomic, strong) UIColor *glassTintColor;
 @property (nonatomic, assign) CGFloat cornerRadius;

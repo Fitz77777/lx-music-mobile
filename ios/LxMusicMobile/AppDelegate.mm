@@ -4694,7 +4694,16 @@ RCT_EXPORT_MODULE(LXGlassModule)
 }
 
 - (NSDictionary *)constantsToExport {
-  return @{ @"isSupported": @(LXGlassEffectIsSupported()) };
+  NSBundle *bundle = [NSBundle mainBundle];
+  NSString *build = [bundle objectForInfoDictionaryKey:@"CFBundleVersion"] ?: @"";
+  NSString *platform = [bundle objectForInfoDictionaryKey:@"DTPlatformVersion"] ?: @"";
+  NSNumber *designCompatibility = [bundle objectForInfoDictionaryKey:@"UIDesignRequiresCompatibility"] ?: @NO;
+  return @{
+    @"isSupported": @(LXGlassEffectIsSupported()),
+    @"build": build,
+    @"platform": platform,
+    @"designCompatibility": designCompatibility,
+  };
 }
 
 @end
@@ -4814,14 +4823,17 @@ RCT_EXPORT_MODULE(LXGlassModule)
 #endif
   id effect = nil;
 
-  SEL factory = NSSelectorFromString(@"effectWithStyle:");
-  if ([cls respondsToSelector:factory]) {
-    effect = ((id (*)(id, SEL, NSInteger))objc_msgSend)(cls, factory, style);
-  } else {
-    SEL initSelector = NSSelectorFromString(@"initWithStyle:");
-    if ([cls instancesRespondToSelector:initSelector]) {
-      id allocated = ((id (*)(id, SEL))objc_msgSend)(cls, @selector(alloc));
-      effect = ((id (*)(id, SEL, NSInteger))objc_msgSend)(allocated, initSelector, style);
+  // 优先走 UIGlassEffect(style:) 对应的 ObjC 初始化器，
+  // 避免类工厂返回占位 effect 导致材质不渲染
+  SEL initSelector = NSSelectorFromString(@"initWithStyle:");
+  if ([cls instancesRespondToSelector:initSelector]) {
+    id allocated = ((id (*)(id, SEL))objc_msgSend)(cls, @selector(alloc));
+    effect = ((id (*)(id, SEL, NSInteger))objc_msgSend)(allocated, initSelector, style);
+  }
+  if (effect == nil) {
+    SEL factory = NSSelectorFromString(@"effectWithStyle:");
+    if ([cls respondsToSelector:factory]) {
+      effect = ((id (*)(id, SEL, NSInteger))objc_msgSend)(cls, factory, style);
     }
   }
 
@@ -4854,6 +4866,8 @@ RCT_EXPORT_MODULE(LXGlassModule)
   }
 
   _effectView.effect = (UIVisualEffect *)effect;
+  // UIKit 在没有子视图时可能把 contentView 的交互关掉，强制恢复
+  _effectView.contentView.userInteractionEnabled = YES;
   // G = UIGlassEffect 已设置；O = 回退毛玻璃；R = 未支持/未设置
   _debugBadge.text = @"G";
   _debugBadge.backgroundColor = [UIColor systemGreenColor];

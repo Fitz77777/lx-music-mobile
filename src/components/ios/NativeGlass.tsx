@@ -2,6 +2,7 @@ import { memo, useState } from 'react'
 import { StyleSheet, Text, View, type ColorValue, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native'
 
 import {
+  glassDebugInfo,
   isLiquidGlassSupported,
   NativeGlassView,
   type LiquidGlassEffect,
@@ -58,7 +59,7 @@ export default memo(({
         backgroundColor: '#FFFF00',
       }}>
         <Text style={{ fontSize: 7, lineHeight: 9, color: '#000000' }}>
-          {`G1V1 ${size}`}
+          {`G1V1 ${size}\nb${glassDebugInfo.build} P${glassDebugInfo.platform} D${glassDebugInfo.designCompatibility ? 1 : 0}`}
         </Text>
       </View>
     </View>

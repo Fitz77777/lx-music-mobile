@@ -233,7 +233,7 @@ export default memo(({
                     paddingHorizontal: isContext ? 16 : 10,
                     paddingVertical: isContext ? 0 : 6,
                     borderRadius: isContext ? 0 : radius.control,
-                    borderTopWidth: isContext && index > 0 ? hairline : 0,
+                    borderTopWidth: isContext && index > 0 && !item.dividerBefore ? hairline : 0,
                     borderTopColor: colors.separator,
                     backgroundColor: pressed && !item.disabled ? colors.tertiaryFill : 'transparent',
                     opacity: item.disabled ? 0.38 : 1,

@@ -127,7 +127,7 @@ export default forwardRef<ModalType, ModalProps>(({ onOpenId }, ref) => {
                 <IOSText variant="footnote" color={colors.secondaryLabel} style={{ marginLeft: 2, marginBottom: 8 }}>
                   {t('songlist_open_source')}
                 </IOSText>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8 }}>
                   {
                     sourceList.map(item => {
                       const active = item.action == source

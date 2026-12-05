@@ -203,9 +203,21 @@ export default forwardRef<TimeoutExitEditModalType, TimeoutExitEditModalProps>((
         justifyContent: 'center',
         paddingVertical: 2,
       }}>
-        <IOSWheelPicker values={HOURS} index={hours} onChange={setHours} />
+        <IOSWheelPicker
+          values={HOURS}
+          index={hours}
+          onChange={value => {
+            setHours(value)
+            // 24 小时是上限，分钟只能是 0
+            if (value >= 24) setMinutes(0)
+          }}
+        />
         <IOSText variant="body" color={colors.secondaryLabel} style={{ marginHorizontal: 6 }}>{t('timeout_exit_hour')}</IOSText>
-        <IOSWheelPicker values={MINUTES} index={minutes} onChange={setMinutes} />
+        <IOSWheelPicker
+          values={MINUTES}
+          index={hours >= 24 ? 0 : minutes}
+          onChange={value => { setMinutes(hours >= 24 ? 0 : value) }}
+        />
         <IOSText variant="body" color={colors.secondaryLabel} style={{ marginLeft: 6 }}>{t('timeout_exit_min')}</IOSText>
       </View>
 

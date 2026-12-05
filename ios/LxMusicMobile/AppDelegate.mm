@@ -4727,7 +4727,8 @@ RCT_EXPORT_MODULE(LXGlassModule)
   if (self = [super initWithFrame:frame]) {
     self.userInteractionEnabled = NO;
     self.backgroundColor = [UIColor clearColor];
-    self.clipsToBounds = YES;
+    // UIVisualEffectView 的父视图不能裁剪/遮罩，否则系统材质可能不渲染
+    self.clipsToBounds = NO;
     self.layer.cornerCurve = kCACornerCurveContinuous;
 
     _effectView = [[UIVisualEffectView alloc] initWithEffect:nil];
@@ -4773,6 +4774,9 @@ RCT_EXPORT_MODULE(LXGlassModule)
   [super layoutSubviews];
   _containerEffectView.frame = self.bounds;
   _effectView.frame = _containerEffectView.contentView.bounds;
+  _effectView.layer.cornerRadius = 0;
+  _containerEffectView.layer.cornerRadius = 0;
+  self.layer.cornerRadius = 0;
   _effectSizeBadge.text = [NSString stringWithFormat:@"E%.0fx%.0f", _effectView.frame.size.width, _effectView.frame.size.height];
   [self bringSubviewToFront:_debugBadge];
   [self bringSubviewToFront:_effectSizeBadge];
@@ -4890,7 +4894,10 @@ RCT_EXPORT_MODULE(LXGlassModule)
 
 - (void)setCornerRadius:(CGFloat)cornerRadius {
   _cornerRadius = cornerRadius;
-  self.layer.cornerRadius = cornerRadius;
+  // 调试阶段先不裁剪/圆角，验证材质能否出现
+  self.layer.cornerRadius = 0;
+  _effectView.layer.cornerRadius = 0;
+  _containerEffectView.layer.cornerRadius = 0;
 }
 
 @end

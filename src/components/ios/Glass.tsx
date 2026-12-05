@@ -3,7 +3,7 @@ import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewProp
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import { isLiquidGlassSupported } from '@/utils/nativeModules/liquidGlass'
+import { hasNativeGlassView, isLiquidGlassSupported } from '@/utils/nativeModules/liquidGlass'
 import GlassBlur from './GlassBlur'
 import NativeGlass from './NativeGlass'
 
@@ -67,7 +67,7 @@ export default memo(({
   const id = useId().replace(/:/g, '')
   const [box, setBox] = useState({ width: 0, height: 0 })
   const isSolid = solid || !glass
-  const useNativeGlass = nativeGlass && isLiquidGlassSupported
+  const useNativeGlass = nativeGlass && isLiquidGlassSupported && hasNativeGlassView
   const fill = fillOverride ?? (isSolid
     ? colors.solidCard
     : intensity == 'strong'

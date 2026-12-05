@@ -35,4 +35,6 @@ if (isLiquidGlassSupported) {
   }
 }
 
+export const hasNativeGlassView = NativeGlassView != null
+
 export { NativeGlassView }

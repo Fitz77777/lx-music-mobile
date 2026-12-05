@@ -18,7 +18,7 @@ import { useIsPad } from '@/utils/hooks'
 import IOSText from './Text'
 import GlassBlur from './GlassBlur'
 import NativeGlass from './NativeGlass'
-import { isLiquidGlassSupported } from '@/utils/nativeModules/liquidGlass'
+import { hasNativeGlassView, isLiquidGlassSupported } from '@/utils/nativeModules/liquidGlass'
 import { acquirePageDragLock } from '@/navigation/pageDragLock'
 
 export interface BottomSheetProps {
@@ -138,6 +138,7 @@ export default memo(({
 
   // 平板：底部抽屉改为居中浮层卡片（原型 iPad 版 .sheet）
   const centered = isPad
+  const useNativeGlass = isLiquidGlassSupported && hasNativeGlassView
   const sheetWidth = Math.min(iosPad.sheetWidth, windowWidth - 48)
   const raisedShadow = centered ? iosShadow.raised : null
 
@@ -181,7 +182,7 @@ export default memo(({
               transform: scale ? [{ translateY }, { scale }] : [{ translateY }],
               alignSelf: centered ? 'center' : 'stretch',
               width: centered ? sheetWidth : undefined,
-              backgroundColor: isLiquidGlassSupported ? 'transparent' : colors.sheetBackground,
+              backgroundColor: useNativeGlass ? 'transparent' : colors.sheetBackground,
               borderTopLeftRadius: 36,
               borderTopRightRadius: 36,
               paddingTop: spacing.sm,
@@ -196,7 +197,7 @@ export default memo(({
                 : null),
             }}
           >
-            {isLiquidGlassSupported
+            {useNativeGlass
               ? <NativeGlass effect="regular" cornerRadius={centered ? iosPad.sheetRadius : 36} />
               : null}
             <View

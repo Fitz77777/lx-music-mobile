@@ -4707,21 +4707,31 @@ RCT_EXPORT_MODULE(LXGlassModule)
 
 @implementation LXGlassView {
   UIVisualEffectView *_effectView;
+  UIView *_debugDot;
   BOOL _configured;
 }
 
 - (instancetype)initWithFrame:(CGRect)frame {
   if (self = [super initWithFrame:frame]) {
     self.userInteractionEnabled = NO;
-    self.backgroundColor = [UIColor clearColor];
+    // 调试用：极淡的洋红底 + 边框，确认原生视图确实被布局出来（效果确认后移除）
+    self.backgroundColor = [UIColor colorWithRed:1 green:0 blue:1 alpha:0.06];
     self.clipsToBounds = YES;
     self.layer.cornerCurve = kCACornerCurveContinuous;
+    self.layer.borderWidth = 1;
+    self.layer.borderColor = [UIColor colorWithRed:1 green:0 blue:1 alpha:0.8].CGColor;
 
     _effectView = [[UIVisualEffectView alloc] initWithEffect:nil];
     _effectView.userInteractionEnabled = NO;
     _effectView.clipsToBounds = YES;
     _effectView.layer.cornerCurve = kCACornerCurveContinuous;
     [self addSubview:_effectView];
+
+    _debugDot = [[UIView alloc] initWithFrame:CGRectMake(4, 4, 8, 8)];
+    _debugDot.userInteractionEnabled = NO;
+    _debugDot.layer.cornerRadius = 4;
+    _debugDot.backgroundColor = [UIColor systemRedColor];
+    [self addSubview:_debugDot];
 
     _effect = @"regular";
   }
@@ -4731,6 +4741,7 @@ RCT_EXPORT_MODULE(LXGlassModule)
 - (void)layoutSubviews {
   [super layoutSubviews];
   _effectView.frame = self.bounds;
+  [self bringSubviewToFront:_debugDot];
   _effectView.layer.cornerRadius = self.cornerRadius;
   self.layer.cornerRadius = self.cornerRadius;
 
@@ -4764,7 +4775,10 @@ RCT_EXPORT_MODULE(LXGlassModule)
 - (void)applyEffect {
   _effectView.effect = nil;
 
-  if (!LXGlassEffectIsSupported()) return;
+  if (!LXGlassEffectIsSupported()) {
+    _debugDot.backgroundColor = [UIColor systemRedColor];
+    return;
+  }
 
   Class cls = NSClassFromString(@"UIGlassEffect");
   NSInteger style = [self.effect isEqualToString:@"clear"] ? 1 : 0;
@@ -4784,6 +4798,7 @@ RCT_EXPORT_MODULE(LXGlassModule)
   if (effect == nil) {
     // 早期 iOS 26 beta 或系统关闭玻璃效果时，至少保留一层毛玻璃，避免浮层完全透明
     _effectView.effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
+    _debugDot.backgroundColor = [UIColor systemOrangeColor];
     return;
   }
 
@@ -4802,6 +4817,8 @@ RCT_EXPORT_MODULE(LXGlassModule)
   }
 
   _effectView.effect = (UIVisualEffect *)effect;
+  // 绿点 = 原生 UIGlassEffect 已设置；红点 = 未支持/未设置；橙点 = 回退到毛玻璃
+  _debugDot.backgroundColor = [UIColor systemGreenColor];
 }
 
 - (void)setEffect:(NSString *)effect {

@@ -3,7 +3,7 @@ import { Animated, Pressable, StyleSheet, View, type StyleProp, type ViewStyle }
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
 
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import { isLiquidGlassSupported } from '@/utils/nativeModules/liquidGlass'
+import { hasNativeGlassView, isLiquidGlassSupported } from '@/utils/nativeModules/liquidGlass'
 import IOSIcon from './Icon'
 import NativeGlass from './NativeGlass'
 import IOSText from './Text'
@@ -72,6 +72,7 @@ const TabIcon = ({ name, color, size, strokeWidth }: { name: string, color: stri
  */
 export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
   const { colors, accent } = useIOSTheme()
+  const useNativeGlass = isLiquidGlassSupported && hasNativeGlassView
   const id = useId().replace(/:/g, '')
   const [barWidth, setBarWidth] = useState(0)
   const [pressedId, setPressedId] = useState<string | null>(null)
@@ -120,7 +121,7 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
         height: TAB_HEIGHT,
         borderRadius: 999,
         overflow: 'hidden',
-        backgroundColor: isLiquidGlassSupported ? 'transparent' : colors.tabBarBackground,
+        backgroundColor: useNativeGlass ? 'transparent' : colors.tabBarBackground,
         shadowColor: '#000000',
         shadowOpacity: 0.08,
         shadowRadius: 16,
@@ -128,7 +129,7 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
         elevation: 4,
       }, style]}
     >
-      {isLiquidGlassSupported
+      {useNativeGlass
         ? <NativeGlass effect="regular" cornerRadius={999} />
         : (
             <>
@@ -172,7 +173,7 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
                 width: itemWidth,
                 borderRadius: 999,
                 overflow: 'hidden',
-                backgroundColor: isLiquidGlassSupported ? 'transparent' : colors.tabSelected,
+                backgroundColor: useNativeGlass ? 'transparent' : colors.tabSelected,
                 transform: [{
                   translateX: slide.interpolate({
                     inputRange: [0, 1],
@@ -181,7 +182,7 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
                 }, { scaleX: stretchX }, { scaleY: stretchY }],
               }}
             >
-              {isLiquidGlassSupported
+              {useNativeGlass
                 ? <NativeGlass effect="clear" cornerRadius={999} />
                 : (
                     <>

@@ -4707,6 +4707,7 @@ RCT_EXPORT_MODULE(LXGlassModule)
 @end
 
 @implementation LXGlassView {
+  UIVisualEffectView *_containerEffectView;
   UIVisualEffectView *_effectView;
   UILabel *_debugBadge;
   UILabel *_effectSizeBadge;
@@ -4721,10 +4722,16 @@ RCT_EXPORT_MODULE(LXGlassModule)
     self.layer.cornerCurve = kCACornerCurveContinuous;
 
     _effectView = [[UIVisualEffectView alloc] initWithEffect:nil];
+    _containerEffectView = [[UIVisualEffectView alloc] initWithEffect:nil];
+    _containerEffectView.userInteractionEnabled = NO;
+    _containerEffectView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    _containerEffectView.frame = self.bounds;
+    [self addSubview:_containerEffectView];
+
     _effectView.userInteractionEnabled = NO;
     _effectView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    _effectView.frame = self.bounds;
-    [self addSubview:_effectView];
+    _effectView.frame = _containerEffectView.contentView.bounds;
+    [_containerEffectView.contentView addSubview:_effectView];
 
     _debugBadge = [[UILabel alloc] initWithFrame:CGRectMake(6, 6, 20, 20)];
     _debugBadge.userInteractionEnabled = NO;
@@ -4755,7 +4762,8 @@ RCT_EXPORT_MODULE(LXGlassModule)
 
 - (void)layoutSubviews {
   [super layoutSubviews];
-  _effectView.frame = self.bounds;
+  _containerEffectView.frame = self.bounds;
+  _effectView.frame = _containerEffectView.contentView.bounds;
   _effectSizeBadge.text = [NSString stringWithFormat:@"E%.0fx%.0f", _effectView.frame.size.width, _effectView.frame.size.height];
   [self bringSubviewToFront:_debugBadge];
   [self bringSubviewToFront:_effectSizeBadge];
@@ -4799,7 +4807,11 @@ RCT_EXPORT_MODULE(LXGlassModule)
   }
 
   Class cls = NSClassFromString(@"UIGlassEffect");
+#if defined(__IPHONE_OS_VERSION_MAX_ALLOWED) && __IPHONE_OS_VERSION_MAX_ALLOWED >= 260000
+  NSInteger style = [self.effect isEqualToString:@"clear"] ? UIGlassEffectStyleClear : UIGlassEffectStyleRegular;
+#else
   NSInteger style = [self.effect isEqualToString:@"clear"] ? 1 : 0;
+#endif
   id effect = nil;
 
   SEL factory = NSSelectorFromString(@"effectWithStyle:");
@@ -4819,6 +4831,12 @@ RCT_EXPORT_MODULE(LXGlassModule)
     _debugBadge.text = @"O";
     _debugBadge.backgroundColor = [UIColor systemOrangeColor];
     return;
+  }
+
+  // 某些 iOS 26 版本要求玻璃元素挂在 UIGlassContainerEffect 的 contentView 里才渲染
+  Class containerClass = NSClassFromString(@"UIGlassContainerEffect");
+  if (containerClass != nil && _containerEffectView.effect == nil) {
+    _containerEffectView.effect = [[containerClass alloc] init];
   }
 
   if (self.glassTintColor != nil) {

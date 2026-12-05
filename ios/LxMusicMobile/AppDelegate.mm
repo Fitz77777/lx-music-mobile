@@ -4709,6 +4709,7 @@ RCT_EXPORT_MODULE(LXGlassModule)
 @implementation LXGlassView {
   UIVisualEffectView *_effectView;
   UILabel *_debugBadge;
+  UILabel *_effectSizeBadge;
   BOOL _configured;
 }
 
@@ -4721,8 +4722,6 @@ RCT_EXPORT_MODULE(LXGlassModule)
 
     _effectView = [[UIVisualEffectView alloc] initWithEffect:nil];
     _effectView.userInteractionEnabled = NO;
-    _effectView.clipsToBounds = YES;
-    _effectView.layer.cornerCurve = kCACornerCurveContinuous;
     _effectView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     _effectView.frame = self.bounds;
     [self addSubview:_effectView];
@@ -4738,6 +4737,17 @@ RCT_EXPORT_MODULE(LXGlassModule)
     _debugBadge.backgroundColor = [UIColor systemRedColor];
     [self addSubview:_debugBadge];
 
+    _effectSizeBadge = [[UILabel alloc] initWithFrame:CGRectMake(6, 30, 86, 14)];
+    _effectSizeBadge.userInteractionEnabled = NO;
+    _effectSizeBadge.font = [UIFont systemFontOfSize:9];
+    _effectSizeBadge.textColor = [UIColor whiteColor];
+    _effectSizeBadge.backgroundColor = [UIColor colorWithWhite:0 alpha:0.55];
+    _effectSizeBadge.textAlignment = NSTextAlignmentCenter;
+    _effectSizeBadge.layer.cornerRadius = 4;
+    _effectSizeBadge.layer.masksToBounds = YES;
+    _effectSizeBadge.text = @"E0x0";
+    [self addSubview:_effectSizeBadge];
+
     _effect = @"regular";
   }
   return self;
@@ -4746,7 +4756,9 @@ RCT_EXPORT_MODULE(LXGlassModule)
 - (void)layoutSubviews {
   [super layoutSubviews];
   _effectView.frame = self.bounds;
+  _effectSizeBadge.text = [NSString stringWithFormat:@"E%.0fx%.0f", _effectView.frame.size.width, _effectView.frame.size.height];
   [self bringSubviewToFront:_debugBadge];
+  [self bringSubviewToFront:_effectSizeBadge];
   _effectView.layer.cornerRadius = self.cornerRadius;
   self.layer.cornerRadius = self.cornerRadius;
 
@@ -4846,7 +4858,6 @@ RCT_EXPORT_MODULE(LXGlassModule)
 
 - (void)setCornerRadius:(CGFloat)cornerRadius {
   _cornerRadius = cornerRadius;
-  _effectView.layer.cornerRadius = cornerRadius;
   self.layer.cornerRadius = cornerRadius;
 }
 

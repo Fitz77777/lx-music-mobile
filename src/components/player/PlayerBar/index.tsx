@@ -60,6 +60,7 @@ export default memo(({ isHome = false, flush = false }: { isHome?: boolean, /** 
       style={{ paddingHorizontal: 21, paddingBottom: flush ? 0 : 10 }}
     >
       <GlassSurface
+        nativeGlass
         radius={999}
         intensity="regular"
         fill={colors.miniBackground}

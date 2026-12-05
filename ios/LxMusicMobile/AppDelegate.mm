@@ -4,6 +4,9 @@
 #import <React/RCTBridgeModule.h>
 #import <React/RCTBundleURLProvider.h>
 #import <React/RCTEventEmitter.h>
+#import <React/RCTViewManager.h>
+#import <React/RCTConvert.h>
+#import <objc/message.h>
 #import <ReactNativeNavigation/ReactNativeNavigation.h>
 #import <Security/Security.h>
 #import <AVFoundation/AVFoundation.h>
@@ -4660,6 +4663,189 @@ RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(aesDecryptSync:(NSString *)text key:(NSSt
 RCT_REMAP_METHOD(sha1, sha1:(NSString *)input resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
   resolve(LXSHA1(input ?: @""));
 }
+
+@end
+
+
+#pragma mark - Native Liquid Glass
+
+static BOOL LXGlassEffectIsSupported(void) {
+  // 构建时不必依赖 iOS 26 SDK：运行时再用类名/选择器判断，
+  // 这样 Xcode 16 构建也能在 iOS 26 设备上使用系统原生玻璃。
+  if ([[NSProcessInfo processInfo] operatingSystemVersion].majorVersion < 26) return NO;
+  NSNumber *compat = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"UIDesignRequiresCompatibility"];
+  if (compat.boolValue) return NO;
+  Class cls = NSClassFromString(@"UIGlassEffect");
+  if (cls == nil) return NO;
+  return [cls respondsToSelector:NSSelectorFromString(@"effectWithStyle:")] ||
+    [cls instancesRespondToSelector:NSSelectorFromString(@"initWithStyle:")];
+}
+
+@interface LXGlassModule : NSObject<RCTBridgeModule>
+@end
+
+@implementation LXGlassModule
+
+RCT_EXPORT_MODULE(LXGlassModule)
+
++ (BOOL)requiresMainQueueSetup {
+  return NO;
+}
+
+- (NSDictionary *)constantsToExport {
+  return @{ @"isSupported": @(LXGlassEffectIsSupported()) };
+}
+
+@end
+
+@interface LXGlassView : UIView
+@property (nonatomic, copy) NSString *effect;
+@property (nonatomic, strong) UIColor *glassTintColor;
+@property (nonatomic, assign) CGFloat cornerRadius;
+@property (nonatomic, assign) BOOL interactive;
+@end
+
+@implementation LXGlassView {
+  UIVisualEffectView *_effectView;
+  BOOL _configured;
+}
+
+- (instancetype)initWithFrame:(CGRect)frame {
+  if (self = [super initWithFrame:frame]) {
+    self.userInteractionEnabled = NO;
+    self.backgroundColor = [UIColor clearColor];
+    self.clipsToBounds = YES;
+    self.layer.cornerCurve = kCACornerCurveContinuous;
+
+    _effectView = [[UIVisualEffectView alloc] initWithEffect:nil];
+    _effectView.userInteractionEnabled = NO;
+    _effectView.clipsToBounds = YES;
+    _effectView.layer.cornerCurve = kCACornerCurveContinuous;
+    [self addSubview:_effectView];
+
+    _effect = @"regular";
+  }
+  return self;
+}
+
+- (void)layoutSubviews {
+  [super layoutSubviews];
+  _effectView.frame = self.bounds;
+  _effectView.layer.cornerRadius = self.cornerRadius;
+  self.layer.cornerRadius = self.cornerRadius;
+
+  if (self.window != nil && !_configured) {
+    _configured = YES;
+    [self applyEffect];
+  }
+}
+
+- (void)willMoveToWindow:(UIWindow *)newWindow {
+  [super willMoveToWindow:newWindow];
+  if (newWindow == nil || newWindow != self.window) {
+    _configured = NO;
+    _effectView.effect = nil;
+  }
+}
+
+- (void)didMoveToWindow {
+  [super didMoveToWindow];
+  if (self.window != nil) [self setNeedsLayout];
+}
+
+- (void)refreshEffect {
+  _configured = NO;
+  if (self.window != nil) {
+    _configured = YES;
+    [self applyEffect];
+  }
+}
+
+- (void)applyEffect {
+  _effectView.effect = nil;
+
+  if (!LXGlassEffectIsSupported()) return;
+
+  Class cls = NSClassFromString(@"UIGlassEffect");
+  NSInteger style = [self.effect isEqualToString:@"clear"] ? 1 : 0;
+  id effect = nil;
+
+  SEL factory = NSSelectorFromString(@"effectWithStyle:");
+  if ([cls respondsToSelector:factory]) {
+    effect = ((id (*)(id, SEL, NSInteger))objc_msgSend)(cls, factory, style);
+  } else {
+    SEL initSelector = NSSelectorFromString(@"initWithStyle:");
+    if ([cls instancesRespondToSelector:initSelector]) {
+      id allocated = ((id (*)(id, SEL))objc_msgSend)(cls, @selector(alloc));
+      effect = ((id (*)(id, SEL, NSInteger))objc_msgSend)(allocated, initSelector, style);
+    }
+  }
+
+  if (effect == nil) {
+    // 早期 iOS 26 beta 或系统关闭玻璃效果时，至少保留一层毛玻璃，避免浮层完全透明
+    _effectView.effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
+    return;
+  }
+
+  if (self.glassTintColor != nil) {
+    SEL setTint = NSSelectorFromString(@"setTintColor:");
+    if ([effect respondsToSelector:setTint]) {
+      ((void (*)(id, SEL, id))objc_msgSend)(effect, setTint, self.glassTintColor);
+    }
+  }
+
+  if (self.interactive) {
+    SEL setInteractive = NSSelectorFromString(@"setInteractive:");
+    if ([effect respondsToSelector:setInteractive]) {
+      ((void (*)(id, SEL, BOOL))objc_msgSend)(effect, setInteractive, YES);
+    }
+  }
+
+  _effectView.effect = (UIVisualEffect *)effect;
+}
+
+- (void)setEffect:(NSString *)effect {
+  _effect = [effect copy];
+  [self refreshEffect];
+}
+
+- (void)setGlassTintColor:(UIColor *)glassTintColor {
+  _glassTintColor = glassTintColor;
+  [self refreshEffect];
+}
+
+- (void)setInteractive:(BOOL)interactive {
+  _interactive = interactive;
+  [self refreshEffect];
+}
+
+- (void)setCornerRadius:(CGFloat)cornerRadius {
+  _cornerRadius = cornerRadius;
+  _effectView.layer.cornerRadius = cornerRadius;
+  self.layer.cornerRadius = cornerRadius;
+}
+
+@end
+
+@interface LXGlassViewManager : RCTViewManager
+@end
+
+@implementation LXGlassViewManager
+
+RCT_EXPORT_MODULE(LXGlassView)
+
++ (BOOL)requiresMainQueueSetup {
+  return YES;
+}
+
+- (UIView *)view {
+  return [[LXGlassView alloc] initWithFrame:CGRectZero];
+}
+
+RCT_EXPORT_VIEW_PROPERTY(effect, NSString)
+RCT_EXPORT_VIEW_PROPERTY(glassTintColor, UIColor)
+RCT_EXPORT_VIEW_PROPERTY(cornerRadius, CGFloat)
+RCT_EXPORT_VIEW_PROPERTY(interactive, BOOL)
 
 @end
 

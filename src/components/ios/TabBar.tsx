@@ -3,7 +3,9 @@ import { Animated, Pressable, StyleSheet, View, type StyleProp, type ViewStyle }
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
 
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
+import { isLiquidGlassSupported } from '@/utils/nativeModules/liquidGlass'
 import IOSIcon from './Icon'
+import NativeGlass from './NativeGlass'
 import IOSText from './Text'
 
 export interface TabBarItem {
@@ -118,7 +120,7 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
         height: TAB_HEIGHT,
         borderRadius: 999,
         overflow: 'hidden',
-        backgroundColor: colors.tabBarBackground,
+        backgroundColor: isLiquidGlassSupported ? 'transparent' : colors.tabBarBackground,
         shadowColor: '#000000',
         shadowOpacity: 0.08,
         shadowRadius: 16,
@@ -126,32 +128,38 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
         elevation: 4,
       }, style]}
     >
-      {/* 顶部镜面高光：让玻璃看起来有厚度 */}
-      <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%">
-        <Defs>
-          <LinearGradient id={`${id}-sheen`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.22} />
-            <Stop offset="0.30" stopColor="#FFFFFF" stopOpacity={0.03} />
-            <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id}-sheen)`} />
-      </Svg>
-      {/* 1px 内描边：上亮下暗，模拟玻璃边缘的透镜折射 */}
-      <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%">
-        <Defs>
-          <LinearGradient id={`${id}-rim`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.55} />
-            <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity={0.08} />
-            <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0.18} />
-          </LinearGradient>
-        </Defs>
-        <Rect
-          x={0.5} y={0.5} width="99%" height="99%"
-          rx={TAB_HEIGHT / 2 - 0.5} ry={TAB_HEIGHT / 2 - 0.5}
-          fill="none" stroke={`url(#${id}-rim)`} strokeWidth={1}
-        />
-      </Svg>
+      {isLiquidGlassSupported
+        ? <NativeGlass effect="regular" cornerRadius={999} />
+        : (
+            <>
+              {/* 顶部镜面高光：让玻璃看起来有厚度 */}
+              <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%">
+                <Defs>
+                  <LinearGradient id={`${id}-sheen`} x1="0" y1="0" x2="0" y2="1">
+                    <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.22} />
+                    <Stop offset="0.30" stopColor="#FFFFFF" stopOpacity={0.03} />
+                    <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+                  </LinearGradient>
+                </Defs>
+                <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id}-sheen)`} />
+              </Svg>
+              {/* 1px 内描边：上亮下暗，模拟玻璃边缘的透镜折射 */}
+              <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%">
+                <Defs>
+                  <LinearGradient id={`${id}-rim`} x1="0" y1="0" x2="0" y2="1">
+                    <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.55} />
+                    <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity={0.08} />
+                    <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0.18} />
+                  </LinearGradient>
+                </Defs>
+                <Rect
+                  x={0.5} y={0.5} width="99%" height="99%"
+                  rx={TAB_HEIGHT / 2 - 0.5} ry={TAB_HEIGHT / 2 - 0.5}
+                  fill="none" stroke={`url(#${id}-rim)`} strokeWidth={1}
+                />
+              </Svg>
+            </>
+          )}
       {itemWidth > 0
         ? (
             <Animated.View
@@ -164,7 +172,7 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
                 width: itemWidth,
                 borderRadius: 999,
                 overflow: 'hidden',
-                backgroundColor: colors.tabSelected,
+                backgroundColor: isLiquidGlassSupported ? 'transparent' : colors.tabSelected,
                 transform: [{
                   translateX: slide.interpolate({
                     inputRange: [0, 1],
@@ -173,27 +181,33 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
                 }, { scaleX: stretchX }, { scaleY: stretchY }],
               }}
             >
-              {/* 选中胶囊的液态玻璃：顶部强高光 + 底部弱高光 + 内外轻微明暗 */}
-              <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%">
-                <Defs>
-                  <LinearGradient id={`${id}-cap-gloss`} x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.5} />
-                    <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity={0.08} />
-                    <Stop offset="1" stopColor="#000000" stopOpacity={0.08} />
-                  </LinearGradient>
-                  <LinearGradient id={`${id}-cap-rim`} x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.98} />
-                    <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity={0.32} />
-                    <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0.7} />
-                  </LinearGradient>
-                </Defs>
-                <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id}-cap-gloss)`} />
-                <Rect
-                  x={0.5} y={0.5} width="99%" height="99%"
-                  rx={(TAB_HEIGHT - TAB_PADDING * 2) / 2 - 0.5} ry={(TAB_HEIGHT - TAB_PADDING * 2) / 2 - 0.5}
-                  fill="none" stroke={`url(#${id}-cap-rim)`} strokeWidth={1}
-                />
-              </Svg>
+              {isLiquidGlassSupported
+                ? <NativeGlass effect="clear" cornerRadius={999} />
+                : (
+                    <>
+                      {/* 选中胶囊的液态玻璃：顶部强高光 + 底部弱高光 + 内外轻微明暗 */}
+                      <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%">
+                        <Defs>
+                          <LinearGradient id={`${id}-cap-gloss`} x1="0" y1="0" x2="0" y2="1">
+                            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.5} />
+                            <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity={0.08} />
+                            <Stop offset="1" stopColor="#000000" stopOpacity={0.08} />
+                          </LinearGradient>
+                          <LinearGradient id={`${id}-cap-rim`} x1="0" y1="0" x2="0" y2="1">
+                            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.98} />
+                            <Stop offset="0.5" stopColor="#FFFFFF" stopOpacity={0.32} />
+                            <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0.7} />
+                          </LinearGradient>
+                        </Defs>
+                        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id}-cap-gloss)`} />
+                        <Rect
+                          x={0.5} y={0.5} width="99%" height="99%"
+                          rx={(TAB_HEIGHT - TAB_PADDING * 2) / 2 - 0.5} ry={(TAB_HEIGHT - TAB_PADDING * 2) / 2 - 0.5}
+                          fill="none" stroke={`url(#${id}-cap-rim)`} strokeWidth={1}
+                        />
+                      </Svg>
+                    </>
+                  )}
             </Animated.View>
           )
         : null}

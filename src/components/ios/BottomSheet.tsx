@@ -17,6 +17,8 @@ import { iosPad, iosShadow } from '@/theme/ios/tokens'
 import { useIsPad } from '@/utils/hooks'
 import IOSText from './Text'
 import GlassBlur from './GlassBlur'
+import NativeGlass from './NativeGlass'
+import { isLiquidGlassSupported } from '@/utils/nativeModules/liquidGlass'
 import { acquirePageDragLock } from '@/navigation/pageDragLock'
 
 export interface BottomSheetProps {
@@ -179,7 +181,7 @@ export default memo(({
               transform: scale ? [{ translateY }, { scale }] : [{ translateY }],
               alignSelf: centered ? 'center' : 'stretch',
               width: centered ? sheetWidth : undefined,
-              backgroundColor: colors.sheetBackground,
+              backgroundColor: isLiquidGlassSupported ? 'transparent' : colors.sheetBackground,
               borderTopLeftRadius: 36,
               borderTopRightRadius: 36,
               paddingTop: spacing.sm,
@@ -194,6 +196,9 @@ export default memo(({
                 : null),
             }}
           >
+            {isLiquidGlassSupported
+              ? <NativeGlass effect="regular" cornerRadius={centered ? iosPad.sheetRadius : 36} />
+              : null}
             <View
               onTouchStart={dragY ? handleDragTouchStart : undefined}
               onTouchMove={dragY ? handleDragTouchMove : undefined}

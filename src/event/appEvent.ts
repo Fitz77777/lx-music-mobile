@@ -213,11 +213,6 @@ export class AppEvent extends Event {
     this.emit('showSonglistTagList', source, activeId)
   }
 
-  /** 打开「打开歌单」面板（iOS 导航栏按钮触发） */
-  showSonglistOpenList() {
-    this.emit('showSonglistOpenList')
-  }
-
   /** 打开「全部榜单」面板（iOS 导航栏按钮触发） */
   showLeaderboardBoards() {
     this.emit('showLeaderboardBoards')

@@ -1,48 +1,13 @@
-import { useRef, useImperativeHandle, forwardRef, useState } from 'react'
-import ConfirmAlert, { type ConfirmAlertType } from '@/components/common/ConfirmAlert'
-import Text from '@/components/common/Text'
-import { View } from 'react-native'
-import Input, { type InputType } from '@/components/common/Input'
+import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
+import { Pressable, TextInput, View } from 'react-native'
+
+import IOSBottomSheet from '@/components/ios/BottomSheet'
+import IOSText from '@/components/ios/Text'
 import { createUserList, updateUserList } from '@/core/list'
-import { confirmDialog, createStyle } from '@/utils/tools'
-import { useTheme } from '@/store/theme/hook'
+import { confirmDialog } from '@/utils/tools'
+import { useIOSTheme } from '@/theme/ios/useIOSTheme'
+import { useI18n } from '@/lang'
 import listState from '@/store/list/state'
-
-interface NameInputType {
-  setName: (text: string) => void
-  getText: () => string
-  focus: () => void
-}
-const NameInput = forwardRef<NameInputType, {}>((props, ref) => {
-  const theme = useTheme()
-  const [text, setText] = useState('')
-  const [placeholder, setPlaceholder] = useState('')
-  const inputRef = useRef<InputType>(null)
-
-  useImperativeHandle(ref, () => ({
-    getText() {
-      return text.trim()
-    },
-    setName(text) {
-      setText(text)
-      setPlaceholder(text || global.i18n.t('list_create_input_placeholder'))
-    },
-    focus() {
-      inputRef.current?.focus()
-    },
-  }))
-
-  return (
-    <Input
-      ref={inputRef}
-      placeholder={placeholder}
-      value={text}
-      onChangeText={setText}
-      style={{ ...styles.input, backgroundColor: theme['c-primary-input-background'] }}
-    />
-  )
-})
-
 
 export interface ListNameEditType {
   showCreate: (position: number) => void
@@ -50,96 +15,128 @@ export interface ListNameEditType {
 }
 const initSelectInfo = {}
 
-
+/**
+ * iOS 26 新建 / 重命名歌单浮层：与「打开歌单」同款底部面板。
+ * 输入框圆角浅底 + 强调色主按钮 + 取消文字链接，弹出时自动聚焦输入框。
+ */
 export default forwardRef<ListNameEditType, {}>((props, ref) => {
-  const alertRef = useRef<ConfirmAlertType>(null)
-  const nameInputRef = useRef<NameInputType>(null)
-  const [position, setPosition] = useState(0)
-  const selectedListInfo = useRef<LX.List.UserListInfo>(initSelectInfo as LX.List.UserListInfo)
+  const t = useI18n()
+  const { colors, accent, spacing, radius, typography } = useIOSTheme()
+  const inputRef = useRef<TextInput>(null)
   const [visible, setVisible] = useState(false)
+  const [text, setText] = useState('')
+  const [isRename, setIsRename] = useState(false)
+  const positionRef = useRef(0)
+  const selectedListInfo = useRef<LX.List.UserListInfo>(initSelectInfo as LX.List.UserListInfo)
 
-  const handleShow = () => {
-    alertRef.current?.setVisible(true)
-    const name = position == -1 ? '' : (selectedListInfo.current.name ?? '')
+  const focusInput = () => {
     requestAnimationFrame(() => {
-      nameInputRef.current?.setName(name)
-      setTimeout(() => {
-        nameInputRef.current?.focus()
-      }, 300)
+      inputRef.current?.focus()
     })
   }
+
+  const handleShow = (rename: boolean, name: string) => {
+    setIsRename(rename)
+    setText(name)
+    setVisible(true)
+    focusInput()
+  }
+
   useImperativeHandle(ref, () => ({
     showCreate(position) {
-      setPosition(position)
-      if (visible) handleShow()
-      else {
-        setVisible(true)
-        requestAnimationFrame(() => {
-          handleShow()
-        })
-      }
+      positionRef.current = position
+      handleShow(false, '')
     },
     show(listInfo) {
-      setPosition(-1)
       selectedListInfo.current = listInfo
-      if (visible) handleShow()
-      else {
-        setVisible(true)
-        requestAnimationFrame(() => {
-          handleShow()
-        })
-      }
+      handleShow(true, listInfo.name ?? '')
     },
   }))
 
-  const handleRename = () => {
-    let name = nameInputRef.current?.getText() ?? ''
-    if (!name.length) return
-    if (name.length > 100) name = name.substring(0, 100)
-    if (position == -1) {
-      void updateUserList([{ ...selectedListInfo.current, name }])
-    } else {
-      void (listState.userList.some(l => l.name == name) ? confirmDialog({
-        message: global.i18n.t('list_duplicate_tip'),
-      }) : Promise.resolve(true)).then(confirmed => {
-        if (!confirmed) return
-        const now = Date.now()
-        void createUserList(position, [{ id: `userlist_${now}`, name, locationUpdateTime: now }])
-      })
-    }
-    alertRef.current?.setVisible(false)
+  const handleClose = () => {
+    inputRef.current?.blur()
+    setVisible(false)
   }
 
+  const handleConfirm = () => {
+    let name = text.trim()
+    if (!name.length) return
+    if (name.length > 100) name = name.substring(0, 100)
+    handleClose()
+    if (isRename) {
+      void updateUserList([{ ...selectedListInfo.current, name }])
+      return
+    }
+    void (listState.userList.some(l => l.name == name) ? confirmDialog({
+      message: t('list_duplicate_tip'),
+    }) : Promise.resolve(true)).then(confirmed => {
+      if (!confirmed) return
+      const now = Date.now()
+      void createUserList(positionRef.current, [{ id: `userlist_${now}`, name, locationUpdateTime: now }])
+    })
+  }
+
+  const canSubmit = text.trim().length > 0
+
   return (
-    visible
-      ? <ConfirmAlert
-          ref={alertRef}
-          onConfirm={handleRename}
-        >
-          <View style={styles.renameContent}>
-            <Text style={{ marginBottom: 5 }}>{ position == -1 ? global.i18n.t('list_rename_title') : global.i18n.t('list_create')}</Text>
-            <NameInput ref={nameInputRef} />
-          </View>
-        </ConfirmAlert>
-      : null
+    <IOSBottomSheet
+      visible={visible}
+      onClose={handleClose}
+      onShow={focusInput}
+      title={isRename ? t('list_rename_title') : t('list_create')}
+    >
+      <View style={{
+        height: 46,
+        borderRadius: radius.card,
+        backgroundColor: colors.fill,
+        paddingHorizontal: 14,
+        justifyContent: 'center',
+      }}>
+        <TextInput
+          ref={inputRef}
+          value={text}
+          onChangeText={setText}
+          placeholder={t('list_create_input_placeholder')}
+          placeholderTextColor={colors.placeholderText}
+          returnKeyType="done"
+          onSubmitEditing={handleConfirm}
+          maxLength={100}
+          style={{
+            padding: 0,
+            fontSize: typography.subheadline.fontSize,
+            color: colors.label,
+          }}
+        />
+      </View>
+      <Pressable
+        onPress={handleConfirm}
+        disabled={!canSubmit}
+        accessibilityRole="button"
+        style={({ pressed }) => ({
+          height: 50,
+          borderRadius: radius.control,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: accent,
+          marginTop: spacing.md,
+          opacity: !canSubmit ? 0.4 : pressed ? 0.85 : 1,
+        })}
+      >
+        <IOSText variant="headline" color={colors.onAccent}>{t('done')}</IOSText>
+      </Pressable>
+      <Pressable
+        onPress={handleClose}
+        accessibilityRole="button"
+        style={({ pressed }) => ({
+          height: 44,
+          alignItems: 'center',
+          justifyContent: 'center',
+          marginTop: spacing.xs,
+          opacity: pressed ? 0.6 : 1,
+        })}
+      >
+        <IOSText color={accent}>{t('cancel')}</IOSText>
+      </Pressable>
+    </IOSBottomSheet>
   )
 })
-
-
-const styles = createStyle({
-  renameContent: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexDirection: 'column',
-  },
-  input: {
-    flexGrow: 1,
-    flexShrink: 1,
-    minWidth: 290,
-    borderRadius: 4,
-    // paddingTop: 2,
-    // paddingBottom: 2,
-  },
-})
-
-

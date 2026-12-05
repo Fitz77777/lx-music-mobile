@@ -138,7 +138,28 @@ export default () => {
   }
 
   return (
-    <IOSBottomSheet visible={visible} onClose={handleClose} title={t('songlist_tags')}>
+    <IOSBottomSheet
+      visible={visible}
+      onClose={handleClose}
+      header={(
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <IOSText
+            variant="title3"
+            weight="700"
+            numberOfLines={1}
+            style={{ flex: 1, letterSpacing: 0.2 }}
+          >{t('songlist_tags')}</IOSText>
+          <Pressable
+            onPress={handleClose}
+            hitSlop={10}
+            accessibilityRole="button"
+            style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
+          >
+            <IOSText variant="body" color={accent}>{t('cancel')}</IOSText>
+          </Pressable>
+        </View>
+      )}
+    >
       <IOSSearchBar
         value={keyword}
         onChangeText={setKeyword}
@@ -186,33 +207,6 @@ export default () => {
           }
         </View>
       </ScrollView>
-      <Pressable
-        onPress={() => {
-          setVisible(false)
-          // 等当前浮层的关闭动画走完，再弹「打开歌单」浮层，避免两个 Modal 叠在一起
-          setTimeout(() => { global.app_event.showSonglistOpenList() }, 220)
-        }}
-        style={({ pressed }) => ({
-          height: 40,
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginTop: spacing.sm,
-          opacity: pressed ? 0.6 : 1,
-        })}
-      >
-        <IOSText variant="footnote" color={colors.secondaryLabel}>{t('songlist_open_playlist')}</IOSText>
-      </Pressable>
-      <Pressable
-        onPress={handleClose}
-        style={({ pressed }) => ({
-          height: 44,
-          alignItems: 'center',
-          justifyContent: 'center',
-          opacity: pressed ? 0.6 : 1,
-        })}
-      >
-        <IOSText variant="body" color={accent}>{t('cancel')}</IOSText>
-      </Pressable>
     </IOSBottomSheet>
   )
 }

@@ -15,6 +15,8 @@ import { getListMusics } from '@/core/list'
 import commonState from '@/store/common/state'
 import { navigations } from '@/navigation'
 import { LIST_IDS } from '@/config/constant'
+import { getSongListSetting } from '@/utils/data'
+import OpenList, { type OpenListType } from '../SongList/HeaderBar/OpenList'
 
 import ListMenu, { type ListMenuType, type Position } from './MyList/ListMenu'
 import ListNameEdit, { type ListNameEditType } from './MyList/ListNameEdit'
@@ -144,6 +146,7 @@ export default () => {
   const listPositionModalRef = useRef<ListPositionModalType>(null)
   const duplicateMusicRef = useRef<DuplicateMusicType>(null)
   const listImportExportRef = useRef<ListImportExportType>(null)
+  const openListRef = useRef<OpenListType>(null)
 
   const reload = useCallback(() => {
     void Promise.all(lists.map(async list => {
@@ -181,6 +184,14 @@ export default () => {
   }
 
   const userLists = lists.slice(2)
+
+  // 用歌单广场当前选中的音源打开在线歌单（ID / 链接）
+  const showOpenList = useCallback(() => {
+    void getSongListSetting().then(info => {
+      openListRef.current?.setInfo(info.source)
+      openListRef.current?.show()
+    })
+  }, [])
 
   return (
     <View style={{ flex: 1 }}>
@@ -233,9 +244,14 @@ export default () => {
           marginBottom: 8,
         }}>
           <IOSText size={20} weight="700">{t('my_list')} ({userLists.length})</IOSText>
-          <Pressable onPress={() => { listNameEditRef.current?.showCreate(userLists.length) }} hitSlop={8}>
-            <IOSText size={14} weight="500" color={accent}>+ {t('list_create')}</IOSText>
-          </Pressable>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <Pressable onPress={showOpenList} hitSlop={8}>
+              <IOSText size={14} weight="500" color={colors.secondaryLabel}>{t('songlist_open_playlist')}</IOSText>
+            </Pressable>
+            <Pressable onPress={() => { listNameEditRef.current?.showCreate(userLists.length) }} hitSlop={8}>
+              <IOSText size={14} weight="500" color={accent}>+ {t('list_create')}</IOSText>
+            </Pressable>
+          </View>
         </View>
 
         <View style={{ paddingHorizontal: 8 }}>
@@ -268,6 +284,7 @@ export default () => {
       <ListPositionModal ref={listPositionModalRef} />
       <DuplicateMusic ref={duplicateMusicRef} />
       <ListImportExport ref={listImportExportRef} />
+      <OpenList ref={openListRef} hideButton />
       <ListMenu
         ref={listMenuRef}
         onNew={index => listNameEditRef.current?.showCreate(index)}

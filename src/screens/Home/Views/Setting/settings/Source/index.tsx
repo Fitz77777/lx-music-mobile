@@ -240,8 +240,19 @@ export default memo(() => {
                             <IOSText variant="caption2" color={accent} weight="600">{t('source_manage_current')}</IOSText>
                           </View>
                         )
-                      : <IOSText variant="footnote" color={accent}>{t('source_manage_enable')}</IOSText>
+                      : null
                   }
+                  <View
+                    accessible
+                    accessibilityLabel={t('user_api_allow_show_update_alert')}
+                    style={{ marginLeft: 'auto', paddingLeft: 8 }}
+                  >
+                    <SettingsIcon
+                      name={item.allowShowUpdateAlert ? 'bell' : 'bell-off'}
+                      size={14}
+                      color={item.allowShowUpdateAlert ? accent : colors.tertiaryLabel}
+                    />
+                  </View>
                 </View>
                 {
                   item.description

@@ -58,7 +58,7 @@ export default memo(({
         backgroundColor: '#FFFF00',
       }}>
         <Text style={{ fontSize: 7, lineHeight: 9, color: '#000000' }}>
-          {`G${isLiquidGlassSupported ? 1 : 0}V1 ${size}`}
+          {`G1V1 ${size}`}
         </Text>
       </View>
     </View>

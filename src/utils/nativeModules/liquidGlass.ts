@@ -18,6 +18,8 @@ export interface LXGlassViewProps extends ViewProps {
   debugInfo?: boolean
   /** 调试探针：在玻璃内部铺棋盘格，用来判断材质是否真的在渲染 */
   debugBackdrop?: boolean
+  /** 调试探针：用普通 UIBlurEffect 替代玻璃 */
+  debugBlurEffect?: boolean
 }
 
 const GlassModule = NativeModules.LXGlassModule as {

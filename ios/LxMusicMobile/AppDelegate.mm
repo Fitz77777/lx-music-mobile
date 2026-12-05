@@ -4736,6 +4736,7 @@ static UIImage *LXGlassCheckerboard(void) {
 @property (nonatomic, assign) BOOL interactive;
 @property (nonatomic, assign) BOOL debugInfo;
 @property (nonatomic, assign) BOOL debugBackdrop;
+@property (nonatomic, assign) BOOL debugBlurEffect;
 @end
 
 @implementation LXGlassView {
@@ -4817,6 +4818,11 @@ static UIImage *LXGlassCheckerboard(void) {
   _backdropProbe.frame = self.bounds;
 }
 
+- (void)setDebugBlurEffect:(BOOL)debugBlurEffect {
+  _debugBlurEffect = debugBlurEffect;
+  [self refreshEffect];
+}
+
 - (void)setDebugBackdrop:(BOOL)debugBackdrop {
   _debugBackdrop = debugBackdrop;
   [self setNeedsLayout];
@@ -4888,6 +4894,12 @@ static UIImage *LXGlassCheckerboard(void) {
 
 - (void)applyEffect {
   _effectView.effect = nil;
+
+  // 调试探针：用普通 UIBlurEffect 替代玻璃，判断这个视图里是否任何特效都不生效
+  if (self.debugBlurEffect) {
+    _effectView.effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
+    return;
+  }
 
   if (!LXGlassEffectIsSupported()) return;
 
@@ -4984,6 +4996,7 @@ RCT_EXPORT_VIEW_PROPERTY(cornerRadius, CGFloat)
 RCT_EXPORT_VIEW_PROPERTY(interactive, BOOL)
 RCT_EXPORT_VIEW_PROPERTY(debugInfo, BOOL)
 RCT_EXPORT_VIEW_PROPERTY(debugBackdrop, BOOL)
+RCT_EXPORT_VIEW_PROPERTY(debugBlurEffect, BOOL)
 
 @end
 

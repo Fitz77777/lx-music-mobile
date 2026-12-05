@@ -4926,6 +4926,26 @@ RCT_EXPORT_VIEW_PROPERTY(interactive, BOOL)
 @end
 
 
+static UIImage *LXDebugCheckerboard(void) {
+  static UIImage *image = nil;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    CGFloat side = 12;
+    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat defaultFormat];
+    format.opaque = YES;
+    UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc]
+      initWithSize:CGSizeMake(side, side) format:format];
+    image = [renderer imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
+      [[UIColor whiteColor] setFill];
+      UIRectFill(CGRectMake(0, 0, side, side));
+      [[UIColor blackColor] setFill];
+      UIRectFill(CGRectMake(0, 0, side / 2, side / 2));
+      UIRectFill(CGRectMake(side / 2, side / 2, side / 2, side / 2));
+    }];
+  });
+  return image;
+}
+
 static void LXInstallGlassDebugOverlay(void) {
   if ([[NSProcessInfo processInfo] operatingSystemVersion].majorVersion < 26) return;
   UIWindow *window = UIApplication.sharedApplication.keyWindow;
@@ -4939,26 +4959,25 @@ static void LXInstallGlassDebugOverlay(void) {
     (long)osVersion.minorVersion,
     UIAccessibilityIsReduceTransparencyEnabled() ? 1 : 0];
 
-  // kind: 0 = 纯 UIVisualEffectView + UIGlassEffect（最小样例，不使用我们的 wrapper）
-  //       1 = 我们的 LXGlassView（含 UIGlassContainerEffect）
-  //       2 = 纯 UIVisualEffectView + UIBlurEffect（对照组，验证任何 vitural effect 是否能渲染）
-  void (^addCard)(CGFloat, NSString *, NSInteger) = ^(CGFloat x, NSString *title, NSInteger kind) {
-    CGFloat size = 110;
-    UIView *host = [[UIView alloc] initWithFrame:CGRectMake(x, 160, size, size)];
+  // kind: 0 = 只有棋盘格（对照组）
+  //       1 = UIBlurEffect
+  //       2 = 裸 UIGlassEffect（最小样例，不用我们的 wrapper）
+  //       3 = 我们的 LXGlassView
+  void (^addCard)(UIView *, CGFloat, CGFloat, NSString *, NSInteger) = ^(
+    UIView *parent, CGFloat x, CGFloat y, NSString *title, NSInteger kind) {
+    CGFloat size = 84;
+    UIView *host = [[UIView alloc] initWithFrame:CGRectMake(x, y, size, size)];
     host.userInteractionEnabled = NO;
-    CAGradientLayer *gradient = [CAGradientLayer layer];
-    gradient.frame = host.bounds;
-    gradient.colors = @[
-      (id)[UIColor systemRedColor].CGColor,
-      (id)[UIColor systemYellowColor].CGColor,
-      (id)[UIColor systemGreenColor].CGColor,
-      (id)[UIColor systemBlueColor].CGColor,
-    ];
-    gradient.startPoint = CGPointMake(0, 0);
-    gradient.endPoint = CGPointMake(1, 1);
-    [host.layer addSublayer:gradient];
+    host.backgroundColor = [UIColor colorWithPatternImage:LXDebugCheckerboard()];
+    host.layer.borderWidth = 1;
+    host.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.7].CGColor;
 
-    if (kind == 0) {
+    UIVisualEffectView *probe = nil;
+    if (kind == 1) {
+      probe = [[UIVisualEffectView alloc]
+        initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial]];
+      probe.frame = host.bounds;
+    } else if (kind == 2) {
       Class cls = NSClassFromString(@"UIGlassEffect");
       UIVisualEffect *effect = nil;
       SEL initSelector = NSSelectorFromString(@"initWithStyle:");
@@ -4966,38 +4985,71 @@ static void LXInstallGlassDebugOverlay(void) {
         id allocated = ((id (*)(id, SEL))objc_msgSend)(cls, @selector(alloc));
         effect = ((id (*)(id, SEL, NSInteger))objc_msgSend)(allocated, initSelector, UIGlassEffectStyleRegular);
       }
-      UIVisualEffectView *plain = [[UIVisualEffectView alloc] initWithEffect:effect];
-      plain.frame = host.bounds;
-      plain.userInteractionEnabled = NO;
-      [host addSubview:plain];
-    } else if (kind == 1) {
+      probe = [[UIVisualEffectView alloc] initWithEffect:effect];
+      probe.frame = host.bounds;
+    }
+    if (probe != nil) {
+      probe.userInteractionEnabled = NO;
+      [host addSubview:probe];
+    } else if (kind == 3) {
       LXGlassView *glass = [[LXGlassView alloc] initWithFrame:host.bounds];
       glass.effect = @"regular";
       [host addSubview:glass];
-    } else {
-      UIVisualEffectView *blur = [[UIVisualEffectView alloc]
-        initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial]];
-      blur.frame = host.bounds;
-      blur.userInteractionEnabled = NO;
-      [host addSubview:blur];
     }
 
-    UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, size, 14)];
-    label.textAlignment = NSTextAlignmentCenter;
-    label.font = [UIFont boldSystemFontOfSize:8];
-    label.textColor = [UIColor whiteColor];
-    label.backgroundColor = [UIColor colorWithWhite:0 alpha:0.6];
-    label.adjustsFontSizeToFitWidth = YES;
-    label.minimumScaleFactor = 0.5;
-    label.text = [NSString stringWithFormat:@"%@ %@", title, info];
-    [host addSubview:label];
+    UILabel *top = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, size, 13)];
+    top.textAlignment = NSTextAlignmentCenter;
+    top.font = [UIFont boldSystemFontOfSize:9];
+    top.textColor = [UIColor whiteColor];
+    top.backgroundColor = [UIColor colorWithWhite:0 alpha:0.65];
+    top.text = title;
+    [host addSubview:top];
 
-    [window addSubview:host];
+    UILabel *bottom = [[UILabel alloc] initWithFrame:CGRectMake(0, size - 13, size, 13)];
+    bottom.textAlignment = NSTextAlignmentCenter;
+    bottom.font = [UIFont boldSystemFontOfSize:8];
+    bottom.textColor = [UIColor yellowColor];
+    bottom.backgroundColor = [UIColor colorWithWhite:0 alpha:0.65];
+    bottom.text = probe != nil
+      ? [NSString stringWithFormat:@"v%lu", (unsigned long)probe.subviews.count]
+      : @"-";
+    [host addSubview:bottom];
+
+    [parent addSubview:host];
   };
 
-  addCard(20, @"PLAIN", 0);
-  addCard(146, @"LXGLASS", 1);
-  addCard(272, @"BLUR", 2);
+  UILabel *header = [[UILabel alloc] initWithFrame:CGRectMake(16, 118, 361, 16)];
+  header.textAlignment = NSTextAlignmentCenter;
+  header.font = [UIFont boldSystemFontOfSize:10];
+  header.textColor = [UIColor whiteColor];
+  header.backgroundColor = [UIColor colorWithWhite:0 alpha:0.7];
+  header.text = info;
+  [window addSubview:header];
+
+  // 第一行：当前 keyWindow 上
+  addCard(window, 16, 140, @"NONE", 0);
+  addCard(window, 106, 140, @"BLUR", 1);
+  addCard(window, 196, 140, @"GLASS", 2);
+  addCard(window, 286, 140, @"LX", 3);
+
+  // 第二行：一个全新的独立 UIWindow，排除 RNN 窗口本身的影响
+  UIWindow *alt = nil;
+  if (@available(iOS 13.0, *)) {
+    UIWindowScene *scene = window.windowScene;
+    if (scene != nil) alt = [[UIWindow alloc] initWithWindowScene:scene];
+  }
+  if (alt == nil) return;
+  alt.windowLevel = UIWindowLevelAlert + 1;
+  alt.userInteractionEnabled = NO;
+  alt.backgroundColor = [UIColor clearColor];
+  UIViewController *vc = [[UIViewController alloc] init];
+  vc.view.backgroundColor = [UIColor clearColor];
+  alt.rootViewController = vc;
+  alt.frame = CGRectMake(0, 240, window.bounds.size.width, 110);
+  alt.hidden = NO;
+
+  addCard(alt, 16, 8, @"W:BLUR", 1);
+  addCard(alt, 106, 8, @"W:GLASS", 2);
 }
 
 @implementation AppDelegate

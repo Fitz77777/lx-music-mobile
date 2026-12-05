@@ -4867,6 +4867,10 @@ RCT_EXPORT_MODULE(LXGlassModule)
 }
 
 @end
+
+@interface LXGlassViewManager : RCTViewManager
+@end
+
 @implementation LXGlassViewManager
 
 RCT_EXPORT_MODULE(LXGlassView)

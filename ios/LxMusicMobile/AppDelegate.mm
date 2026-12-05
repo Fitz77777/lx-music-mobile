@@ -4719,8 +4719,6 @@ RCT_EXPORT_MODULE(LXGlassModule)
 @implementation LXGlassView {
   UIVisualEffectView *_containerEffectView;
   UIVisualEffectView *_effectView;
-  UILabel *_debugBadge;
-  UILabel *_effectSizeBadge;
   BOOL _configured;
 }
 
@@ -4732,39 +4730,20 @@ RCT_EXPORT_MODULE(LXGlassModule)
     self.clipsToBounds = NO;
     self.layer.cornerCurve = kCACornerCurveContinuous;
 
-    _effectView = [[UIVisualEffectView alloc] initWithEffect:nil];
+    // UIGlassEffect 必须挂在 UIGlassContainerEffect 的 contentView 里才会出材质，
+    // 裸的 UIVisualEffectView + UIGlassEffect 在 iOS 26/27 上不会渲染
     _containerEffectView = [[UIVisualEffectView alloc] initWithEffect:nil];
     _containerEffectView.userInteractionEnabled = NO;
+    _containerEffectView.clipsToBounds = NO;
     _containerEffectView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     _containerEffectView.frame = self.bounds;
     [self addSubview:_containerEffectView];
 
+    _effectView = [[UIVisualEffectView alloc] initWithEffect:nil];
     _effectView.userInteractionEnabled = NO;
     _effectView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     _effectView.frame = _containerEffectView.contentView.bounds;
     [_containerEffectView.contentView addSubview:_effectView];
-
-    _debugBadge = [[UILabel alloc] initWithFrame:CGRectMake(6, 6, 20, 20)];
-    _debugBadge.userInteractionEnabled = NO;
-    _debugBadge.textAlignment = NSTextAlignmentCenter;
-    _debugBadge.font = [UIFont boldSystemFontOfSize:11];
-    _debugBadge.textColor = [UIColor whiteColor];
-    _debugBadge.layer.cornerRadius = 10;
-    _debugBadge.layer.masksToBounds = YES;
-    _debugBadge.text = @"R";
-    _debugBadge.backgroundColor = [UIColor systemRedColor];
-    [self addSubview:_debugBadge];
-
-    _effectSizeBadge = [[UILabel alloc] initWithFrame:CGRectMake(6, 30, 86, 14)];
-    _effectSizeBadge.userInteractionEnabled = NO;
-    _effectSizeBadge.font = [UIFont systemFontOfSize:9];
-    _effectSizeBadge.textColor = [UIColor whiteColor];
-    _effectSizeBadge.backgroundColor = [UIColor colorWithWhite:0 alpha:0.55];
-    _effectSizeBadge.textAlignment = NSTextAlignmentCenter;
-    _effectSizeBadge.layer.cornerRadius = 4;
-    _effectSizeBadge.layer.masksToBounds = YES;
-    _effectSizeBadge.text = @"E0x0";
-    [self addSubview:_effectSizeBadge];
 
     _effect = @"regular";
   }
@@ -4775,14 +4754,15 @@ RCT_EXPORT_MODULE(LXGlassModule)
   [super layoutSubviews];
   _containerEffectView.frame = self.bounds;
   _effectView.frame = _containerEffectView.contentView.bounds;
-  _effectView.layer.cornerRadius = 0;
-  _containerEffectView.layer.cornerRadius = 0;
-  self.layer.cornerRadius = 0;
-  _effectSizeBadge.text = [NSString stringWithFormat:@"E%.0fx%.0f", _effectView.frame.size.width, _effectView.frame.size.height];
-  [self bringSubviewToFront:_debugBadge];
-  [self bringSubviewToFront:_effectSizeBadge];
+
+  // 圆角只加在 effect view 自己身上：UIKit 会把 UIVisualEffectView 的 mask
+  // 转交给内部承载材质的视图；加在它的父视图上才会让效果失效。
   _effectView.layer.cornerRadius = self.cornerRadius;
-  self.layer.cornerRadius = self.cornerRadius;
+  _effectView.layer.cornerCurve = kCACornerCurveContinuous;
+  _effectView.layer.masksToBounds = self.cornerRadius > 0;
+  _containerEffectView.layer.cornerRadius = 0;
+  _containerEffectView.layer.masksToBounds = NO;
+  self.layer.cornerRadius = 0;
 
   if (self.window != nil && !_configured) {
     _configured = YES;
@@ -4814,11 +4794,7 @@ RCT_EXPORT_MODULE(LXGlassModule)
 - (void)applyEffect {
   _effectView.effect = nil;
 
-  if (!LXGlassEffectIsSupported()) {
-    _debugBadge.text = @"R";
-    _debugBadge.backgroundColor = [UIColor systemRedColor];
-    return;
-  }
+  if (!LXGlassEffectIsSupported()) return;
 
   Class cls = NSClassFromString(@"UIGlassEffect");
 #if defined(__IPHONE_OS_VERSION_MAX_ALLOWED) && __IPHONE_OS_VERSION_MAX_ALLOWED >= 260000
@@ -4828,8 +4804,6 @@ RCT_EXPORT_MODULE(LXGlassModule)
 #endif
   id effect = nil;
 
-  // 优先走 UIGlassEffect(style:) 对应的 ObjC 初始化器，
-  // 避免类工厂返回占位 effect 导致材质不渲染
   SEL initSelector = NSSelectorFromString(@"initWithStyle:");
   if ([cls instancesRespondToSelector:initSelector]) {
     id allocated = ((id (*)(id, SEL))objc_msgSend)(cls, @selector(alloc));
@@ -4843,14 +4817,11 @@ RCT_EXPORT_MODULE(LXGlassModule)
   }
 
   if (effect == nil) {
-    // 早期 iOS 26 beta 或系统关闭玻璃效果时，至少保留一层毛玻璃，避免浮层完全透明
+    // 系统关闭玻璃效果时保留一层毛玻璃，避免浮层完全透明
     _effectView.effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
-    _debugBadge.text = @"O";
-    _debugBadge.backgroundColor = [UIColor systemOrangeColor];
     return;
   }
 
-  // 某些 iOS 26 版本要求玻璃元素挂在 UIGlassContainerEffect 的 contentView 里才渲染
   Class containerClass = NSClassFromString(@"UIGlassContainerEffect");
   if (containerClass != nil && _containerEffectView.effect == nil) {
     _containerEffectView.effect = [[containerClass alloc] init];
@@ -4873,9 +4844,6 @@ RCT_EXPORT_MODULE(LXGlassModule)
   _effectView.effect = (UIVisualEffect *)effect;
   // UIKit 在没有子视图时可能把 contentView 的交互关掉，强制恢复
   _effectView.contentView.userInteractionEnabled = YES;
-  // G = UIGlassEffect 已设置；O = 回退毛玻璃；R = 未支持/未设置
-  _debugBadge.text = @"G";
-  _debugBadge.backgroundColor = [UIColor systemGreenColor];
 }
 
 - (void)setEffect:(NSString *)effect {
@@ -4895,17 +4863,10 @@ RCT_EXPORT_MODULE(LXGlassModule)
 
 - (void)setCornerRadius:(CGFloat)cornerRadius {
   _cornerRadius = cornerRadius;
-  // 调试阶段先不裁剪/圆角，验证材质能否出现
-  self.layer.cornerRadius = 0;
-  _effectView.layer.cornerRadius = 0;
-  _containerEffectView.layer.cornerRadius = 0;
+  [self setNeedsLayout];
 }
 
 @end
-
-@interface LXGlassViewManager : RCTViewManager
-@end
-
 @implementation LXGlassViewManager
 
 RCT_EXPORT_MODULE(LXGlassView)
@@ -4926,147 +4887,6 @@ RCT_EXPORT_VIEW_PROPERTY(interactive, BOOL)
 @end
 
 
-static UIImage *LXDebugCheckerboard(void) {
-  static UIImage *image = nil;
-  static dispatch_once_t once;
-  dispatch_once(&once, ^{
-    CGFloat side = 12;
-    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat defaultFormat];
-    format.opaque = YES;
-    UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc]
-      initWithSize:CGSizeMake(side, side) format:format];
-    image = [renderer imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
-      [[UIColor whiteColor] setFill];
-      UIRectFill(CGRectMake(0, 0, side, side));
-      [[UIColor blackColor] setFill];
-      UIRectFill(CGRectMake(0, 0, side / 2, side / 2));
-      UIRectFill(CGRectMake(side / 2, side / 2, side / 2, side / 2));
-    }];
-  });
-  return image;
-}
-
-static void LXInstallGlassDebugOverlay(void) {
-  if ([[NSProcessInfo processInfo] operatingSystemVersion].majorVersion < 26) return;
-  UIWindow *window = UIApplication.sharedApplication.keyWindow;
-  if (window == nil) return;
-
-  NSOperatingSystemVersion osVersion = [[NSProcessInfo processInfo] operatingSystemVersion];
-  NSString *build = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleVersion"] ?: @"";
-  NSString *info = [NSString stringWithFormat:@"b%@ OS%ld.%ld RT%d",
-    build,
-    (long)osVersion.majorVersion,
-    (long)osVersion.minorVersion,
-    UIAccessibilityIsReduceTransparencyEnabled() ? 1 : 0];
-
-  // kind: 0 = 只有棋盘格（对照组）
-  //       1 = UIBlurEffect
-  //       2 = 裸 UIGlassEffect（最小样例，不用我们的 wrapper）
-  //       3 = 我们的 LXGlassView
-  NSMutableArray<NSDictionary *> *probes = [NSMutableArray array];
-  void (^addCard)(UIView *, CGFloat, CGFloat, NSString *, NSInteger) = ^(
-    UIView *parent, CGFloat x, CGFloat y, NSString *title, NSInteger kind) {
-    CGFloat size = 84;
-    UIView *host = [[UIView alloc] initWithFrame:CGRectMake(x, y, size, size)];
-    host.userInteractionEnabled = NO;
-    host.backgroundColor = [UIColor colorWithPatternImage:LXDebugCheckerboard()];
-    host.layer.borderWidth = 1;
-    host.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.7].CGColor;
-
-    UIVisualEffectView *probe = nil;
-    if (kind == 1) {
-      probe = [[UIVisualEffectView alloc]
-        initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial]];
-      probe.frame = host.bounds;
-    } else if (kind == 2) {
-      Class cls = NSClassFromString(@"UIGlassEffect");
-      UIVisualEffect *effect = nil;
-      SEL initSelector = NSSelectorFromString(@"initWithStyle:");
-      if ([cls instancesRespondToSelector:initSelector]) {
-        id allocated = ((id (*)(id, SEL))objc_msgSend)(cls, @selector(alloc));
-        effect = ((id (*)(id, SEL, NSInteger))objc_msgSend)(allocated, initSelector, UIGlassEffectStyleRegular);
-      }
-      probe = [[UIVisualEffectView alloc] initWithEffect:effect];
-      probe.frame = host.bounds;
-    }
-    if (probe != nil) {
-      probe.userInteractionEnabled = NO;
-      [host addSubview:probe];
-    } else if (kind == 3) {
-      LXGlassView *glass = [[LXGlassView alloc] initWithFrame:host.bounds];
-      glass.effect = @"regular";
-      [host addSubview:glass];
-    }
-
-    UILabel *top = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, size, 13)];
-    top.textAlignment = NSTextAlignmentCenter;
-    top.font = [UIFont boldSystemFontOfSize:9];
-    top.textColor = [UIColor whiteColor];
-    top.backgroundColor = [UIColor colorWithWhite:0 alpha:0.65];
-    top.text = title;
-    [host addSubview:top];
-
-    UILabel *bottom = [[UILabel alloc] initWithFrame:CGRectMake(0, size - 13, size, 13)];
-    bottom.textAlignment = NSTextAlignmentCenter;
-    bottom.font = [UIFont boldSystemFontOfSize:8];
-    bottom.textColor = [UIColor yellowColor];
-    bottom.backgroundColor = [UIColor colorWithWhite:0 alpha:0.65];
-    bottom.text = probe != nil
-      ? [NSString stringWithFormat:@"v%lu", (unsigned long)probe.subviews.count]
-      : @"-";
-    [host addSubview:bottom];
-
-    if (probe != nil) {
-      [probes addObject:@{ @"view": probe, @"label": bottom }];
-    }
-
-    [parent addSubview:host];
-  };
-
-  UILabel *header = [[UILabel alloc] initWithFrame:CGRectMake(16, 118, 361, 16)];
-  header.textAlignment = NSTextAlignmentCenter;
-  header.font = [UIFont boldSystemFontOfSize:10];
-  header.textColor = [UIColor whiteColor];
-  header.backgroundColor = [UIColor colorWithWhite:0 alpha:0.7];
-  header.text = info;
-  [window addSubview:header];
-
-  // 第一行：当前 keyWindow 上
-  addCard(window, 16, 140, @"NONE", 0);
-  addCard(window, 106, 140, @"BLUR", 1);
-  addCard(window, 196, 140, @"GLASS", 2);
-  addCard(window, 286, 140, @"LX", 3);
-
-  // 第二行：一个全新的独立 UIWindow，排除 RNN 窗口本身的影响
-  UIWindow *alt = nil;
-  if (@available(iOS 13.0, *)) {
-    UIWindowScene *scene = window.windowScene;
-    if (scene != nil) alt = [[UIWindow alloc] initWithWindowScene:scene];
-  }
-  if (alt == nil) return;
-  alt.windowLevel = UIWindowLevelAlert + 1;
-  alt.userInteractionEnabled = NO;
-  alt.backgroundColor = [UIColor clearColor];
-  UIViewController *vc = [[UIViewController alloc] init];
-  vc.view.backgroundColor = [UIColor clearColor];
-  alt.rootViewController = vc;
-  alt.frame = CGRectMake(0, 240, window.bounds.size.width, 110);
-  alt.hidden = NO;
-
-  addCard(alt, 16, 8, @"W:BLUR", 1);
-  addCard(alt, 106, 8, @"W:GLASS", 2);
-
-  // UIKit 可能延迟才给 effect view 装配内部 backdrop 视图，
-  // 布局稳定后重新统计，避免把「还没装」误判成「装不上」
-  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-    for (NSDictionary *item in probes) {
-      UIVisualEffectView *view = item[@"view"];
-      UILabel *label = item[@"label"];
-      label.text = [NSString stringWithFormat:@"v%lu", (unsigned long)view.subviews.count];
-    }
-  });
-}
-
 @implementation AppDelegate
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
@@ -5075,9 +4895,6 @@ static void LXInstallGlassDebugOverlay(void) {
   RCTBridge *bridge = [[RCTBridge alloc] initWithDelegate:self launchOptions:launchOptions];
   [ReactNativeNavigation bootstrapWithBridge:bridge];
   self.initialProps = @{};
-  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-    LXInstallGlassDebugOverlay();
-  });
 
   return YES;
 }

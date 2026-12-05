@@ -120,7 +120,8 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
       style={[{
         height: TAB_HEIGHT,
         borderRadius: 999,
-        overflow: 'hidden',
+        // 原生玻璃的父视图不能裁剪，否则 UIGlassEffect 不渲染；圆角交给原生 effect view
+        overflow: useNativeGlass ? 'visible' : 'hidden',
         backgroundColor: useNativeGlass ? 'transparent' : colors.tabBarBackground,
         shadowColor: '#000000',
         shadowOpacity: 0.08,
@@ -144,6 +145,8 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
                 </Defs>
                 <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id}-sheen)`} />
               </Svg>
+            </>
+          )}
               {/* 1px 内描边：上亮下暗，模拟玻璃边缘的透镜折射 */}
               <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%">
                 <Defs>
@@ -159,8 +162,7 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
                   fill="none" stroke={`url(#${id}-rim)`} strokeWidth={1}
                 />
               </Svg>
-            </>
-          )}
+
       {itemWidth > 0
         ? (
             <Animated.View
@@ -172,7 +174,7 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
                 bottom: TAB_PADDING,
                 width: itemWidth,
                 borderRadius: 999,
-                overflow: 'hidden',
+                overflow: useNativeGlass ? 'visible' : 'hidden',
                 backgroundColor: useNativeGlass ? 'transparent' : colors.tabSelected,
                 transform: [{
                   translateX: slide.interpolate({

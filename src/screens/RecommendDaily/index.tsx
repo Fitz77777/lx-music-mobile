@@ -257,19 +257,20 @@ export default ({ componentId, source }: RecommendDailyProps) => {
             numberOfLines={2}
             style={{ lineHeight: 20 }}
           >{t('recommend_daily_desc', { name: sourceName })}</IOSText>
-          {
-            list.length
+          {/* 固定占位：登录/未登录头部高度保持一致 */}
+          <View style={{ height: 16, marginTop: 4, justifyContent: 'center' }}>
+            {list.length
               ? (
                   <IOSText
                     size={12}
                     color={colors.tertiaryLabel}
                     numberOfLines={1}
                     allowFontScaling={false}
-                    style={{ marginTop: 4, lineHeight: 16 }}
+                    style={{ lineHeight: 16 }}
                   >{t('list_song_count', { count: list.length })}</IOSText>
                 )
-              : null
-          }
+              : null}
+          </View>
         </View>
       </View>
       <View style={{
@@ -280,89 +281,57 @@ export default ({ componentId, source }: RecommendDailyProps) => {
         paddingTop: 20,
         paddingBottom: 6,
       }}>
-        {
-          account
-            ? (
-                <>
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => { playFrom(0) }}
-                    disabled={!list.length || loading}
-                    style={({ pressed }) => ({
-                      height: 40,
-                      paddingHorizontal: 18,
-                      borderRadius: 999,
-                      backgroundColor: accent,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 6,
-                      opacity: !list.length || loading ? 0.4 : pressed ? 0.86 : 1,
-                      transform: [{ scale: pressed ? 0.96 : 1 }],
-                      shadowColor: accent,
-                      shadowOpacity: !list.length || loading ? 0 : pressed ? 0.2 : 0.3,
-                      shadowRadius: 10,
-                      shadowOffset: { width: 0, height: 8 },
-                      elevation: !list.length || loading ? 0 : 6,
-                    })}
-                  >
-                    <IOSIcon name="play" size={14} color="#FFFFFF" />
-                    <IOSText size={15} weight="600" color="#FFFFFF" numberOfLines={1}>{t('play_all')}</IOSText>
-                  </Pressable>
-                  <GlassSurface
-                    radius={999}
-                    intensity="regular"
-                    shadow="chip"
-                    style={{ height: 40 }}
-                  >
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => { void handleCollect() }}
-                      disabled={!list.length || loading}
-                      style={({ pressed }) => ({
-                        flex: 1,
-                        paddingHorizontal: 18,
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 6,
-                        borderRadius: 999,
-                        overflow: 'hidden',
-                        opacity: !list.length || loading ? 0.4 : 1,
-                        backgroundColor: pressed ? withAlpha(colors.label, 0.06) : 'transparent',
-                      })}
-                    >
-                      <IOSIcon name="love" size={17} color={collected ? accent : colors.label} />
-                      <IOSText size={15} weight="600" numberOfLines={1}>
-                        {collected ? t('car_collected') : t('collect')}
-                      </IOSText>
-                    </Pressable>
-                  </GlassSurface>
-                </>
-              )
-            : (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => { setLoginSource(source) }}
-                  style={({ pressed }) => ({
-                    height: 40,
-                    paddingHorizontal: 18,
-                    borderRadius: 999,
-                    backgroundColor: accent,
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 6,
-                    opacity: pressed ? 0.86 : 1,
-                    transform: [{ scale: pressed ? 0.96 : 1 }],
-                    shadowColor: accent,
-                    shadowOpacity: pressed ? 0.2 : 0.3,
-                    shadowRadius: 10,
-                    shadowOffset: { width: 0, height: 8 },
-                    elevation: pressed ? 0 : 6,
-                  })}
-                >
-                  <IOSText size={15} weight="600" color="#FFFFFF" numberOfLines={1}>{t('recommend_go_login')}</IOSText>
-                </Pressable>
-              )
-        }
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => { playFrom(0) }}
+          disabled={!account || !list.length || loading}
+          style={({ pressed }) => ({
+            height: 40,
+            paddingHorizontal: 18,
+            borderRadius: 999,
+            backgroundColor: accent,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+            opacity: !account || !list.length || loading ? 0.4 : pressed ? 0.86 : 1,
+            transform: [{ scale: pressed && account ? 0.96 : 1 }],
+            shadowColor: accent,
+            shadowOpacity: !account || !list.length || loading ? 0 : pressed ? 0.2 : 0.3,
+            shadowRadius: 10,
+            shadowOffset: { width: 0, height: 8 },
+            elevation: !account || !list.length || loading ? 0 : 6,
+          })}
+        >
+          <IOSIcon name="play" size={14} color="#FFFFFF" />
+          <IOSText size={15} weight="600" color="#FFFFFF" numberOfLines={1}>{t('play_all')}</IOSText>
+        </Pressable>
+        <GlassSurface
+          radius={999}
+          intensity="regular"
+          shadow="chip"
+          style={{ height: 40, opacity: !account || !list.length || loading ? 0.4 : 1 }}
+        >
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => { void handleCollect() }}
+            disabled={!account || !list.length || loading}
+            style={({ pressed }) => ({
+              flex: 1,
+              paddingHorizontal: 18,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              borderRadius: 999,
+              overflow: 'hidden',
+              backgroundColor: pressed && account ? withAlpha(colors.label, 0.06) : 'transparent',
+            })}
+          >
+            <IOSIcon name="love" size={17} color={collected && account ? accent : colors.label} />
+            <IOSText size={15} weight="600" numberOfLines={1}>
+              {collected ? t('car_collected') : t('collect')}
+            </IOSText>
+          </Pressable>
+        </GlassSurface>
       </View>
       {error ? <Text size={13} color="#e5484d" style={styles.errorText}>{error}</Text> : null}
     </View>
@@ -401,12 +370,17 @@ export default ({ componentId, source }: RecommendDailyProps) => {
                     showsVerticalScrollIndicator={false}
                   >
                     {header}
-                    <View style={styles.loginBox}>
+                    <Pressable
+                      onPress={() => { setLoginSource(source) }}
+                      accessibilityRole="link"
+                      style={styles.loginBox}
+                    >
                       <IOSIcon name="music_time" size={40} color={colors.tertiaryLabel} />
                       <Text size={13} color={colors.secondaryLabel} style={styles.loginTip}>
-                        {t('account_login_required_tip')}
+                        <Text size={13} color={accent} style={{ textDecorationLine: 'underline' }}>{t('recommend_login_prefix')}</Text>
+                        {t('recommend_login_suffix')}
                       </Text>
-                    </View>
+                    </Pressable>
                   </ScrollView>
                 )
           }

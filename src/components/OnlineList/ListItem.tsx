@@ -117,8 +117,8 @@ export default memo(({
 
   const singer = `${item.singer}${isShowAlbumName && item.meta.albumName ? ` · ${item.meta.albumName}` : ''}`
   const padding = carded ? CARD_PADDING : ROW_PADDING
-  // 原型歌曲行不显示时长；详情页按原型隐藏，其它满宽列表仍遵循设置
-  const showInterval = isShowInterval && !carded
+  // 所有歌曲列表都展示时长（受「列表显示时长」设置控制）
+  const showInterval = isShowInterval && !!item.interval
 
   return (
     <View style={{

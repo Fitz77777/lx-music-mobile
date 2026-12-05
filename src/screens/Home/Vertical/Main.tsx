@@ -275,6 +275,13 @@ const Main = () => {
     // 设置页是盖在「我的」上的全屏页：进入时不让「我的」淡出，
     // 这样右滑设置页时能直接露出完整的「我的」，和推入页返回一致
     const keepLove = activeId == 'nav_setting' && prevId == 'nav_love'
+    // 搜索是盖在推荐页上的浮层：进出搜索时推荐页保持完整、不参与淡入淡出，
+    // 搜索浮层自己下滑关闭，避免关闭时整个推荐页重新淡入/缩放造成闪动
+    const keepRecommend = (activeId == 'nav_search' || prevId == 'nav_search') &&
+      (activeId == 'nav_recommend' || prevId == 'nav_recommend')
+    if (keepRecommend) pageAnims.nav_recommend.setValue(1)
+    // 被保留的那一页不参与淡出；搜索页自己的退场仍要淡出，否则会残留在屏幕下方
+    const keepPrevPage = (keepLove && prevId == 'nav_love') || (keepRecommend && prevId == 'nav_recommend')
 
     const animations = [
       Animated.timing(pageAnims[activeId], {
@@ -284,7 +291,7 @@ const Main = () => {
         useNativeDriver: true,
       }),
     ]
-    if (!keepLove) {
+    if (!keepPrevPage) {
       animations.push(Animated.timing(pageAnims[prevId], {
         toValue: 0,
         duration: TAB_TRANSITION_MS,
@@ -297,7 +304,7 @@ const Main = () => {
       // native driver 的动画被快速切换打断后可能停在中间值，这里把最终状态钉死
       if (!finished) return
       pageAnims[activeId].setValue(1)
-      if (!keepLove) pageAnims[prevId].setValue(0)
+      if (!keepPrevPage) pageAnims[prevId].setValue(0)
     })
   }, [activeId, pageAnims])
 

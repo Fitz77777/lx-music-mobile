@@ -673,6 +673,8 @@
   "account_login_required_title": "Sign in to {name} first",
   "account_login_required_tip": "Sign in to view this source's daily recommendations",
   "recommend_go_login": "Sign in",
+  "recommend_login_prefix": "Sign in",
+  "recommend_login_suffix": " to view this source's daily recommendations",
   "recommend_today_songs": "Today's Picks",
   "recommend_personalized": "Personalized",
   "recommend_daily_title": "Daily Mix · {count} songs",

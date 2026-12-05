@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useEffect } from 'react'
-import { Animated, Easing, Keyboard, PanResponder, type LayoutChangeEvent, View } from 'react-native'
+import { Animated, Easing, Keyboard, PanResponder, Pressable, StyleSheet, type LayoutChangeEvent, View } from 'react-native'
 
 // import music from '@/utils/musicSdk'
 // import InsetShadow from 'react-native-inset-shadow'
@@ -16,6 +16,7 @@ import TipList, { type TipListType } from './TipList'
 import List, { type ListType } from './List'
 import { addHistoryWord } from '@/core/search/search'
 import { setNavActiveId } from '@/core/common'
+import { useNavActiveId } from '@/store/common/hook'
 
 
 interface SearchInfo {
@@ -150,10 +151,28 @@ export default () => {
       easing: Easing.in(Easing.quad),
       useNativeDriver: true,
     }).start(() => {
+      // 不在这里复位 dragY：浮层退场动画期间若跳回原位会闪一下，
+      // 等下次打开时再滑入（见下面的 activeId effect）
       setNavActiveId('nav_recommend')
-      dragY.setValue(0)
     })
   }, [dragY])
+
+  // 再次打开搜索时从下方滑入；首次挂载由标签页自己的淡入负责
+  const navActiveId = useNavActiveId()
+  const wasActiveRef = useRef(navActiveId == 'nav_search')
+  useEffect(() => {
+    const isActive = navActiveId == 'nav_search'
+    if (isActive && !wasActiveRef.current) {
+      dragY.setValue(520)
+      Animated.timing(dragY, {
+        toValue: 0,
+        duration: 260,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start()
+    }
+    wasActiveRef.current = isActive
+  }, [dragY, navActiveId])
   const dragPan = useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponder: (_evt, gesture) => {
       return gesture.dy > 12 && gesture.dy > Math.abs(gesture.dx) * 1.4
@@ -175,40 +194,52 @@ export default () => {
     },
   }), [closeSearch, dragY])
 
+  // 下拉时背后的推荐页一起变暗/变亮，关闭过程不会露出空白背景
+  const dimOpacity = dragY.interpolate({
+    inputRange: [0, 320],
+    outputRange: [1, 0],
+    extrapolate: 'clamp',
+  })
+
   return (
-    <Animated.View
-      style={[styles.container, {
-        marginTop: 44,
-        borderTopLeftRadius: 40,
-        borderTopRightRadius: 40,
-        overflow: 'hidden',
-        backgroundColor: colors.sheetBackground,
-        transform: [{ translateY: dragY }],
-      }]}
-      {...dragPan.panHandlers}
-    >
-      <HeaderBar
-        ref={headerBarRef}
-        onSourceChange={handleSourceChange}
-        onTipSearch={handleTipSearch}
-        onSearch={handleSearch}
-        onHideTipList={handleHideTipList}
-        onShowTipList={handleShowTipList}
-        onPullDown={closeSearch}
-      />
-      <View
-        style={styles.content}
-        onLayout={handleLayout}
-        onStartShouldSetResponder={() => {
-          // 点击搜索结果区域时收起键盘，避免键盘常驻挡住列表
-          Keyboard.dismiss()
-          return false
-        }}
+    <View style={{ flex: 1 }}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay, opacity: dimOpacity }]}>
+        <Pressable style={{ flex: 1 }} onPress={closeSearch} />
+      </Animated.View>
+      <Animated.View
+        style={[styles.container, {
+          marginTop: 44,
+          borderTopLeftRadius: 40,
+          borderTopRightRadius: 40,
+          overflow: 'hidden',
+          backgroundColor: colors.sheetBackground,
+          transform: [{ translateY: dragY }],
+        }]}
+        {...dragPan.panHandlers}
       >
-        <TipList ref={searchTipListRef} onSearch={handleSearch} />
-        <List ref={listRef} onSearch={handleSearch} />
-      </View>
-    </Animated.View>
+        <HeaderBar
+          ref={headerBarRef}
+          onSourceChange={handleSourceChange}
+          onTipSearch={handleTipSearch}
+          onSearch={handleSearch}
+          onHideTipList={handleHideTipList}
+          onShowTipList={handleShowTipList}
+          onPullDown={closeSearch}
+        />
+        <View
+          style={styles.content}
+          onLayout={handleLayout}
+          onStartShouldSetResponder={() => {
+            // 点击搜索结果区域时收起键盘，避免键盘常驻挡住列表
+            Keyboard.dismiss()
+            return false
+          }}
+        >
+          <TipList ref={searchTipListRef} onSearch={handleSearch} />
+          <List ref={listRef} onSearch={handleSearch} />
+        </View>
+      </Animated.View>
+    </View>
   )
 }
 

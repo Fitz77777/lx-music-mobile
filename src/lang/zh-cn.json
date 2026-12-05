@@ -673,6 +673,8 @@
   "account_login_required_title": "请先登录{name}",
   "account_login_required_tip": "登录后才能查看该音源的每日推荐",
   "recommend_go_login": "去登录",
+  "recommend_login_prefix": "登录",
+  "recommend_login_suffix": "后才能查看该音源的每日推荐",
   "recommend_today_songs": "今日推荐歌曲",
   "recommend_personalized": "个性化推荐",
   "recommend_daily_title": "每日推荐 · {count} 首精选",

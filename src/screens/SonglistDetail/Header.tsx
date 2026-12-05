@@ -79,28 +79,24 @@ const layoutDesc = (full: string, width: number, fontSize: number): DescLayout =
   return { text: full.slice(0, end).replace(/[ \t]+$/, ''), truncated: true }
 }
 
-/** 封面左上角播放量（原型 .cover-chip：白色 62% 胶囊、11pt、top/left 10） */
-const PlayCountChip = memo(({ count }: { count: string }) => {
+/** 封面下方的播放量：居中、无底色、跟随页面入场淡入 */
+const PlayCount = memo(({ count }: { count: string }) => {
+  const { colors } = useIOSTheme()
   const [animFade] = useAnimateOnecNumber(0, 1, 250, false)
-  const [animTranslateY] = useAnimateOnecNumber(6, 0, 250, false)
+  const [animTranslateY] = useAnimateOnecNumber(4, 0, 250, false)
 
   return (
     <Animated.View style={{
-      position: 'absolute',
-      left: 10,
-      top: 10,
-      height: 22,
-      paddingHorizontal: 8,
-      borderRadius: 999,
-      backgroundColor: 'rgba(255,255,255,0.62)',
       flexDirection: 'row',
       alignItems: 'center',
+      justifyContent: 'center',
       gap: 3,
+      marginTop: 6,
       opacity: animFade,
       transform: [{ translateY: animTranslateY }],
     }}>
-      <IOSIcon name="play" size={9} color="#1C1C1E" />
-      <IOSText size={11} weight="600" color="#1C1C1E" numberOfLines={1} allowFontScaling={false} style={{ lineHeight: 14 }}>
+      <IOSIcon name="play" size={10} color={colors.tertiaryLabel} />
+      <IOSText size={11.5} weight="500" color={colors.tertiaryLabel} numberOfLines={1} allowFontScaling={false} style={{ lineHeight: 15 }}>
         {count}
       </IOSText>
     </Animated.View>
@@ -126,19 +122,21 @@ const Pic = ({ componentId, playCount, imgUrl }: {
   })
 
   return (
-    <View style={{
-      width: PIC_SIZE,
-      height: PIC_SIZE,
-      borderRadius: 26,
-      overflow: 'hidden',
-      backgroundColor: colors.tertiaryFill,
-    }}>
-      <Image
-        nativeID={`${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_to_${info.id}`}
-        url={pic}
-        style={{ width: '100%', height: '100%' }}
-      />
-      {playCount && animated ? <PlayCountChip count={playCount} /> : null}
+    <View style={{ width: PIC_SIZE, alignItems: 'center' }}>
+      <View style={{
+        width: PIC_SIZE,
+        height: PIC_SIZE,
+        borderRadius: 26,
+        overflow: 'hidden',
+        backgroundColor: colors.tertiaryFill,
+      }}>
+        <Image
+          nativeID={`${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_to_${info.id}`}
+          url={pic}
+          style={{ width: '100%', height: '100%' }}
+        />
+      </View>
+      {playCount && animated ? <PlayCount count={playCount} /> : null}
     </View>
   )
 }

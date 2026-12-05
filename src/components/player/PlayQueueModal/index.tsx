@@ -68,8 +68,11 @@ const ListItem = memo(({ item, index, active, onPress }: {
           {item.singer}
         </IOSText>
       </View>
+      {item.interval
+        ? <IOSText variant="caption1" color={colors.tertiaryLabel}>{item.interval}</IOSText>
+        : null}
       {active
-        ? <IOSText variant="caption1" color={accent}>{t('playing')}</IOSText>
+        ? <IOSText variant="caption1" color={accent} style={{ marginLeft: 6 }}>{t('playing')}</IOSText>
         : null}
     </Pressable>
   )

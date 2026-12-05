@@ -131,7 +131,7 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({
           onFocus={onShowTipList}
           onBlur={onHideTipList}
           style={{ flex: 1 }}
-          rightAccessoryWidth={108}
+          rightAccessoryWidth={100}
           rightAccessory={
             sourceList.length
               ? (
@@ -141,11 +141,13 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({
                     hitSlop={6}
                     accessibilityRole="button"
                     style={({ pressed }) => ({
+                      width: '100%',
                       height: 24,
                       paddingHorizontal: 8,
                       borderRadius: 7,
                       flexDirection: 'row',
                       alignItems: 'center',
+                      justifyContent: 'center',
                       gap: 4,
                       backgroundColor: withAlpha(getSourceColor(source), 0.12),
                       opacity: pressed ? 0.65 : 1,

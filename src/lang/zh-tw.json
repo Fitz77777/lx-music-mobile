@@ -673,6 +673,8 @@
   "account_login_required_title": "請先登入{name}",
   "account_login_required_tip": "登入後才能查看該音源的每日推薦",
   "recommend_go_login": "去登入",
+  "recommend_login_prefix": "登入",
+  "recommend_login_suffix": "後才能查看該音源的每日推薦",
   "recommend_today_songs": "今日推薦歌曲",
   "recommend_personalized": "個人化推薦",
   "recommend_daily_title": "每日推薦 · {count} 首精選",

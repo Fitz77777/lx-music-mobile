@@ -18,6 +18,7 @@ export interface LXGlassViewProps extends ViewProps {
 
 const GlassModule = NativeModules.LXGlassModule as {
   isSupported?: boolean
+  build?: string
 } | undefined
 
 /**
@@ -25,6 +26,9 @@ const GlassModule = NativeModules.LXGlassModule as {
  * 原生代码使用运行时类名/选择器判断，因此 Xcode 16 构建也能在 iOS 26 上使用。
  */
 export const isLiquidGlassSupported = Platform.OS == 'ios' && GlassModule?.isSupported === true
+
+/** 原生模块导出的 CFBundleVersion，用于贴包时区分构建 */
+export const glassBuildNumber = GlassModule?.build ?? ''
 
 let NativeGlassView: HostComponent<LXGlassViewProps> | null = null
 

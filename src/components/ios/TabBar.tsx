@@ -3,7 +3,7 @@ import { Animated, Pressable, StyleSheet, View, type StyleProp, type ViewStyle }
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
 
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import { hasNativeGlassView, isLiquidGlassSupported } from '@/utils/nativeModules/liquidGlass'
+import { glassBuildNumber, hasNativeGlassView, isLiquidGlassSupported } from '@/utils/nativeModules/liquidGlass'
 import IOSIcon from './Icon'
 import NativeGlass from './NativeGlass'
 import IOSText from './Text'
@@ -255,6 +255,24 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
           })
         }
       </View>
+      {/* 构建标识：每个包唯一，贴包验收时用来确认装的是哪一版 */}
+      {glassBuildNumber
+        ? (
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                right: 6,
+                bottom: 2,
+                paddingHorizontal: 3,
+                borderRadius: 3,
+                backgroundColor: 'rgba(0,0,0,0.45)',
+              }}
+            >
+              <IOSText style={{ fontSize: 8, lineHeight: 10, color: '#FFFFFF' }}>{`b${glassBuildNumber}`}</IOSText>
+            </View>
+          )
+        : null}
     </View>
   )
 })

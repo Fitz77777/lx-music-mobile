@@ -5001,6 +5001,162 @@ RCT_EXPORT_VIEW_PROPERTY(debugBlurEffect, BOOL)
 @end
 
 
+
+static UIView *LXGlassProbeHost(UIView *parent, CGFloat y, NSString *title) {
+  UIWindow *window = parent.window ?: (UIWindow *)parent;
+  CGRect windowRect = CGRectMake(16, y, window.bounds.size.width - 32, 52);
+  // parent 可能不是 window，统一按 window 坐标换算，保证各行位置一致
+  CGRect frame = [parent convertRect:windowRect fromView:window];
+  (void)title;
+  UIView *host = [[UIView alloc] initWithFrame:frame];
+  host.userInteractionEnabled = NO;
+  host.backgroundColor = [UIColor colorWithPatternImage:LXGlassCheckerboard()];
+  host.layer.borderWidth = 1;
+  host.layer.borderColor = [UIColor colorWithWhite:0 alpha:0.35].CGColor;
+  [parent addSubview:host];
+  return host;
+}
+
+static UILabel *LXGlassProbeLabel(UIView *host, NSString *title) {
+  UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, host.bounds.size.width, 14)];
+  label.textAlignment = NSTextAlignmentLeft;
+  label.font = [UIFont boldSystemFontOfSize:9];
+  label.textColor = [UIColor whiteColor];
+  label.backgroundColor = [UIColor colorWithWhite:0 alpha:0.62];
+  label.text = [NSString stringWithFormat:@" %@", title];
+  [host addSubview:label];
+  return label;
+}
+
+/** 直接创建 UIGlassEffect，不走 LXGlassView */
+static UIVisualEffect *LXGlassProbeEffect(void) {
+  Class cls = NSClassFromString(@"UIGlassEffect");
+  if (cls == nil) return nil;
+  NSInteger style = 0;
+#if defined(__IPHONE_OS_VERSION_MAX_ALLOWED) && __IPHONE_OS_VERSION_MAX_ALLOWED >= 260000
+  style = UIGlassEffectStyleRegular;
+#endif
+  SEL initSelector = NSSelectorFromString(@"initWithStyle:");
+  if ([cls instancesRespondToSelector:initSelector]) {
+    id allocated = ((id (*)(id, SEL))objc_msgSend)(cls, @selector(alloc));
+    return ((id (*)(id, SEL, NSInteger))objc_msgSend)(allocated, initSelector, style);
+  }
+  return nil;
+}
+
+static UIVisualEffectView *LXGlassProbeEffectView(UIView *host, NSInteger kind) {
+  UIVisualEffectView *effectView = nil;
+  if (kind == 2) {
+    effectView = [[UIVisualEffectView alloc]
+      initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial]];
+  } else {
+    effectView = [[UIVisualEffectView alloc] initWithEffect:LXGlassProbeEffect()];
+  }
+  effectView.userInteractionEnabled = NO;
+  effectView.frame = host.bounds;
+
+  if (kind == 1 || kind == 3) {
+    Class containerClass = NSClassFromString(@"UIGlassContainerEffect");
+    UIVisualEffectView *container = [[UIVisualEffectView alloc]
+      initWithEffect:containerClass ? [[containerClass alloc] init] : nil];
+    container.userInteractionEnabled = NO;
+    container.frame = host.bounds;
+    [host addSubview:container];
+    effectView.frame = container.contentView.bounds;
+    [container.contentView addSubview:effectView];
+  } else {
+    [host addSubview:effectView];
+  }
+  return effectView;
+}
+
+static UIView *LXGlassProbeFindRNView(UIView *root) {
+  if (root == nil) return nil;
+  NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:root];
+  while (queue.count > 0) {
+    UIView *view = queue.firstObject;
+    [queue removeObjectAtIndex:0];
+    NSString *name = NSStringFromClass(view.class);
+    if ([name hasPrefix:@"RCT"] && view.subviews.count > 0) return view;
+    for (UIView *child in view.subviews) [queue addObject:child];
+  }
+  return nil;
+}
+
+static void LXInstallGlassProbePanel(void) {
+  if ([[NSProcessInfo processInfo] operatingSystemVersion].majorVersion < 26) return;
+  UIWindow *window = UIApplication.sharedApplication.keyWindow;
+  if (window == nil) return;
+
+  NSOperatingSystemVersion os = [[NSProcessInfo processInfo] operatingSystemVersion];
+  NSString *build = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleVersion"] ?: @"";
+  UIView *rnView = LXGlassProbeFindRNView(window.rootViewController.view);
+
+  UILabel *header = [[UILabel alloc] initWithFrame:CGRectMake(16, 62, window.bounds.size.width - 32, 18)];
+  header.textAlignment = NSTextAlignmentCenter;
+  header.font = [UIFont boldSystemFontOfSize:10];
+  header.textColor = [UIColor whiteColor];
+  header.backgroundColor = [UIColor colorWithWhite:0 alpha:0.7];
+  header.text = [NSString stringWithFormat:@"b%@ OS%ld.%ld RN=%@",
+    build, (long)os.majorVersion, (long)os.minorVersion,
+    rnView != nil ? NSStringFromClass(rnView.class) : @"nil"];
+  [window addSubview:header];
+
+  NSMutableArray<NSDictionary *> *probes = [NSMutableArray array];
+
+  // A: 裸 UIGlassEffect（无容器），window 上
+  UIView *a = LXGlassProbeHost(window, 84, @"A bare glass @window");
+  UIVisualEffectView *aView = LXGlassProbeEffectView(a, 0);
+  [probes addObject:@{ @"view": aView, @"label": LXGlassProbeLabel(a, @"A bare glass @window") }];
+
+  // B: 玻璃 + UIGlassContainerEffect，window 上
+  UIView *b = LXGlassProbeHost(window, 144, @"B glass+container @window");
+  UIVisualEffectView *bView = LXGlassProbeEffectView(b, 1);
+  [probes addObject:@{ @"view": bView, @"label": LXGlassProbeLabel(b, @"B glass+container @window") }];
+
+  // C: 普通 UIBlurEffect 对照组
+  UIView *c = LXGlassProbeHost(window, 204, @"C blur @window");
+  UIVisualEffectView *cView = LXGlassProbeEffectView(c, 2);
+  [probes addObject:@{ @"view": cView, @"label": LXGlassProbeLabel(c, @"C blur @window") }];
+
+  // D: 玻璃 + 容器，挂在 RN 视图树里
+  UIView *dHostParent = rnView ?: window;
+  UIView *d = LXGlassProbeHost(dHostParent, 264, @"D glass+container @RN");
+  UIVisualEffectView *dView = LXGlassProbeEffectView(d, 1);
+  [probes addObject:@{ @"view": dView, @"label": LXGlassProbeLabel(d, @"D glass+container @RN") }];
+
+  // E: 普通 blur，挂在 RN 视图树里
+  UIView *e = LXGlassProbeHost(dHostParent, 324, @"E blur @RN");
+  UIVisualEffectView *eView = LXGlassProbeEffectView(e, 2);
+  [probes addObject:@{ @"view": eView, @"label": LXGlassProbeLabel(e, @"E blur @RN") }];
+
+  // F: 我们的 LXGlassView，挂在 RN 视图树里
+  UIView *f = LXGlassProbeHost(dHostParent, 384, @"F LXGlassView @RN");
+  LXGlassView *fGlass = [[LXGlassView alloc] initWithFrame:f.bounds];
+  fGlass.effect = @"regular";
+  [f addSubview:fGlass];
+  LXGlassProbeLabel(f, @"F LXGlassView @RN");
+
+  // G: 玻璃 + 容器，包在会裁剪的父视图里（验证 mask 是否致命）
+  UIView *gClip = [[UIView alloc] initWithFrame:CGRectMake(16, 444, window.bounds.size.width - 32, 52)];
+  gClip.userInteractionEnabled = NO;
+  gClip.clipsToBounds = YES;
+  gClip.layer.cornerRadius = 26;
+  [window addSubview:gClip];
+  UIView *g = LXGlassProbeHost(gClip, 444, @"G clipped parent");
+  UIVisualEffectView *gView = LXGlassProbeEffectView(g, 1);
+  [probes addObject:@{ @"view": gView, @"label": LXGlassProbeLabel(g, @"G clipped parent") }];
+
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+    for (NSDictionary *probe in probes) {
+      UIVisualEffectView *view = probe[@"view"];
+      UILabel *label = probe[@"label"];
+      label.text = [NSString stringWithFormat:@" %@  v%lu", [label.text stringByTrimmingCharactersInSet:
+        [NSCharacterSet whitespaceCharacterSet]], (unsigned long)view.subviews.count];
+    }
+  });
+}
+
 @implementation AppDelegate
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
@@ -5009,6 +5165,9 @@ RCT_EXPORT_VIEW_PROPERTY(debugBlurEffect, BOOL)
   RCTBridge *bridge = [[RCTBridge alloc] initWithDelegate:self launchOptions:launchOptions];
   [ReactNativeNavigation bootstrapWithBridge:bridge];
   self.initialProps = @{};
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+    LXInstallGlassProbePanel();
+  });
 
   return YES;
 }

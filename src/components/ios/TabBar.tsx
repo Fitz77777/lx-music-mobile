@@ -131,7 +131,7 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
       }, style]}
     >
       {useNativeGlass
-        ? <NativeGlass effect="regular" cornerRadius={999} debugBackdrop debugBlurEffect />
+        ? <NativeGlass effect="regular" cornerRadius={999} />
         : (
             <>
               {/* 顶部镜面高光：让玻璃看起来有厚度 */}

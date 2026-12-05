@@ -5,6 +5,7 @@ import Svg, { Rect } from 'react-native-svg'
 import Input from '@/components/common/Input'
 import IOSBottomSheet from '@/components/ios/BottomSheet'
 import IOSButton from '@/components/ios/Button'
+import IOSSwitch from '@/components/ios/Switch'
 import IOSIcon from '@/components/ios/Icon'
 import IOSText from '@/components/ios/Text'
 import SettingsIcon, { type SettingsIconName } from '../../components/SettingsIcon'
@@ -13,7 +14,7 @@ import { toast, confirmDialog } from '@/utils/tools'
 import { useSettingValue } from '@/store/setting/hook'
 import { useStatus, useUserApiList } from '@/store/userApi'
 import { setApiSource } from '@/core/apiSource'
-import { MAX_USER_API_NUM, refreshUserApi, setUserApiUpdateUrl, removeUserApi } from '@/core/userApi'
+import { MAX_USER_API_NUM, refreshUserApi, setUserApiUpdateUrl, setUserApiAllowShowUpdateAlert, removeUserApi } from '@/core/userApi'
 import apiSourceInfo from '@/utils/musicSdk/api-source-info'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { importUserApiFromUrls, parseApiUrls } from '../Basic/UserApiEditModal/action'
@@ -33,6 +34,7 @@ export default memo(() => {
   const [refreshing, setRefreshing] = useState<string | null>(null)
   const [editTarget, setEditTarget] = useState<LX.UserApi.UserApiInfo | null>(null)
   const [editUrl, setEditUrl] = useState('')
+  const [editUpdateAlert, setEditUpdateAlert] = useState(true)
 
   const active = useMemo(() => list.find(item => item.id == activeId), [activeId, list])
 
@@ -82,6 +84,7 @@ export default memo(() => {
   const handleEdit = useCallback((item: LX.UserApi.UserApiInfo) => {
     setEditTarget(item)
     setEditUrl(item.updateUrl ?? '')
+    setEditUpdateAlert(item.allowShowUpdateAlert)
   }, [])
 
   const handleSaveUrl = useCallback(async() => {
@@ -91,6 +94,7 @@ export default memo(() => {
         toast(t('source_manage_url_update_failed'), 'long')
         return
       }
+      await setUserApiAllowShowUpdateAlert(editTarget.id, editUpdateAlert)
     } catch (err) {
       console.log(err)
       toast(t('source_manage_url_update_failed'), 'long')
@@ -98,7 +102,7 @@ export default memo(() => {
     }
     setEditTarget(null)
     toast(t('source_manage_url_updated'))
-  }, [editTarget, editUrl, t])
+  }, [editTarget, editUpdateAlert, editUrl, t])
 
   const handleImportUrl = useCallback(async() => {
     const urls = parseApiUrls(url)
@@ -354,6 +358,10 @@ export default memo(() => {
             autoCapitalize="none"
             style={{ height: 44, paddingHorizontal: 0, color: colors.label, fontSize: 15 }}
           />
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16 }}>
+          <IOSText variant="body" style={{ flex: 1 }}>{t('user_api_allow_show_update_alert')}</IOSText>
+          <IOSSwitch value={editUpdateAlert} onValueChange={setEditUpdateAlert} />
         </View>
         <IOSButton
           variant="filled"

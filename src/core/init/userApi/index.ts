@@ -1,5 +1,5 @@
 import { type InitParams, onScriptAction, sendAction, type ResponseParams, type UpdateInfoParams, type RequestParams } from '@/utils/nativeModules/userApi'
-import { log, setUserApiList, setUserApiStatus } from '@/core/userApi'
+import { log, setUserApiList, setUserApiSources, setUserApiStatus } from '@/core/userApi'
 import settingState from '@/store/setting/state'
 import BackgroundTimer from 'react-native-background-timer'
 import { fetchData } from './request'
@@ -176,6 +176,8 @@ export default async(setting: LX.AppSetting) => {
         }
         global.lx.qualityList = qualitys
         global.lx.apis = apis
+        // 把脚本实际支持的音源数量写回列表，音源管理页才会显示「N 个音源」
+        void setUserApiSources(info.id, info.sources)
         global.state_event.apiSourceUpdated(settingState.setting['common.apiSource'])
       }
     } else {

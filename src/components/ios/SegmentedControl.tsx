@@ -124,6 +124,8 @@ export default memo(({
                 weight={selected ? '600' : '400'}
                 color={selected ? colors.label : colors.secondaryLabel}
                 numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.6}
               >{value}</IOSText>
             </Pressable>
           )

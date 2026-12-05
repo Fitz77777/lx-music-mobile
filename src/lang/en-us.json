@@ -70,6 +70,8 @@
   "list_add_title_first_add": "Add",
   "list_add_title_first_move": "Move",
   "list_add_title_last": "to...",
+  "list_add_sheet_title": "Add to Playlist",
+  "list_move_sheet_title": "Move to Playlist",
   "list_create": "Create List",
   "list_create_input_placeholder": "What name do you want...",
   "list_duplicate_tip": "A list with the same name already exists. Do you want to continue creating it?",

@@ -70,6 +70,8 @@
   "list_add_title_first_add": "添加",
   "list_add_title_first_move": "移動",
   "list_add_title_last": "到...",
+  "list_add_sheet_title": "加入到歌單",
+  "list_move_sheet_title": "移動到歌單",
   "list_create": "建立清單",
   "list_create_input_placeholder": "你想起什麼名...",
   "list_duplicate_tip": "已存在同名清單，是否繼續建立？",

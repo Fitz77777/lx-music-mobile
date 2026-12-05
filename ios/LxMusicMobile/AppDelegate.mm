@@ -4963,6 +4963,7 @@ static void LXInstallGlassDebugOverlay(void) {
   //       1 = UIBlurEffect
   //       2 = 裸 UIGlassEffect（最小样例，不用我们的 wrapper）
   //       3 = 我们的 LXGlassView
+  NSMutableArray<NSDictionary *> *probes = [NSMutableArray array];
   void (^addCard)(UIView *, CGFloat, CGFloat, NSString *, NSInteger) = ^(
     UIView *parent, CGFloat x, CGFloat y, NSString *title, NSInteger kind) {
     CGFloat size = 84;
@@ -5015,6 +5016,10 @@ static void LXInstallGlassDebugOverlay(void) {
       : @"-";
     [host addSubview:bottom];
 
+    if (probe != nil) {
+      [probes addObject:@{ @"view": probe, @"label": bottom }];
+    }
+
     [parent addSubview:host];
   };
 
@@ -5050,6 +5055,16 @@ static void LXInstallGlassDebugOverlay(void) {
 
   addCard(alt, 16, 8, @"W:BLUR", 1);
   addCard(alt, 106, 8, @"W:GLASS", 2);
+
+  // UIKit 可能延迟才给 effect view 装配内部 backdrop 视图，
+  // 布局稳定后重新统计，避免把「还没装」误判成「装不上」
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+    for (NSDictionary *item in probes) {
+      UIVisualEffectView *view = item[@"view"];
+      UILabel *label = item[@"label"];
+      label.text = [NSString stringWithFormat:@"v%lu", (unsigned long)view.subviews.count];
+    }
+  });
 }
 
 @implementation AppDelegate

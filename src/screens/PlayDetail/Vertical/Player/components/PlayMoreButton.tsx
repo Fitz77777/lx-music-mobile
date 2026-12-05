@@ -7,11 +7,8 @@ import IOSPopover, { type IOSPopoverItem } from '@/components/ios/Popover'
 import { useI18n } from '@/lang'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import SettingPopup, { type SettingPopupType } from '../../../components/SettingPopup'
-import SoundEffectPopup, { type SoundEffectPopupType } from '../../../components/SoundEffectPopup'
 import MusicToggleModal, { type MusicToggleModalType } from '@/screens/Home/Views/Mylist/MusicList/MusicToggleModal'
 import { usePlayInfo, usePlayMusicInfo } from '@/store/player/hook'
-import { useSetting } from '@/store/setting/hook'
-import { isSoundEffectActive } from '@/plugins/player/soundEffect'
 import { addTempPlayList } from '@/core/player/tempPlayList'
 import { handleDislikeMusic, handleShowMusicSourceDetail, handleShare } from '@/components/OnlineList/listAction'
 import GlassIconButton from './GlassIconButton'
@@ -19,17 +16,15 @@ import { PlayerDots } from './PlayerIcons'
 
 /**
  * 播放页「更多」：单曲操作（稍后播放 / 添加到 / 换源 / 分享 / 详情 / 不喜欢）
- * + 播放器操作（定时退出 / 音效 / 播放器设置），位于底部歌曲信息右侧。
+ * + 播放器操作（播放器设置 / 定时退出），位于底部歌曲信息右侧。
  */
 export default memo(() => {
   const t = useI18n()
   const { colors } = useIOSTheme()
-  const setting = useSetting()
   const timeInfo = useTimeInfo()
   const playMusicInfo = usePlayMusicInfo()
   const playInfo = usePlayInfo()
   const popupRef = useRef<SettingPopupType>(null)
-  const soundEffectPopupRef = useRef<SoundEffectPopupType>(null)
   const timeoutModalRef = useRef<TimeoutExitEditModalType>(null)
   const addModalRef = useRef<MusicAddModalType>(null)
   const toggleSourceRef = useRef<MusicToggleModalType>(null)
@@ -55,22 +50,20 @@ export default memo(() => {
       menu.push(
         { key: 'share', label: t('copy_name'), icon: 'share' },
         { key: 'detail', label: t('music_source_detail'), icon: 'album' },
-        { key: 'dislike', label: t('dislike'), icon: 'remove', dividerBefore: true },
       )
     }
     menu.push(
+      { key: 'setting', label: t('play_detail_setting_title'), icon: 'setting', dividerBefore: true },
       {
         key: 'timeout',
         label: timeInfo.active ? t('timeout_exit_btn_update') : t('timeout_exit_tip_off'),
         selected: timeInfo.active,
         icon: 'music_time',
-        dividerBefore: true,
       },
-      { key: 'soundEffect', label: t('setting_play_sound_effect'), selected: isSoundEffectActive(setting), icon: 'slider' },
-      { key: 'setting', label: t('play_detail_setting_title'), icon: 'setting' },
     )
+    if (isOnline) menu.push({ key: 'dislike', label: t('dislike'), icon: 'remove', dividerBefore: true })
     return menu
-  }, [isOnline, listId, setting, t, timeInfo.active])
+  }, [isOnline, listId, t, timeInfo.active])
 
   const handleSelect = (key: string) => {
     setMenuVisible(false)
@@ -101,9 +94,6 @@ export default memo(() => {
         case 'timeout':
           timeoutModalRef.current?.show()
           break
-        case 'soundEffect':
-          soundEffectPopupRef.current?.show()
-          break
         case 'setting':
           popupRef.current?.show()
           break
@@ -128,7 +118,6 @@ export default memo(() => {
       />
       <MusicAddModal ref={addModalRef} />
       <MusicToggleModal ref={toggleSourceRef} />
-      <SoundEffectPopup ref={soundEffectPopupRef} layoutMode="stacked" />
       <SettingPopup ref={popupRef} direction="vertical" />
       <TimeoutExitEditModal ref={timeoutModalRef} timeInfo={timeInfo} />
     </>

@@ -18,7 +18,7 @@ export interface PopupType {
 
 /**
  * iOS 弹层：统一用底部面板（与原型 .sheet 一致）。
- * 播放页设置、音效、同步历史这些原本是 Android 居中弹窗的，现在都是底部面板。
+ * 播放页设置、同步历史这些原本是 Android 居中弹窗的，现在都是底部面板。
  */
 export default forwardRef<PopupType, PopupProps>(({
   onHide = () => {},

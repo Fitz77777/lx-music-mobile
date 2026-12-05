@@ -903,7 +903,6 @@ static NSArray<NSString *> *LXDocumentTypesForExtensions(id extTypes) {
   return types.count ? types.array : @[ @"public.data", @"public.item" ];
 }
 
-static NSString * const LXSoundEffectConfigDidChangeNotification = @"LXSoundEffectConfigDidChangeNotification";
 
 static NSArray<NSNumber *> *LXSoundEffectEqualizerFrequencies(void) {
   static NSArray<NSNumber *> *frequencies = nil;
@@ -2206,58 +2205,6 @@ static NSDictionary *LXCurrentSoundEffectConfig(void) {
   };
 }
 
-static void LXUpdateSoundEffectConfig(NSDictionary *config) {
-  NSDictionary *equalizerConfig = [config[@"equalizer"] isKindOfClass:[NSDictionary class]] ? config[@"equalizer"] : config;
-  NSDictionary *convolutionConfig = [config[@"convolution"] isKindOfClass:[NSDictionary class]] ? config[@"convolution"] : nil;
-  NSDictionary *pannerConfig = [config[@"panner"] isKindOfClass:[NSDictionary class]] ? config[@"panner"] : nil;
-  NSDictionary *pitchShifterConfig = [config[@"pitchShifter"] isKindOfClass:[NSDictionary class]] ? config[@"pitchShifter"] : nil;
-
-  BOOL enabled = [equalizerConfig[@"enabled"] boolValue];
-  NSMutableArray<NSNumber *> *nextGains = [NSMutableArray arrayWithCapacity:LXSoundEffectEqualizerFrequencies().count];
-  NSArray *inputGains = [equalizerConfig[@"gains"] isKindOfClass:[NSArray class]] ? equalizerConfig[@"gains"] : nil;
-  for (NSUInteger index = 0; index < LXSoundEffectEqualizerFrequencies().count; index += 1) {
-    id value = index < inputGains.count ? inputGains[index] : nil;
-    [nextGains addObject:@([value respondsToSelector:@selector(floatValue)] ? [value floatValue] : 0.0f)];
-  }
-
-  LXSoundEffectEqualizerEnabled = enabled;
-  LXSoundEffectEqualizerGains = nextGains.copy;
-  LXSoundEffectConvolutionFileName = [convolutionConfig[@"fileName"] isKindOfClass:[NSString class]] ? [convolutionConfig[@"fileName"] copy] : @"";
-  LXSoundEffectConvolutionAssetUri = [convolutionConfig[@"assetUri"] isKindOfClass:[NSString class]] ? [convolutionConfig[@"assetUri"] copy] : @"";
-  LXSoundEffectConvolutionMainGain = LXSoundEffectClampFloatValue(convolutionConfig[@"mainGain"], 10.0f, 0.0f, 50.0f);
-  LXSoundEffectConvolutionSendGain = LXSoundEffectClampFloatValue(convolutionConfig[@"sendGain"], 0.0f, 0.0f, 50.0f);
-  LXSoundEffectPannerEnabled = [pannerConfig[@"enabled"] boolValue];
-  LXSoundEffectPannerSoundR = LXSoundEffectClampFloatValue(pannerConfig[@"soundR"], 5.0f, 1.0f, 30.0f);
-  LXSoundEffectPannerSpeed = LXSoundEffectClampFloatValue(pannerConfig[@"speed"], 25.0f, 1.0f, 50.0f);
-  LXSoundEffectPitchShifterPlaybackRate = LXSoundEffectClampFloatValue(pitchShifterConfig[@"playbackRate"], 1.0f, 0.5f, 1.5f);
-  [[NSNotificationCenter defaultCenter] postNotificationName:LXSoundEffectConfigDidChangeNotification
-                                                      object:nil
-                                                    userInfo:LXCurrentSoundEffectConfig()];
-}
-
-@interface SoundEffectModule : NSObject<RCTBridgeModule>
-@end
-
-@implementation SoundEffectModule
-
-RCT_EXPORT_MODULE();
-
-+ (BOOL)requiresMainQueueSetup {
-  return YES;
-}
-
-RCT_REMAP_METHOD(updateConfig, updateConfig:(NSDictionary *)config resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
-  LXUpdateSoundEffectConfig(config ?: @{});
-  resolve(nil);
-}
-
-RCT_REMAP_METHOD(updateEqualizerConfig, updateEqualizerConfig:(NSDictionary *)config resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
-  LXUpdateSoundEffectConfig(config ?: @{});
-  resolve(nil);
-}
-
-@end
-
 @interface StreamingFlacPlayerModule : RCTEventEmitter<RCTBridgeModule, NSURLSessionDataDelegate>
 @property (nonatomic, strong) NSURLSession *session;
 @property (nonatomic, strong) NSURLSessionDataTask *task;
@@ -2381,10 +2328,6 @@ RCT_EXPORT_MODULE();
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(handleApplicationDidBecomeActive:)
                                                  name:UIApplicationDidBecomeActiveNotification
-                                               object:nil];
-    [[NSNotificationCenter defaultCenter] addObserver:self
-                                             selector:@selector(handleSoundEffectConfigChanged:)
-                                                 name:LXSoundEffectConfigDidChangeNotification
                                                object:nil];
   }
   return self;
@@ -2580,12 +2523,6 @@ RCT_EXPORT_MODULE();
   std::atomic_store_explicit(&_realtimePannerProcessor, std::shared_ptr<LXRealtimeSpatialPannerProcessor>(), std::memory_order_release);
   _lastRealtimeEqualizerEnabled = NO;
   _lastRealtimeEqualizerGains.clear();
-}
-
-- (void)handleSoundEffectConfigChanged:(NSNotification *)notification {
-  dispatch_async(self.renderQueue, ^{
-    [self applySoundEffectConfigLocked];
-  });
 }
 
 - (BOOL)shouldRestorePlaybackOutputLocked {

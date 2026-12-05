@@ -1,7 +1,9 @@
-import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
+import { Children, cloneElement, forwardRef, isValidElement, useImperativeHandle, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { ScrollView, View } from 'react-native'
 import Popup, { type PopupType, type PopupProps } from '@/components/common/Popup'
+import IOSText from '@/components/ios/Text'
 import { useI18n } from '@/lang'
+import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 
 import SettingLyricProgress from './settings/SettingLyricProgress'
 import SettingVolume from './settings/SettingVolume'
@@ -17,10 +19,43 @@ export interface SettingPopupType {
   show: () => void
 }
 
+/** iOS 分组卡片：自动给最后一行去掉分隔线 */
+const SettingCard = ({ children }: { children: ReactNode }) => {
+  const { colors } = useIOSTheme()
+  const items = Children.toArray(children).filter(Boolean)
+  return (
+    <View style={{ borderRadius: 14, backgroundColor: colors.secondaryBackground, overflow: 'hidden' }}>
+      {
+        items.map((child, index) => (
+          isValidElement(child)
+            ? cloneElement(child as ReactElement<{ showSeparator?: boolean }>, { showSeparator: index < items.length - 1 })
+            : child
+        ))
+      }
+    </View>
+  )
+}
+
+const SectionTitle = ({ children, first = false }: { children: ReactNode, first?: boolean }) => {
+  const { colors, spacing } = useIOSTheme()
+  return (
+    <IOSText
+      variant="footnote"
+      color={colors.secondaryLabel}
+      style={{
+        marginTop: first ? 0 : spacing.xl,
+        marginBottom: spacing.sm,
+        marginLeft: 4,
+        fontSize: 13,
+        textTransform: 'uppercase',
+      }}
+    >{children}</IOSText>
+  )
+}
+
 export default forwardRef<SettingPopupType, SettingPopupProps>(({ direction, ...props }, ref) => {
   const [visible, setVisible] = useState(false)
   const popupRef = useRef<PopupType>(null)
-  // console.log('render import export')
   const t = useI18n()
 
   useImperativeHandle(ref, () => ({
@@ -35,22 +70,26 @@ export default forwardRef<SettingPopupType, SettingPopupProps>(({ direction, ...
     },
   }))
 
-
-  return (
-    visible
-      ? (
+  return visible
+    ? (
         <Popup ref={popupRef} title={t('play_detail_setting_title')} {...props}>
-          <ScrollView>
-            <View onStartShouldSetResponder={() => true}>
-              <SettingLyricProgress />
-              <SettingVolume />
-              <SettingPlaybackRate />
-              <SettingLrcFontSize direction={direction} />
-              <SettingLrcAlign />
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <View onStartShouldSetResponder={() => true} style={{ paddingBottom: 4 }}>
+              <SectionTitle first>{t('play_detail_setting_section_playback')}</SectionTitle>
+              <SettingCard>
+                <SettingVolume />
+                <SettingPlaybackRate />
+              </SettingCard>
+
+              <SectionTitle>{t('play_detail_setting_section_lyric')}</SectionTitle>
+              <SettingCard>
+                <SettingLyricProgress />
+                <SettingLrcFontSize direction={direction} />
+                <SettingLrcAlign />
+              </SettingCard>
             </View>
           </ScrollView>
         </Popup>
-        )
-      : null
-  )
+      )
+    : null
 })

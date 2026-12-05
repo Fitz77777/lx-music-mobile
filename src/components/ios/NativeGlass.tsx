@@ -40,7 +40,7 @@ export default memo(({
     <View
       pointerEvents="none"
       onLayout={handleLayout}
-      style={[StyleSheet.absoluteFill, { borderWidth: 1, borderColor: '#FF00FF' }, style]}
+      style={[StyleSheet.absoluteFill, style]}
     >
       <NativeGlassView
         effect={effect}
@@ -51,8 +51,8 @@ export default memo(({
       />
       <View style={{
         position: 'absolute',
-        left: 2,
-        top: 2,
+        right: 2,
+        bottom: 2,
         zIndex: 10,
         paddingHorizontal: 2,
         backgroundColor: '#FFFF00',

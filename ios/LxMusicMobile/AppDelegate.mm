@@ -4719,8 +4719,8 @@ RCT_EXPORT_MODULE(LXGlassModule)
     self.backgroundColor = [UIColor colorWithRed:1 green:0 blue:1 alpha:0.06];
     self.clipsToBounds = YES;
     self.layer.cornerCurve = kCACornerCurveContinuous;
-    self.layer.borderWidth = 1;
-    self.layer.borderColor = [UIColor colorWithRed:1 green:0 blue:1 alpha:0.8].CGColor;
+    self.layer.borderWidth = 2;
+    self.layer.borderColor = [UIColor systemRedColor].CGColor;
 
     _effectView = [[UIVisualEffectView alloc] initWithEffect:nil];
     _effectView.userInteractionEnabled = NO;
@@ -4775,6 +4775,7 @@ RCT_EXPORT_MODULE(LXGlassModule)
 
 - (void)applyEffect {
   _effectView.effect = nil;
+  self.layer.borderColor = [UIColor systemRedColor].CGColor;
 
   if (!LXGlassEffectIsSupported()) {
     _debugDot.backgroundColor = [UIColor systemRedColor];
@@ -4800,6 +4801,7 @@ RCT_EXPORT_MODULE(LXGlassModule)
     // 早期 iOS 26 beta 或系统关闭玻璃效果时，至少保留一层毛玻璃，避免浮层完全透明
     _effectView.effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
     _debugDot.backgroundColor = [UIColor systemOrangeColor];
+    self.layer.borderColor = [UIColor systemOrangeColor].CGColor;
     return;
   }
 
@@ -4818,8 +4820,9 @@ RCT_EXPORT_MODULE(LXGlassModule)
   }
 
   _effectView.effect = (UIVisualEffect *)effect;
-  // 绿点 = 原生 UIGlassEffect 已设置；红点 = 未支持/未设置；橙点 = 回退到毛玻璃
+  // 绿色 = UIGlassEffect 已设置；橙色 = 回退毛玻璃；红色 = 未支持/未设置
   _debugDot.backgroundColor = [UIColor systemGreenColor];
+  self.layer.borderColor = [UIColor systemGreenColor].CGColor;
 }
 
 - (void)setEffect:(NSString *)effect {

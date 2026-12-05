@@ -411,6 +411,17 @@ const TrialRow = memo(({ musicInfo, index, onPress }: {
           >{singer}</IOSText>
         </View>
       </View>
+      {musicInfo.interval
+        ? (
+            <IOSText
+              size={12}
+              color={colors.tertiaryLabel}
+              numberOfLines={1}
+              allowFontScaling={false}
+              style={{ lineHeight: 16 }}
+            >{musicInfo.interval}</IOSText>
+          )
+        : null}
     </Pressable>
   )
 })

@@ -3,6 +3,7 @@ import { View } from 'react-native'
 
 import IOSText from '@/components/ios/Text'
 import { usePlayerMusicInfo, usePlayMusicInfo, usePlayQuality } from '@/store/player/hook'
+import { useI18n } from '@/lang'
 import { useSettingValue } from '@/store/setting/hook'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { getSourceColor } from '@/components/ios/sourceColor'
@@ -52,8 +53,11 @@ const IconButton = GlassIconButton
 export default memo(() => {
   const musicInfo = usePlayerMusicInfo()
   const playMusicInfo = usePlayMusicInfo()
+  const t = useI18n()
   const { colors, accent } = useIOSTheme()
   const source = (playMusicInfo.musicInfo as LX.Music.MusicInfo | null | undefined)?.source ?? ''
+  const sourceNameType = useSettingValue('common.sourceNameType')
+  const sourceName = source == 'local' ? t('source_local') : t(`source_${sourceNameType}_${source}` as 'source_alias_wy')
   const color = getSourceColor(source)
   const playQuality = usePlayQuality()
   const qualitySetting = useSettingValue('player.playQuality')
@@ -82,7 +86,7 @@ export default memo(() => {
             backgroundColor: color + '1F',
           }}>
             <IOSText size={10} weight="700" color={color} numberOfLines={1}>
-              {(source || '').toUpperCase()}
+              {sourceName}
             </IOSText>
           </View>
           {format

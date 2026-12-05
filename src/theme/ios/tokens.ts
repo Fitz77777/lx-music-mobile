@@ -246,8 +246,6 @@ export const iosColorsDark: IOSColors = {
   cardBackground: '#242426',
 }
 
-export const getIOSColors = (isDark: boolean): IOSColors => isDark ? iosColorsDark : iosColorsLight
-
 export type IOSTextStyleName =
   | 'largeTitle'
   | 'title1'
@@ -444,6 +442,20 @@ export const relativeLuminance = (color: string): number | null => {
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
   })
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/** 取强调色上的文字色：接近白色/浅黄色时改用深色文字，避免白底白字 */
+export const getOnAccentColor = (accent: string): string => {
+  const luminance = relativeLuminance(accent)
+  if (luminance == null) return '#FFFFFF'
+  return luminance > 0.6 ? '#1C1C1E' : '#FFFFFF'
+}
+
+export const getIOSColors = (isDark: boolean, accent?: string): IOSColors => {
+  const colors = isDark ? iosColorsDark : iosColorsLight
+  if (!accent) return colors
+  const onAccent = getOnAccentColor(accent)
+  return onAccent == colors.onAccent ? colors : { ...colors, onAccent }
 }
 
 /**

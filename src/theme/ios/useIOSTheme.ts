@@ -45,7 +45,7 @@ export const useIOSTheme = (): IOSTheme => {
   const accentId = useSettingValue('theme.accent')
   const accent = useMemo(() => getAccentColor(accentId), [accentId])
 
-  const colors = useMemo(() => getIOSColors(isDark), [isDark])
+  const colors = useMemo(() => getIOSColors(isDark, accent), [accent, isDark])
 
   return useMemo(() => ({
     theme,

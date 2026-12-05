@@ -1,11 +1,11 @@
-import { memo, useCallback, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import Svg, { Rect } from 'react-native-svg'
 
 import Input from '@/components/common/Input'
 import IOSBottomSheet from '@/components/ios/BottomSheet'
 import IOSButton from '@/components/ios/Button'
-import IOSIcon from '@/components/ios/Icon'
+import IOSSwitch from '@/components/ios/Switch'
 import IOSText from '@/components/ios/Text'
 import SettingsIcon, { type SettingsIconName } from '../../components/SettingsIcon'
 import { useI18n } from '@/lang'
@@ -13,7 +13,7 @@ import { toast, confirmDialog } from '@/utils/tools'
 import { useSettingValue } from '@/store/setting/hook'
 import { useStatus, useUserApiList } from '@/store/userApi'
 import { setApiSource } from '@/core/apiSource'
-import { MAX_USER_API_NUM, refreshUserApi, setUserApiUpdateUrl, removeUserApi } from '@/core/userApi'
+import { MAX_USER_API_NUM, refreshUserApi, setUserApiUpdateUrl, setUserApiAllowShowUpdateAlert, removeUserApi } from '@/core/userApi'
 import apiSourceInfo from '@/utils/musicSdk/api-source-info'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { importUserApiFromUrls, parseApiUrls } from '../Basic/UserApiEditModal/action'
@@ -33,8 +33,8 @@ export default memo(() => {
   const [refreshing, setRefreshing] = useState<string | null>(null)
   const [editTarget, setEditTarget] = useState<LX.UserApi.UserApiInfo | null>(null)
   const [editUrl, setEditUrl] = useState('')
+  const [editUpdateAlert, setEditUpdateAlert] = useState(true)
 
-  const active = useMemo(() => list.find(item => item.id == activeId), [activeId, list])
 
   const handleEnable = useCallback((id: string) => {
     if (id == activeId) return
@@ -82,6 +82,7 @@ export default memo(() => {
   const handleEdit = useCallback((item: LX.UserApi.UserApiInfo) => {
     setEditTarget(item)
     setEditUrl(item.updateUrl ?? '')
+    setEditUpdateAlert(item.allowShowUpdateAlert)
   }, [])
 
   const handleSaveUrl = useCallback(async() => {
@@ -91,6 +92,7 @@ export default memo(() => {
         toast(t('source_manage_url_update_failed'), 'long')
         return
       }
+      await setUserApiAllowShowUpdateAlert(editTarget.id, editUpdateAlert)
     } catch (err) {
       console.log(err)
       toast(t('source_manage_url_update_failed'), 'long')
@@ -98,7 +100,14 @@ export default memo(() => {
     }
     setEditTarget(null)
     toast(t('source_manage_url_updated'))
-  }, [editTarget, editUrl, t])
+  }, [editTarget, editUpdateAlert, editUrl, t])
+
+  const handleToggleUpdateAlert = useCallback((item: LX.UserApi.UserApiInfo) => {
+    const enable = !item.allowShowUpdateAlert
+    void setUserApiAllowShowUpdateAlert(item.id, enable).then(() => {
+      toast(enable ? t('source_manage_update_alert_on') : t('source_manage_update_alert_off'))
+    })
+  }, [t])
 
   const handleImportUrl = useCallback(async() => {
     const urls = parseApiUrls(url)
@@ -156,33 +165,10 @@ export default memo(() => {
 
   return (
     <>
-      {
-        active
-          ? (
-              <View style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 8,
-                marginHorizontal: 14,
-                marginBottom: 12,
-                paddingHorizontal: 14,
-                paddingVertical: 10,
-                borderRadius: 14,
-                backgroundColor: withAlpha(accent, 0.12),
-              }}>
-                <IOSIcon name="play" size={13} color={accent} />
-                <IOSText variant="footnote" color={accent} numberOfLines={1}>
-                  {t('source_manage_current_playing')}：{active.name}
-                </IOSText>
-              </View>
-            )
-          : null
-      }
-
       <IOSText
         variant="caption1"
         color={colors.secondaryLabel}
-        style={{ paddingHorizontal: 26, paddingBottom: 8, paddingTop: 2 }}
+        style={{ paddingHorizontal: 26, paddingBottom: 8, paddingTop: 8 }}
       >{t('source_manage_imported')}</IOSText>
 
       {
@@ -236,8 +222,27 @@ export default memo(() => {
                             <IOSText variant="caption2" color={accent} weight="600">{t('source_manage_current')}</IOSText>
                           </View>
                         )
-                      : <IOSText variant="footnote" color={accent}>{t('source_manage_enable')}</IOSText>
+                      : null
                   }
+                  <Pressable
+                    onPress={() => { handleToggleUpdateAlert(item) }}
+                    hitSlop={10}
+                    accessibilityRole="switch"
+                    accessibilityState={{ checked: !!item.allowShowUpdateAlert }}
+                    accessibilityLabel={t('user_api_allow_show_update_alert')}
+                    style={({ pressed }) => ({
+                      marginLeft: 'auto',
+                      paddingLeft: 10,
+                      paddingVertical: 4,
+                      opacity: pressed ? 0.5 : 1,
+                    })}
+                  >
+                    <SettingsIcon
+                      name={item.allowShowUpdateAlert ? 'bell' : 'bell-off'}
+                      size={14}
+                      color={item.allowShowUpdateAlert ? accent : colors.tertiaryLabel}
+                    />
+                  </Pressable>
                 </View>
                 {
                   item.description
@@ -354,6 +359,10 @@ export default memo(() => {
             autoCapitalize="none"
             style={{ height: 44, paddingHorizontal: 0, color: colors.label, fontSize: 15 }}
           />
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16 }}>
+          <IOSText variant="body" style={{ flex: 1 }}>{t('user_api_allow_show_update_alert')}</IOSText>
+          <IOSSwitch value={editUpdateAlert} onValueChange={setEditUpdateAlert} />
         </View>
         <IOSButton
           variant="filled"

@@ -39,6 +39,23 @@ export const importUserApi = async(script: string, updateUrl = '') => {
   action.addUserApi(info)
 }
 
+/**
+ * 初始化成功后把脚本声明的 sources 写回列表。
+ * 音源管理页用它显示「N 个音源」；未运行过的源没有这份数据，数量行不显示。
+ */
+export const setUserApiSources = async(id: string, sources: LX.UserApi.UserApiSources) => {
+  const target = state.list.find(api => api.id == id)
+  if (!target) return
+  const signature = (data?: Partial<LX.UserApi.UserApiSources>) => Object.entries(data ?? {})
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, item]) => `${key}:${item?.actions?.join(',') ?? ''}:${item?.qualitys?.join(',') ?? ''}`)
+    .join('|')
+  if (signature(target.sources) == signature(sources)) return
+  const next: LX.UserApi.UserApiInfo = { ...target, sources }
+  if (!await updateUserApiData(next)) return
+  action.updateUserApi(next)
+}
+
 /** 修改自定义源的更新地址（仅本地记录，不重新导入） */
 export const setUserApiUpdateUrl = async(id: string, updateUrl: string): Promise<boolean> => {
   const target = state.list.find(api => api.id == id)

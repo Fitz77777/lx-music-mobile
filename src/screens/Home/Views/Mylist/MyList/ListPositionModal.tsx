@@ -56,10 +56,13 @@ const PositionInput = forwardRef<PositionInputType, { initialText: string }>(({ 
 })
 PositionInput.displayName = 'PositionInput'
 
+/** 前两个内置歌单（试听 / 收藏）位置固定，不参与自定义歌单的编号 */
+const FIXED_COUNT = 2
+
 /**
  * 歌单手动排序：把选中的歌单移动到输入的位置。
- * 输入的位置按抽屉里的可见顺序编号（试听/收藏固定占第 1、2 位），
- * 确认后换算成可移动歌单的相对位置调用 updateUserListPosition。
+ * 输入的位置只在自定义歌单里编号（从 1 开始，不含固定的试听 / 收藏），
+ * 确认后换算成可移动歌单的 0 基下标调用 updateUserListPosition。
  */
 export default forwardRef<ListPositionModalType, {}>((props, ref) => {
   const t = useI18n()
@@ -81,7 +84,7 @@ export default forwardRef<ListPositionModalType, {}>((props, ref) => {
   useImperativeHandle(ref, () => ({
     show(listInfo, position) {
       listInfoRef.current = listInfo
-      setInitialText(String(position + 1))
+      setInitialText(String(Math.max(position - FIXED_COUNT + 1, 1)))
       if (visible) handleShow()
       else {
         setVisible(true)
@@ -105,8 +108,8 @@ export default forwardRef<ListPositionModalType, {}>((props, ref) => {
     const listInfo = listInfoRef.current
     if (!listInfo) return
     alertRef.current?.setVisible(false)
-    // 可见序号（1 起，含固定两项）→ 可移动歌单的 0 基位置：序号 n 对应 userLists 的 n-3
-    void updateUserListPosition(Math.max((num) - 3, 0), [listInfo.id])
+    // 自定义歌单序号（1 起）→ 可移动歌单的 0 基位置：序号 n 对应 userLists 的 n-1
+    void updateUserListPosition(Math.max(num - 1, 0), [listInfo.id])
   }
 
   return (

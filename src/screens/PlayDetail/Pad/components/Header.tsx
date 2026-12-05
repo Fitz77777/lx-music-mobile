@@ -14,9 +14,6 @@ import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
 import { closeOverlay } from '@/navigation/overlayTransition'
 import commonState from '@/store/common/state'
 import SettingPopup, { type SettingPopupType } from '../../components/SettingPopup'
-import SoundEffectPopup, { type SoundEffectPopupType } from '../../components/SoundEffectPopup'
-import { useSetting } from '@/store/setting/hook'
-import { isSoundEffectActive } from '@/plugins/player/soundEffect'
 
 /** 头部高度（pt），Pic 用它计算封面尺寸 */
 export const HEADER_HEIGHT = 44
@@ -25,13 +22,12 @@ const BUTTON_SIZE = 32
 
 /**
  * 播放页头部（原型 .player .bar）：
- * 左侧收起按钮、中间歌曲名/歌手、右侧「更多」下拉（定时退出 / 音效 / 播放器设置）。
+ * 左侧收起按钮、中间歌曲名/歌手、右侧「更多」下拉（播放器设置 / 定时退出）。
  * 同时保留在头部或封面上向下滑动、右滑返回的收起方式。
  */
 export default memo(() => {
   const t = useI18n()
   const popupRef = useRef<SettingPopupType>(null)
-  const soundEffectPopupRef = useRef<SoundEffectPopupType>(null)
   const timeoutModalRef = useRef<TimeoutExitEditModalType>(null)
   const [menuVisible, setMenuVisible] = useState(false)
   const moreAnchorRef = useRef<ViewType>(null)
@@ -43,22 +39,16 @@ export default memo(() => {
   const statusBarHeight = useStatusbarHeight()
   const statusBarPadding = Platform.OS == 'android' ? statusBarHeight : 0
   const musicInfo = usePlayerMusicInfo()
-  const setting = useSetting()
   const timeInfo = useTimeInfo()
 
   const items = useMemo(() => [
+    { key: 'setting', label: t('play_detail_setting_title') },
     {
       key: 'timeout',
       label: timeInfo.active ? t('timeout_exit_btn_update') : t('timeout_exit_tip_off'),
       selected: timeInfo.active,
     },
-    {
-      key: 'soundEffect',
-      label: t('setting_play_sound_effect'),
-      selected: isSoundEffectActive(setting),
-    },
-    { key: 'setting', label: t('play_detail_setting_title') },
-  ], [setting, t, timeInfo.active])
+  ], [t, timeInfo.active])
 
   const handleSelect = (key: string) => {
     setMenuVisible(false)
@@ -67,9 +57,6 @@ export default memo(() => {
       switch (key) {
         case 'timeout':
           timeoutModalRef.current?.show()
-          break
-        case 'soundEffect':
-          soundEffectPopupRef.current?.show()
           break
         case 'setting':
           popupRef.current?.show()
@@ -137,7 +124,6 @@ export default memo(() => {
         onClose={() => { setMenuVisible(false) }}
         onSelect={handleSelect}
       />
-      <SoundEffectPopup ref={soundEffectPopupRef} layoutMode="stacked" />
       <SettingPopup ref={popupRef} direction="vertical" />
       <TimeoutExitEditModal ref={timeoutModalRef} timeInfo={timeInfo} />
     </View>

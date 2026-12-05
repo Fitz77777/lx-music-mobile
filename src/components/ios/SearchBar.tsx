@@ -63,10 +63,11 @@ export default forwardRef<SearchBarType, SearchBarProps>(({
     onBlur?.()
   }
 
-  // 带右侧控件时统一自己画清除按钮，避免 iOS 原生清除按钮和音源标签重叠
-  const accessorySpace = rightAccessory ? rightAccessoryWidth + 8 : 0
+  // 带右侧控件时统一自己画清除按钮，避免 iOS 原生清除按钮和音源标签重叠。
+  // 右侧控件固定占满预留宽度，清除按钮再紧贴它的左边缘，不会出现忽大忽小的空隙。
+  const accessorySpace = rightAccessory ? rightAccessoryWidth + 4 : 0
   const showClear = editable && !!value && (Platform.OS == 'android' || !!rightAccessory)
-  const clearSpace = showClear ? 28 : 0
+  const clearSpace = showClear ? 24 : 0
   const handleClear = () => {
     onChangeText('')
   }
@@ -108,7 +109,14 @@ export default forwardRef<SearchBarType, SearchBarProps>(({
         {
           rightAccessory
             ? (
-                <View style={{ position: 'absolute', right: 6, top: 0, bottom: 0, justifyContent: 'center' }}>
+                <View style={{
+                  position: 'absolute',
+                  right: 6,
+                  top: 0,
+                  bottom: 0,
+                  width: rightAccessoryWidth,
+                  justifyContent: 'center',
+                }}>
                   {rightAccessory}
                 </View>
               )

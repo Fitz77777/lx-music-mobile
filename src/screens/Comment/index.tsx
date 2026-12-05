@@ -16,6 +16,7 @@ import PageContent from '@/components/PageContent'
 import playerState from '@/store/player/state'
 import CoverArt from '@/components/ios/CoverArt'
 import { getSourceColor } from '@/components/ios/sourceColor'
+import { useSettingValue } from '@/store/setting/hook'
 
 type ActiveId = 'hot' | 'new'
 
@@ -80,9 +81,12 @@ EmbeddedHeader.displayName = 'EmbeddedHeader'
 
 /** 评论页歌曲卡（原型 .cm-song） */
 const SongCard = memo(({ musicInfo }: { musicInfo: LX.Music.MusicInfo }) => {
+  const t = useI18n()
   const { colors } = useIOSTheme()
+  const sourceNameType = useSettingValue('common.sourceNameType')
   const source = musicInfo.source
   const color = getSourceColor(source)
+  const sourceName = source == 'local' ? t('source_local') : t(`source_${sourceNameType}_${source}` as 'source_alias_wy')
   return (
     <View style={{
       flexDirection: 'row',
@@ -102,7 +106,7 @@ const SongCard = memo(({ musicInfo }: { musicInfo: LX.Music.MusicInfo }) => {
         <IOSText size={15} weight="600" numberOfLines={1}>{musicInfo.name}</IOSText>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
           <View style={{ paddingHorizontal: 4, borderRadius: 4, backgroundColor: color + '1F' }}>
-            <IOSText size={9.5} weight="700" color={color}>{(source || '').toUpperCase()}</IOSText>
+            <IOSText size={9.5} weight="700" color={color} numberOfLines={1}>{sourceName}</IOSText>
           </View>
           <IOSText size={12} color={colors.secondaryLabel} numberOfLines={1}>{musicInfo.singer}</IOSText>
         </View>

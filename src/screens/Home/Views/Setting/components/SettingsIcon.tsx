@@ -26,6 +26,8 @@ export type SettingsIconName =
   | 'trash'
   | 'file'
   | 'download'
+  | 'bell'
+  | 'bell-off'
 
 const ICONS: Record<SettingsIconName, JSX.Element> = {
   sliders: (
@@ -137,6 +139,20 @@ const ICONS: Record<SettingsIconName, JSX.Element> = {
       <Path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
       <Path d="m7 10 5 5 5-5" />
       <Path d="M12 15V3" />
+    </>
+  ),
+  bell: (
+    <>
+      <Path d="M10.3 21a2 2 0 0 0 3.4 0" />
+      <Path d="M3.3 15.3A1 1 0 0 0 4 17h16a1 1 0 0 0 .7-1.7C19.4 14 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.4 6-2.7 7.3" />
+    </>
+  ),
+  'bell-off': (
+    <>
+      <Path d="M10.3 21a2 2 0 0 0 3.4 0" />
+      <Path d="M22 8c0-2.3-.8-4.3-2-6" />
+      <Path d="M3.3 15.3A1 1 0 0 0 4 17h16a1 1 0 0 0 .7-1.7C19.4 14 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.4 6-2.7 7.3" />
+      <Path d="m2 2 20 20" />
     </>
   ),
 }

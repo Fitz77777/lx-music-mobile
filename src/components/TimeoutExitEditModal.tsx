@@ -1,10 +1,13 @@
-import { useRef, useImperativeHandle, forwardRef, useState, useEffect } from 'react'
-import ConfirmAlert, { type ConfirmAlertType } from '@/components/common/ConfirmAlert'
-import Text from '@/components/common/Text'
-import { View } from 'react-native'
-import Input, { type InputType } from '@/components/common/Input'
-import { createStyle, toast } from '@/utils/tools'
-import { useTheme } from '@/store/theme/hook'
+import { forwardRef, useEffect, useImperativeHandle, useState } from 'react'
+import { Pressable, View } from 'react-native'
+
+import IOSBottomSheet from '@/components/ios/BottomSheet'
+import IOSSwitch from '@/components/ios/Switch'
+import IOSText from '@/components/ios/Text'
+import IOSWheelPicker from '@/components/ios/WheelPicker'
+import { toast } from '@/utils/tools'
+import { useI18n } from '@/lang'
+import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import {
   cancelTimeoutExit,
   getTimeoutExitTime,
@@ -13,14 +16,14 @@ import {
   stopTimeoutExit,
   useTimeoutExitTimeInfo,
 } from '@/core/player/timeoutExit'
-import { useI18n } from '@/lang'
-import CheckBox from './common/CheckBox'
 import { useSettingValue } from '@/store/setting/hook'
 import { updateSetting } from '@/core/common'
 import settingState from '@/store/setting/state'
 
 const MAX_MIN = 1440
-const rxp = /([1-9]\d*)/
+const DEFAULT_MIN = 30
+const HOURS = Array.from({ length: 25 }, (_, i) => String(i).padStart(2, '0'))
+const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'))
 
 const formatTime = (time: number) => {
   let h = Math.trunc(time / 3600)
@@ -32,66 +35,23 @@ const formatTime = (time: number) => {
 }
 
 const Status = () => {
-  const theme = useTheme()
   const t = useI18n()
-  const exitTimeInfo = useTimeoutExitTimeInfo()
-  const statusText = exitTimeInfo.time < 0
-    ? t('timeout_exit_tip_off')
-    : t('timeout_exit_tip_on', { time: formatTime(exitTimeInfo.time) })
+  const { colors } = useIOSTheme()
+  const info = useTimeoutExitTimeInfo()
+  const statusText = info.time < 0
+    ? t('timeout_exit_status_off')
+    : t('timeout_exit_tip_on', { time: formatTime(info.time) })
   return (
-    <View style={styles.tip}>
-      <Text>{statusText}</Text>
-      {exitTimeInfo.isPlayedStop ? <Text color={theme['c-font-label']} size={13}>{t('timeout_exit_btn_wait_tip')}</Text> : null}
-    </View>
-  )
-}
-
-interface TimeInputType {
-  setText: (text: string) => void
-  getText: () => string
-  focus: () => void
-}
-
-const TimeInput = forwardRef<TimeInputType, {}>((props, ref) => {
-  const theme = useTheme()
-  const [text, setText] = useState('')
-  const inputRef = useRef<InputType>(null)
-  const t = useI18n()
-
-  useImperativeHandle(ref, () => ({
-    getText() {
-      return text.trim()
-    },
-    setText(text) {
-      setText(text)
-    },
-    focus() {
-      inputRef.current?.focus()
-    },
-  }))
-
-  return (
-    <Input
-      ref={inputRef}
-      placeholder={t('timeout_exit_input_tip')}
-      value={text}
-      onChangeText={setText}
-      style={{ ...styles.input, backgroundColor: theme['c-primary-input-background'] }}
-    />
-  )
-})
-
-const Setting = () => {
-  const t = useI18n()
-  const timeoutExitPlayed = useSettingValue('player.timeoutExitPlayed')
-  const onCheckChange = (check: boolean) => {
-    updateSetting({ 'player.timeoutExitPlayed': check })
-  }
-
-  return (
-    <View style={styles.checkbox}>
-      <CheckBox check={timeoutExitPlayed} label={t('timeout_exit_label_isPlayed')} onChange={onCheckChange} />
-    </View>
+    <>
+      <IOSText variant="headline" style={{ marginTop: 3 }}>{statusText}</IOSText>
+      {info.isPlayedStop
+        ? (
+            <IOSText variant="footnote" color={colors.secondaryLabel} style={{ marginTop: 2 }}>
+              {t('timeout_exit_btn_wait_tip')}
+            </IOSText>
+          )
+        : null}
+    </>
   )
 }
 
@@ -159,108 +119,155 @@ interface TimeoutExitEditModalProps {
   timeInfo: ReturnType<typeof useTimeInfo>
 }
 
+/**
+ * 定时关闭浮层：小时 + 分钟双滚轮，配合当前状态与「播放完再停」开关。
+ * 替代原来只能输入分钟数的居中弹窗。
+ */
 export default forwardRef<TimeoutExitEditModalType, TimeoutExitEditModalProps>(({ timeInfo }, ref) => {
-  const alertRef = useRef<ConfirmAlertType>(null)
-  const timeInputRef = useRef<TimeInputType>(null)
-  const [visible, setVisible] = useState(false)
   const t = useI18n()
-
-  const handleShow = () => {
-    alertRef.current?.setVisible(true)
-    requestAnimationFrame(() => {
-      if (settingState.setting['player.timeoutExit']) timeInputRef.current?.setText(settingState.setting['player.timeoutExit'])
-    })
-  }
+  const { colors, accent, spacing, radius } = useIOSTheme()
+  const [visible, setVisible] = useState(false)
+  const [hours, setHours] = useState(0)
+  const [minutes, setMinutes] = useState(DEFAULT_MIN)
+  const timeoutExitPlayed = useSettingValue('player.timeoutExitPlayed')
 
   useImperativeHandle(ref, () => ({
     show() {
-      if (visible) handleShow()
-      else {
-        setVisible(true)
-        requestAnimationFrame(() => {
-          handleShow()
-        })
-      }
+      const saved = parseInt(settingState.setting['player.timeoutExit'] ?? '')
+      const total = Number.isFinite(saved) && saved > 0 ? Math.min(saved, MAX_MIN) : DEFAULT_MIN
+      setHours(Math.floor(total / 60))
+      setMinutes(total % 60)
+      setVisible(true)
     },
   }))
+
+  const handleClose = () => { setVisible(false) }
 
   const handleCancel = () => {
     if (timeInfo.isPlayedStop) {
       cancelTimeoutExit()
-      return
+    } else if (timeInfo.active) {
+      stopTimeoutExit()
+      toast(t('timeout_exit_tip_cancel'))
     }
-    if (!timeInfo.active) return
-    stopTimeoutExit()
-    toast(t('timeout_exit_tip_cancel'))
+    handleClose()
   }
 
   const handleConfirm = () => {
-    let timeStr = timeInputRef.current?.getText() ?? ''
-    if (rxp.test(timeStr)) {
-      timeStr = RegExp.$1
-      if (parseInt(timeStr) > MAX_MIN) {
-        toast(t('timeout_exit_tip_max', { num: MAX_MIN }))
-        return
-      }
-    } else {
-      if (timeStr.length) toast(t('input_error'))
-      timeStr = ''
+    const total = hours * 60 + minutes
+    if (total <= 0) return
+    if (total > MAX_MIN) {
+      toast(t('timeout_exit_tip_max', { num: MAX_MIN }))
+      return
     }
-    if (!timeStr) return
-    const time = parseInt(timeStr)
     cancelTimeoutExit()
-    startTimeoutExit(time * 60)
+    startTimeoutExit(total * 60)
     toast(t('timeout_exit_tip_on', { time: formatTime(getTimeoutExitTime()) }))
-    updateSetting({ 'player.timeoutExit': String(time) })
-    alertRef.current?.setVisible(false)
+    updateSetting({ 'player.timeoutExit': String(total) })
+    handleClose()
   }
 
-  return (
-    visible
-      ? (
-          <ConfirmAlert
-            ref={alertRef}
-            cancelText={timeInfo.cancelText}
-            confirmText={timeInfo.confirmText}
-            onCancel={handleCancel}
-            onConfirm={handleConfirm}
-          >
-            <View style={styles.alertContent}>
-              <Status />
-              <View style={styles.inputContent}>
-                <TimeInput ref={timeInputRef} />
-                <Text style={styles.inputLabel}>{t('timeout_exit_min')}</Text>
-              </View>
-              <Setting />
-            </View>
-          </ConfirmAlert>
-        )
-      : null
-  )
-})
+  const cancelText = timeInfo.isPlayedStop
+    ? t('timeout_exit_btn_wait_cancel')
+    : timeInfo.active
+      ? t('timeout_exit_btn_cancel')
+      : t('cancel')
+  const confirmText = timeInfo.active ? t('timeout_exit_btn_update') : t('confirm')
+  const total = hours * 60 + minutes
 
-const styles = createStyle({
-  alertContent: {
-    flexShrink: 1,
-    flexDirection: 'column',
-  },
-  tip: {
-    marginBottom: 8,
-  },
-  checkbox: {
-    marginTop: 5,
-  },
-  inputContent: {
-    marginTop: 8,
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  input: {
-    flexGrow: 1,
-    flexShrink: 1,
-  },
-  inputLabel: {
-    marginLeft: 8,
-  },
+  return (
+    <IOSBottomSheet
+      visible={visible}
+      onClose={handleClose}
+      title={t('timeout_exit_page_title')}
+    >
+      <View style={{
+        borderRadius: 14,
+        backgroundColor: colors.secondaryBackground,
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+      }}>
+        <IOSText variant="caption1" color={colors.secondaryLabel}>{t('timeout_exit_section_countdown')}</IOSText>
+        <Status />
+      </View>
+
+      <IOSText
+        variant="footnote"
+        color={colors.secondaryLabel}
+        style={{ marginTop: spacing.lg, marginBottom: spacing.sm, marginLeft: 4, fontSize: 13 }}
+      >{t('timeout_exit_section_select')}</IOSText>
+
+      <View style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: 2,
+      }}>
+        <IOSWheelPicker
+          values={HOURS}
+          index={hours}
+          onChange={value => {
+            setHours(value)
+            // 24 小时是上限，分钟只能是 0
+            if (value >= 24) setMinutes(0)
+          }}
+        />
+        <IOSText variant="body" color={colors.secondaryLabel} style={{ marginHorizontal: 6 }}>{t('timeout_exit_hour')}</IOSText>
+        <IOSWheelPicker
+          values={MINUTES}
+          index={hours >= 24 ? 0 : minutes}
+          onChange={value => { setMinutes(hours >= 24 ? 0 : value) }}
+        />
+        <IOSText variant="body" color={colors.secondaryLabel} style={{ marginLeft: 6 }}>{t('timeout_exit_min')}</IOSText>
+      </View>
+
+      <View style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        marginTop: spacing.md,
+        paddingHorizontal: 2,
+      }}>
+        <View style={{ flex: 1, marginRight: 12 }}>
+          <IOSText variant="body">{t('timeout_exit_label_isPlayed')}</IOSText>
+          <IOSText variant="footnote" color={colors.secondaryLabel} style={{ marginTop: 2 }}>
+            {t('timeout_exit_label_isPlayed_desc')}
+          </IOSText>
+        </View>
+        <IOSSwitch
+          value={timeoutExitPlayed}
+          onValueChange={value => { updateSetting({ 'player.timeoutExitPlayed': value }) }}
+        />
+      </View>
+
+      <Pressable
+        onPress={handleConfirm}
+        disabled={total <= 0}
+        accessibilityRole="button"
+        style={({ pressed }) => ({
+          height: 50,
+          borderRadius: radius.control,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: accent,
+          marginTop: spacing.lg,
+          opacity: total <= 0 ? 0.4 : pressed ? 0.85 : 1,
+        })}
+      >
+        <IOSText variant="headline" color={colors.onAccent}>{confirmText}</IOSText>
+      </Pressable>
+      <Pressable
+        onPress={handleCancel}
+        accessibilityRole="button"
+        style={({ pressed }) => ({
+          height: 44,
+          alignItems: 'center',
+          justifyContent: 'center',
+          marginTop: spacing.xs,
+          opacity: pressed ? 0.6 : 1,
+        })}
+      >
+        <IOSText color={accent}>{cancelText}</IOSText>
+      </Pressable>
+    </IOSBottomSheet>
+  )
 })

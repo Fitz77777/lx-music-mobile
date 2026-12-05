@@ -4,7 +4,6 @@ import { setStatusText, setIsPlay } from '@/core/player/playStatus'
 // import { resetPlayerMusicInfo } from '@/core/player/playInfo'
 import { setStop } from '@/plugins/player'
 import { delayUpdateMusicInfo, updateMetaData } from '@/plugins/player/playList'
-import { soundEffectController } from '@/plugins/player/soundEffect'
 import playerState from '@/store/player/state'
 import settingState from '@/store/setting/state'
 import { onHeadphonesDisconnected } from '@/utils/nativeModules/utils'
@@ -58,7 +57,6 @@ export default async(setting: LX.AppSetting) => {
       const playMusicInfo = playerState.playMusicInfo
       if (newValue == 'random' && playMusicInfo.musicInfo && !playMusicInfo.isTempPlay) addPlayedList({ ...(playMusicInfo as LX.Player.PlayMusicInfo) })
     }
-    if (keys.some(soundEffectController.isSettingKey)) void soundEffectController.applyCurrentConfig()
   }
 
 
@@ -71,7 +69,6 @@ export default async(setting: LX.AppSetting) => {
   global.app_event.on('musicToggled', refreshNowPlaying)
   global.app_event.on('lyricUpdated', refreshNowPlaying)
   global.state_event.on('configUpdated', handleConfigUpdated)
-  void soundEffectController.applyCurrentConfig()
 
   if (Platform.OS == 'ios') {
     onHeadphonesDisconnected(() => {

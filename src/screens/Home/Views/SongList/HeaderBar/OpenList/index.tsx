@@ -34,8 +34,7 @@ export default forwardRef<OpenListType, { hideButton?: boolean }>(({ hideButton 
     },
   }))
 
-  const handleOpenSonglist = (id: string) => {
-    // console.log(id, songlistInfoRef.current.source)
+  const handleOpenSonglist = (id: string, source: Source) => {
     navigations.pushSonglistDetailScreen(commonState.componentIds.home!, {
       play_count: undefined,
       id,
@@ -43,7 +42,7 @@ export default forwardRef<OpenListType, { hideButton?: boolean }>(({ hideButton 
       name: '',
       img: undefined,
       desc: undefined,
-      source: songlistInfoRef.current.source,
+      source,
     })
   }
 

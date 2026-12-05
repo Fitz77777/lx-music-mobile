@@ -1,7 +1,7 @@
 {
   "name": "lx-music-mobile",
-  "version": "1.9.4-fork.1",
-  "versionCode": 8100,
+  "version": "1.9.4-fork.2",
+  "versionCode": 8101,
   "private": true,
   "fork": {
     "owner": "Fitz77777",

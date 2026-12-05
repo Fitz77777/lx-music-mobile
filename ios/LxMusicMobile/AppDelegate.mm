@@ -11,6 +11,7 @@
 #import <ReactNativeNavigation/ReactNativeNavigation.h>
 #import <Security/Security.h>
 #import <AVFoundation/AVFoundation.h>
+#import <QuartzCore/QuartzCore.h>
 #import <Accelerate/Accelerate.h>
 #import <MediaPlayer/MediaPlayer.h>
 #import <JavaScriptCore/JavaScriptCore.h>
@@ -4924,6 +4925,41 @@ RCT_EXPORT_VIEW_PROPERTY(interactive, BOOL)
 
 @end
 
+
+static void LXInstallGlassDebugOverlay(void) {
+  if ([[NSProcessInfo processInfo] operatingSystemVersion].majorVersion < 26) return;
+  UIWindow *window = UIApplication.sharedApplication.keyWindow;
+  if (window == nil) return;
+
+  UIView *host = [[UIView alloc] initWithFrame:CGRectMake(24, 140, 140, 140)];
+  host.userInteractionEnabled = NO;
+  CAGradientLayer *gradient = [CAGradientLayer layer];
+  gradient.frame = host.bounds;
+  gradient.colors = @[
+    (id)[UIColor systemRedColor].CGColor,
+    (id)[UIColor systemYellowColor].CGColor,
+    (id)[UIColor systemGreenColor].CGColor,
+    (id)[UIColor systemBlueColor].CGColor,
+  ];
+  gradient.startPoint = CGPointMake(0, 0);
+  gradient.endPoint = CGPointMake(1, 1);
+  [host.layer addSublayer:gradient];
+
+  LXGlassView *glass = [[LXGlassView alloc] initWithFrame:host.bounds];
+  glass.effect = @"regular";
+  [host addSubview:glass];
+
+  UILabel *label = [[UILabel alloc] initWithFrame:CGRectMake(0, 0, host.bounds.size.width, 16)];
+  label.textAlignment = NSTextAlignmentCenter;
+  label.font = [UIFont boldSystemFontOfSize:9];
+  label.textColor = [UIColor whiteColor];
+  label.backgroundColor = [UIColor colorWithWhite:0 alpha:0.55];
+  label.text = [NSString stringWithFormat:@"STANDALONE b8110 RT%d", UIAccessibilityIsReduceTransparencyEnabled() ? 1 : 0];
+  [host addSubview:label];
+
+  [window addSubview:host];
+}
+
 @implementation AppDelegate
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
@@ -4932,6 +4968,9 @@ RCT_EXPORT_VIEW_PROPERTY(interactive, BOOL)
   RCTBridge *bridge = [[RCTBridge alloc] initWithDelegate:self launchOptions:launchOptions];
   [ReactNativeNavigation bootstrapWithBridge:bridge];
   self.initialProps = @{};
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+    LXInstallGlassDebugOverlay();
+  });
 
   return YES;
 }

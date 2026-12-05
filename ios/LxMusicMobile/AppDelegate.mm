@@ -4714,11 +4714,13 @@ RCT_EXPORT_MODULE(LXGlassModule)
 @property (nonatomic, strong) UIColor *glassTintColor;
 @property (nonatomic, assign) CGFloat cornerRadius;
 @property (nonatomic, assign) BOOL interactive;
+@property (nonatomic, assign) BOOL debugInfo;
 @end
 
 @implementation LXGlassView {
   UIVisualEffectView *_containerEffectView;
   UIVisualEffectView *_effectView;
+  UILabel *_debugLabel;
   BOOL _configured;
 }
 
@@ -4768,6 +4770,51 @@ RCT_EXPORT_MODULE(LXGlassModule)
     _configured = YES;
     [self applyEffect];
   }
+
+  [self updateDebugLabel];
+}
+
+/**
+ * 调试探针：v<N> 是 UIVisualEffectView 的内部子视图数量（0 表示 UIKit 没给这个
+ * effect 装配 backdrop），后面每个字符对应一层祖先：
+ *   c = clipsToBounds/masksToBounds  a = alpha < 1  o = layer.opacity < 1
+ *   m = layer.mask                  r = shouldRasterize   . = 正常
+ */
+- (void)updateDebugLabel {
+  if (!self.debugInfo) {
+    _debugLabel.hidden = YES;
+    return;
+  }
+  if (_debugLabel == nil) {
+    _debugLabel = [[UILabel alloc] initWithFrame:CGRectMake(0, self.bounds.size.height - 12, 160, 12)];
+    _debugLabel.font = [UIFont monospacedSystemFontOfSize:8 weight:UIFontWeightBold];
+    _debugLabel.textColor = [UIColor yellowColor];
+    _debugLabel.backgroundColor = [UIColor colorWithWhite:0 alpha:0.75];
+    _debugLabel.userInteractionEnabled = NO;
+    [self addSubview:_debugLabel];
+  }
+  _debugLabel.hidden = NO;
+  _debugLabel.frame = CGRectMake(0, self.bounds.size.height - 12, 160, 12);
+
+  NSMutableString *chain = [NSMutableString string];
+  UIView *view = self.superview;
+  for (int i = 0; i < 6; i++) {
+    if (view == nil) break;
+    if (view.clipsToBounds || view.layer.masksToBounds) [chain appendString:@"c"];
+    else if (view.alpha < 0.999) [chain appendString:@"a"];
+    else if (view.layer.opacity < 0.999) [chain appendString:@"o"];
+    else if (view.layer.mask != nil) [chain appendString:@"m"];
+    else if (view.layer.shouldRasterize) [chain appendString:@"r"];
+    else [chain appendString:@"."];
+    view = view.superview;
+  }
+  _debugLabel.text = [NSString stringWithFormat:@"v%lu %@",
+    (unsigned long)_effectView.subviews.count, chain];
+}
+
+- (void)setDebugInfo:(BOOL)debugInfo {
+  _debugInfo = debugInfo;
+  [self setNeedsLayout];
 }
 
 - (void)willMoveToWindow:(UIWindow *)newWindow {
@@ -4887,6 +4934,7 @@ RCT_EXPORT_VIEW_PROPERTY(effect, NSString)
 RCT_EXPORT_VIEW_PROPERTY(glassTintColor, UIColor)
 RCT_EXPORT_VIEW_PROPERTY(cornerRadius, CGFloat)
 RCT_EXPORT_VIEW_PROPERTY(interactive, BOOL)
+RCT_EXPORT_VIEW_PROPERTY(debugInfo, BOOL)
 
 @end
 

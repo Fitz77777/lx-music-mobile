@@ -14,6 +14,8 @@ export interface LXGlassViewProps extends ViewProps {
   glassTintColor?: ColorValue
   cornerRadius?: number
   interactive?: boolean
+  /** 调试探针：显示 effect 内部子视图数量与祖先裁剪/透明链 */
+  debugInfo?: boolean
 }
 
 const GlassModule = NativeModules.LXGlassModule as {

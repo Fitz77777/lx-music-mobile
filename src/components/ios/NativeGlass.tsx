@@ -9,6 +9,7 @@ import {
 
 export interface NativeGlassProps {
   effect?: LiquidGlassEffect
+  debugInfo?: boolean
   tintColor?: ColorValue
   cornerRadius?: number
   interactive?: boolean
@@ -36,6 +37,7 @@ export default memo(({
   return (
     <NativeGlassView
       pointerEvents="none"
+      debugInfo
       effect={effect}
       glassTintColor={tintColor}
       cornerRadius={cornerRadius}

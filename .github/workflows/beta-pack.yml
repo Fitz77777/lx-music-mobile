@@ -31,7 +31,9 @@ jobs:
             const currentCreatedAt = current ? new Date(current.created_at) : new Date()
             // 每次构建只保留当前运行 + 最近一次成功运行，其它历史记录全部删除
             const oldRuns = runs.filter(run =>
-              run.id !== context.runId && new Date(run.created_at) <= currentCreatedAt,
+              run.id !== context.runId &&
+              run.status === 'completed' &&
+              new Date(run.created_at) <= currentCreatedAt,
             )
             const keepOld = oldRuns.find(run => run.conclusion === 'success')
             let deleted = 0

@@ -16,6 +16,8 @@ export interface LXGlassViewProps extends ViewProps {
   interactive?: boolean
   /** 调试探针：显示 effect 内部子视图数量与祖先裁剪/透明链 */
   debugInfo?: boolean
+  /** 调试探针：在玻璃内部铺棋盘格，用来判断材质是否真的在渲染 */
+  debugBackdrop?: boolean
 }
 
 const GlassModule = NativeModules.LXGlassModule as {

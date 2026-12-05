@@ -4709,18 +4709,40 @@ RCT_EXPORT_MODULE(LXGlassModule)
 
 @end
 
+static UIImage *LXGlassCheckerboard(void) {
+  static UIImage *image = nil;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    CGFloat side = 12;
+    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat defaultFormat];
+    format.opaque = YES;
+    UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc]
+      initWithSize:CGSizeMake(side, side) format:format];
+    image = [renderer imageWithActions:^(UIGraphicsImageRendererContext *ctx) {
+      [[UIColor whiteColor] setFill];
+      UIRectFill(CGRectMake(0, 0, side, side));
+      [[UIColor blackColor] setFill];
+      UIRectFill(CGRectMake(0, 0, side / 2, side / 2));
+      UIRectFill(CGRectMake(side / 2, side / 2, side / 2, side / 2));
+    }];
+  });
+  return image;
+}
+
 @interface LXGlassView : RCTView
 @property (nonatomic, copy) NSString *effect;
 @property (nonatomic, strong) UIColor *glassTintColor;
 @property (nonatomic, assign) CGFloat cornerRadius;
 @property (nonatomic, assign) BOOL interactive;
 @property (nonatomic, assign) BOOL debugInfo;
+@property (nonatomic, assign) BOOL debugBackdrop;
 @end
 
 @implementation LXGlassView {
   UIVisualEffectView *_containerEffectView;
   UIVisualEffectView *_effectView;
   UILabel *_debugLabel;
+  UIView *_backdropProbe;
   BOOL _configured;
 }
 
@@ -4771,7 +4793,33 @@ RCT_EXPORT_MODULE(LXGlassModule)
     [self applyEffect];
   }
 
+  [self updateBackdropProbe];
   [self updateDebugLabel];
+}
+
+/**
+ * 调试探针：在玻璃内部、玻璃下方铺一张棋盘格。
+ * 这样「玻璃能不能出材质」就与 RN 内容无关：
+ * 棋盘糊掉 = 材质正常（问题在背后内容采样）；棋盘清晰 = 材质在 App 里是死的。
+ */
+- (void)updateBackdropProbe {
+  if (!self.debugBackdrop) {
+    [_backdropProbe removeFromSuperview];
+    _backdropProbe = nil;
+    return;
+  }
+  if (_backdropProbe == nil) {
+    _backdropProbe = [[UIView alloc] initWithFrame:self.bounds];
+    _backdropProbe.userInteractionEnabled = NO;
+    _backdropProbe.backgroundColor = [UIColor colorWithPatternImage:LXGlassCheckerboard()];
+    [self insertSubview:_backdropProbe belowSubview:_containerEffectView];
+  }
+  _backdropProbe.frame = self.bounds;
+}
+
+- (void)setDebugBackdrop:(BOOL)debugBackdrop {
+  _debugBackdrop = debugBackdrop;
+  [self setNeedsLayout];
 }
 
 /**
@@ -4935,6 +4983,7 @@ RCT_EXPORT_VIEW_PROPERTY(glassTintColor, UIColor)
 RCT_EXPORT_VIEW_PROPERTY(cornerRadius, CGFloat)
 RCT_EXPORT_VIEW_PROPERTY(interactive, BOOL)
 RCT_EXPORT_VIEW_PROPERTY(debugInfo, BOOL)
+RCT_EXPORT_VIEW_PROPERTY(debugBackdrop, BOOL)
 
 @end
 

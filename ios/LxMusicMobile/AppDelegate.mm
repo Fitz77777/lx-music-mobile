@@ -4954,7 +4954,15 @@ static void LXInstallGlassDebugOverlay(void) {
   label.font = [UIFont boldSystemFontOfSize:9];
   label.textColor = [UIColor whiteColor];
   label.backgroundColor = [UIColor colorWithWhite:0 alpha:0.55];
-  label.text = [NSString stringWithFormat:@"STANDALONE b8110 RT%d", UIAccessibilityIsReduceTransparencyEnabled() ? 1 : 0];
+  NSOperatingSystemVersion osVersion = [[NSProcessInfo processInfo] operatingSystemVersion];
+  NSString *build = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleVersion"] ?: @"";
+  label.adjustsFontSizeToFitWidth = YES;
+  label.minimumScaleFactor = 0.6;
+  label.text = [NSString stringWithFormat:@"STANDALONE b%@ RT%d OS%ld.%ld",
+    build,
+    UIAccessibilityIsReduceTransparencyEnabled() ? 1 : 0,
+    (long)osVersion.majorVersion,
+    (long)osVersion.minorVersion];
   [host addSubview:label];
 
   [window addSubview:host];

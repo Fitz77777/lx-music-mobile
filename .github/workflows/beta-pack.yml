@@ -21,21 +21,19 @@ jobs:
           script: |
             const { owner, repo } = context.repo
             const workflow_id = 'beta-pack.yml'
-            const branch = context.ref.replace('refs/heads/', '')
             const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
               owner,
               repo,
               workflow_id,
-              branch,
               per_page: 100,
             })
             const current = runs.find(run => run.id === context.runId)
             const currentCreatedAt = current ? new Date(current.created_at) : new Date()
-            // 除保留当前运行外，再保留一个旧运行：优先最近一次成功运行，便于回退产物
+            // 每次构建只保留当前运行 + 最近一次成功运行，其它历史记录全部删除
             const oldRuns = runs.filter(run =>
               run.id !== context.runId && new Date(run.created_at) <= currentCreatedAt,
             )
-            const keepOld = oldRuns.find(run => run.conclusion === 'success') ?? oldRuns[0]
+            const keepOld = oldRuns.find(run => run.conclusion === 'success')
             let deleted = 0
             for (const run of oldRuns) {
               if (run.id === keepOld?.id) continue
@@ -46,7 +44,7 @@ jobs:
                 core.warning(`删除运行 ${run.id} 失败: ${error.message}`)
               }
             }
-            core.info(`已删除 ${deleted} 个历史运行，保留当前运行 ${context.runId}${keepOld ? ` 和旧运行 ${keepOld.id}` : ''}`)
+            core.info(`已删除 ${deleted} 个历史运行，保留当前运行 ${context.runId}${keepOld ? ` 和最近一次成功运行 ${keepOld.id}` : ''}`)
 
   Android:
     name: Android

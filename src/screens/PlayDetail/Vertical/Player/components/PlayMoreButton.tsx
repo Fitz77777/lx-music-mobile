@@ -10,6 +10,7 @@ import SettingPopup, { type SettingPopupType } from '../../../components/Setting
 import MusicToggleModal, { type MusicToggleModalType } from '@/screens/Home/Views/Mylist/MusicList/MusicToggleModal'
 import { usePlayInfo, usePlayMusicInfo } from '@/store/player/hook'
 import { addTempPlayList } from '@/core/player/tempPlayList'
+import { clearMusicUrl } from '@/screens/Home/Views/Mylist/MusicList/listAction'
 import { handleDislikeMusic, handleShowMusicSourceDetail, handleShare } from '@/components/OnlineList/listAction'
 import GlassIconButton from './GlassIconButton'
 import { PlayerDots } from './PlayerIcons'
@@ -53,6 +54,7 @@ export default memo(() => {
       )
     }
     menu.push(
+      { key: 'removeCache', label: t('list_remove_cache'), icon: 'eraser', disabled: !isOnline },
       { key: 'setting', label: t('play_detail_setting_title'), icon: 'setting', dividerBefore: true },
       {
         key: 'timeout',
@@ -90,6 +92,9 @@ export default memo(() => {
           break
         case 'dislike':
           if (musicInfo && isOnline) void handleDislikeMusic(musicInfo as LX.Music.MusicInfoOnline)
+          break
+        case 'removeCache':
+          if (musicInfo) void clearMusicUrl(musicInfo)
           break
         case 'timeout':
           timeoutModalRef.current?.show()

@@ -2,6 +2,9 @@ import { Fragment, memo, useEffect, useRef, useState, type ReactNode, type RefOb
 import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type View as ViewType } from 'react-native'
 
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
+import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
+import { hasNativeGlassView, isLiquidGlassSupported } from '@/utils/nativeModules/liquidGlass'
+import NativeGlass from './NativeGlass'
 import IOSIcon from './Icon'
 import IOSText from './Text'
 
@@ -68,6 +71,9 @@ export default memo(({
   preferUp = false,
 }: IOSPopoverProps) => {
   const { colors, accent, radius, hairline, shadow, isDark } = useIOSTheme()
+  const insets = useSafeAreaInsets()
+  // 菜单不能顶到系统状态栏下面
+  const minTop = Math.max(MARGIN, (insets.top ?? 0) + 8)
   const { width: windowWidth, height: windowHeight } = useWindowDimensions()
   const isContext = variant == 'context'
   const [mounted, setMounted] = useState(visible)
@@ -134,11 +140,11 @@ export default memo(({
     const belowTop = anchor.y + anchor.height + ANCHOR_GAP
     const aboveTop = anchor.y - size.height - ANCHOR_GAP
     let top = preferUp
-      ? (aboveTop >= MARGIN ? aboveTop : belowTop)
+      ? (aboveTop >= minTop ? aboveTop : belowTop)
       : (belowTop + size.height > windowHeight - ARROW_SAFE_BOTTOM ? aboveTop : belowTop)
     // 夹到安全范围内：菜单比上下可用空间都高时（歌单歌曲菜单项较多）也能完整显示
-    const maxTop = Math.max(MARGIN, windowHeight - ARROW_SAFE_BOTTOM - size.height)
-    top = Math.max(MARGIN, Math.min(top, maxTop))
+    const maxTop = Math.max(minTop, windowHeight - ARROW_SAFE_BOTTOM - size.height)
+    top = Math.max(minTop, Math.min(top, maxTop))
 
     setPosition({ left, top })
     // 原型 .ctx 的入场：translateY(8) scale(.96) → 归位，280ms 缓出。
@@ -152,10 +158,12 @@ export default memo(({
       easing: Easing.bezier(0.32, 0.72, 0, 1),
       useNativeDriver: true,
     }).start()
-  }, [anchor, anim, preferUp, size, visible, windowHeight, windowWidth])
+  }, [anchor, anim, minTop, preferUp, size, visible, windowHeight, windowWidth])
 
   if (!mounted) return null
 
+  const useNativeGlass = isLiquidGlassSupported && hasNativeGlassView
+  const popoverRadius = isContext ? 22 : 26
   const scale = anim.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] })
   // 缩放围绕右上角：translate 补偿中心缩放造成的偏移（(1-0.96)/2 = 0.04… 此处取 0.02）
   const originX = anim.interpolate({ inputRange: [0, 1], outputRange: [size ? size.width * 0.02 : 0, 0] })
@@ -190,19 +198,27 @@ export default memo(({
             maxWidth: windowWidth - MARGIN * 2,
             maxHeight: windowHeight - MARGIN * 2 - ARROW_SAFE_BOTTOM,
             padding: isContext ? 0 : 7,
-            borderRadius: isContext ? 22 : 26,
-            backgroundColor: isContext
-              ? (isDark ? '#1C1C1E' : '#FFFFFF')
-              : isDark ? '#2C2C2E' : '#FFFFFF',
-            borderWidth: isContext ? 0 : hairline,
+            borderRadius: popoverRadius,
+            // 原生玻璃时底色透明、父级不裁剪（父视图遮罩会让材质失效），
+            // 圆角交给 NativeGlass，滚动内容另有裁剪容器
+            backgroundColor: useNativeGlass
+              ? 'transparent'
+              : isContext
+                ? (isDark ? '#1C1C1E' : '#FFFFFF')
+                : isDark ? '#2C2C2E' : '#FFFFFF',
+            borderWidth: useNativeGlass ? 0 : isContext ? 0 : hairline,
             borderColor: colors.rowSeparator,
-            overflow: 'hidden',
+            overflow: useNativeGlass ? 'visible' : 'hidden',
             elevation: isContext ? 10 : 12,
             ...shadow.raised,
             opacity: isContext ? 1 : anim,
             transform: [{ translateX: originX }, { translateY: originY }, { scale }],
           }}
         >
+          {useNativeGlass
+            ? <NativeGlass effect="regular" cornerRadius={popoverRadius} />
+            : null}
+          <View style={useNativeGlass ? { borderRadius: popoverRadius, overflow: 'hidden' } : null}>
           <ScrollView
             style={{ flexGrow: 0 }}
             showsVerticalScrollIndicator={false}
@@ -275,6 +291,7 @@ export default memo(({
               </Fragment>
             ))}
           </ScrollView>
+          </View>
         </Animated.View>
       </View>
     </Modal>

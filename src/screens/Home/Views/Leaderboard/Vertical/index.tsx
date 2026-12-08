@@ -45,7 +45,7 @@ const GRID_MAX_HEIGHT_WITH_KEYBOARD = 150
  */
 const BoardsSheet = forwardRef<BoardsSheetType, BoardsSheetProps>(({ onSelect, onPlay, onCollect }, ref) => {
   const t = useI18n()
-  const { colors, accent, spacing } = useIOSTheme()
+  const { colors, spacing } = useIOSTheme()
   const { keyboardShown } = useKeyboard()
   const [visible, setVisible] = useState(false)
   const [list, setList] = useState<BoardItem[]>([])
@@ -109,6 +109,7 @@ const BoardsSheet = forwardRef<BoardsSheetType, BoardsSheetProps>(({ onSelect, o
       <IOSBottomSheet
         visible={visible}
         onClose={() => { setVisible(false) }}
+        title={t('nav_top')}
       >
         <View style={{ marginBottom: spacing.md }}>
           <IOSSearchBar
@@ -160,19 +161,6 @@ const BoardsSheet = forwardRef<BoardsSheetType, BoardsSheetProps>(({ onSelect, o
             }
           </ScrollView>
         </View>
-        <Pressable
-          onPress={() => { setVisible(false) }}
-          accessibilityRole="button"
-          style={({ pressed }) => ({
-            height: 44,
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginTop: spacing.xs,
-            opacity: pressed ? 0.6 : 1,
-          })}
-        >
-          <IOSText color={accent}>{t('cancel')}</IOSText>
-        </Pressable>
       </IOSBottomSheet>
       <ListMenu
         ref={listMenuRef}
@@ -215,7 +203,7 @@ const BoardCell = ({ item, index, width, active, highlight, pressedBackground, o
           ? withAlpha(accent, 0.12)
           : pressed || highlight
             ? pressedBackground
-            : colors.groupedBackground,
+            : colors.tertiaryFill,
       })}
     >
       <IOSText

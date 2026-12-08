@@ -3,6 +3,7 @@ import { Pressable, ScrollView, TextInput, View } from 'react-native'
 import Clipboard from '@react-native-clipboard/clipboard'
 
 import IOSBottomSheet from '@/components/ios/BottomSheet'
+import IOSButton from '@/components/ios/Button'
 import IOSText from '@/components/ios/Text'
 import { useI18n } from '@/lang'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
@@ -63,6 +64,9 @@ export default forwardRef<ModalType, ModalProps>(({ onOpenId }, ref) => {
     let id = text.trim()
     if (!id.length) return
     if (id.length > 500) id = id.substring(0, 500)
+    // 先收起键盘再关面板：键盘、面板、底部 Chrome 三者同时开始退场，
+    // 关闭后迷你播放器才能跟着标签栏一起从底部升起
+    inputRef.current?.blur()
     setVisible(false)
     onOpenId(id, source)
   }
@@ -80,7 +84,7 @@ export default forwardRef<ModalType, ModalProps>(({ onOpenId }, ref) => {
         flexDirection: 'row',
         alignItems: 'center',
         height: 46,
-        borderRadius: radius.card,
+        borderRadius: 12,
         backgroundColor: colors.fill,
         paddingLeft: 14,
         paddingRight: 4,
@@ -171,34 +175,13 @@ export default forwardRef<ModalType, ModalProps>(({ onOpenId }, ref) => {
         color={colors.secondaryLabel}
         style={{ marginTop: 12, marginBottom: 18 }}
       >{t('songlist_open_input_tip')}</IOSText>
-      <Pressable
+      <IOSButton
+        variant="filled"
+        title={t('songlist_open')}
         onPress={handleConfirm}
         disabled={!canSubmit}
-        accessibilityRole="button"
-        style={({ pressed }) => ({
-          height: 50,
-          borderRadius: radius.control,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: accent,
-          opacity: !canSubmit ? 0.4 : pressed ? 0.85 : 1,
-        })}
-      >
-        <IOSText variant="headline" color={colors.onAccent}>{t('songlist_open')}</IOSText>
-      </Pressable>
-      <Pressable
-        onPress={handleClose}
-        accessibilityRole="button"
-        style={({ pressed }) => ({
-          height: 44,
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginTop: spacing.xs,
-          opacity: pressed ? 0.6 : 1,
-        })}
-      >
-        <IOSText color={accent}>{t('cancel')}</IOSText>
-      </Pressable>
+        style={{ alignSelf: 'stretch' }}
+      />
     </IOSBottomSheet>
   )
 })

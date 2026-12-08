@@ -13,11 +13,15 @@ import {
 } from 'react-native'
 
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import { iosPad, iosShadow } from '@/theme/ios/tokens'
+import { useI18n } from '@/lang'
+import { iosPad, iosRadius, iosShadow } from '@/theme/ios/tokens'
 import { useIsPad } from '@/utils/hooks'
 import IOSText from './Text'
 import GlassBlur from './GlassBlur'
+import NativeGlass from './NativeGlass'
+import { hasNativeGlassView, isLiquidGlassSupported } from '@/utils/nativeModules/liquidGlass'
 import { acquirePageDragLock } from '@/navigation/pageDragLock'
+import { setSheetOpen } from '@/navigation/sheetOpen'
 
 export interface BottomSheetProps {
   visible: boolean
@@ -33,11 +37,15 @@ export interface BottomSheetProps {
   children: ReactNode
   /** 点击遮罩是否关闭，默认 true */
   dismissOnBackdrop?: boolean
+  /** 底部内边距，默认 34（手机） */
+  bottomInset?: number
   /** 面板展示完成（Modal onShow），可在这里聚焦输入框让键盘与面板同时出现 */
   onShow?: () => void
 }
 
 const CLOSE_DURATION = 200
+/** 手机底部面板顶部圆角（比推入页小一档） */
+const SHEET_RADIUS = iosRadius.sheetLarge
 
 /**
  * iOS 底部面板（原型 .sheet）。
@@ -53,9 +61,11 @@ export default memo(({
   dragY,
   children,
   dismissOnBackdrop = true,
+  bottomInset = 34,
   onShow,
 }: BottomSheetProps) => {
-  const { colors, spacing } = useIOSTheme()
+  const { colors, accent, spacing } = useIOSTheme()
+  const t = useI18n()
   const { width: windowWidth } = useWindowDimensions()
   const isPad = useIsPad()
   const [mounted, setMounted] = useState(visible)
@@ -105,6 +115,46 @@ export default memo(({
     return acquirePageDragLock()
   }, [visible])
 
+  // 底部 Chrome 的让位：打开时立刻滑出屏幕下方；关闭时等面板收完、遮罩撤掉后再放开，
+  // 这样迷你播放器 / 标签栏是从底部升上来，而不是在 Modal 撤掉的那一帧突然出现。
+  //
+  // chromeHeld 记录本面板是否已经占用了一次隐藏计数：释放要延后 200ms，
+  // 这段时间里面板可能又被打开（取消释放即可），所以不能用 effect 的
+  // cleanup 直接配对计数，否则计数会漏减或重复加。
+  const chromeHeldRef = useRef(false)
+  const chromeReleaseTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const clearChromeRelease = () => {
+    if (chromeReleaseTimer.current == null) return
+    clearTimeout(chromeReleaseTimer.current)
+    chromeReleaseTimer.current = null
+  }
+  useEffect(() => {
+    if (visible) {
+      // 上一轮的释放还没执行就又被打开了：撤销释放，计数保持不变
+      clearChromeRelease()
+      if (!chromeHeldRef.current) {
+        chromeHeldRef.current = true
+        setSheetOpen(true)
+      }
+      return
+    }
+    // 关闭：等面板收起动画结束（Modal 撤掉）再把 Chrome 放回来
+    if (!chromeHeldRef.current || chromeReleaseTimer.current != null) return
+    chromeReleaseTimer.current = setTimeout(() => {
+      chromeReleaseTimer.current = null
+      chromeHeldRef.current = false
+      setSheetOpen(false)
+    }, CLOSE_DURATION)
+  }, [visible])
+
+  // 面板随页面一起卸载时兜底释放，避免计数永久停在 1、Chrome 再也回不来
+  useEffect(() => () => {
+    clearChromeRelease()
+    if (!chromeHeldRef.current) return
+    chromeHeldRef.current = false
+    setSheetOpen(false)
+  }, [])
+
   useEffect(() => {
     if (visible) {
       setMounted(true)
@@ -136,6 +186,7 @@ export default memo(({
 
   // 平板：底部抽屉改为居中浮层卡片（原型 iPad 版 .sheet）
   const centered = isPad
+  const useNativeGlass = isLiquidGlassSupported && hasNativeGlassView
   const sheetWidth = Math.min(iosPad.sheetWidth, windowWidth - 48)
   const raisedShadow = centered ? iosShadow.raised : null
 
@@ -179,12 +230,12 @@ export default memo(({
               transform: scale ? [{ translateY }, { scale }] : [{ translateY }],
               alignSelf: centered ? 'center' : 'stretch',
               width: centered ? sheetWidth : undefined,
-              backgroundColor: colors.sheetBackground,
-              borderTopLeftRadius: 36,
-              borderTopRightRadius: 36,
+              backgroundColor: useNativeGlass ? 'transparent' : colors.sheetBackground,
+              borderTopLeftRadius: SHEET_RADIUS,
+              borderTopRightRadius: SHEET_RADIUS,
               paddingTop: spacing.sm,
               paddingHorizontal: centered ? spacing.xxl : spacing.xl,
-              paddingBottom: centered ? 18 : 34,
+              paddingBottom: centered ? 18 : bottomInset,
               ...(centered
                 ? {
                     borderRadius: iosPad.sheetRadius,
@@ -194,6 +245,15 @@ export default memo(({
                 : null),
             }}
           >
+            {useNativeGlass
+              ? (
+                  <NativeGlass
+                    effect="regular"
+                    cornerRadius={centered ? iosPad.sheetRadius : SHEET_RADIUS}
+                    topCornersOnly={!centered}
+                  />
+                )
+              : null}
             <View
               onTouchStart={dragY ? handleDragTouchStart : undefined}
               onTouchMove={dragY ? handleDragTouchMove : undefined}
@@ -215,24 +275,32 @@ export default memo(({
               {
                 header ?? (
                   <>
-                    {title
-                      ? (
-                          <IOSText
-                            variant="title3"
-                            weight="700"
-                            align="center"
-                            numberOfLines={1}
-                            style={{ letterSpacing: 0.2 }}
-                          >{title}</IOSText>
-                        )
-                      : null}
+                    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                      {title
+                        ? (
+                            <IOSText
+                              variant="title3"
+                              weight="700"
+                              numberOfLines={1}
+                              style={{ flex: 1, letterSpacing: 0.2 }}
+                            >{title}</IOSText>
+                          )
+                        : <View style={{ flex: 1 }} />}
+                      <Pressable
+                        onPress={onClose}
+                        accessibilityRole="button"
+                        hitSlop={10}
+                        style={({ pressed }) => ({ opacity: pressed ? 0.55 : 1, paddingLeft: spacing.sm })}
+                      >
+                        <IOSText variant="body" color={accent}>{t('cancel')}</IOSText>
+                      </Pressable>
+                    </View>
                     {description
                       ? (
                           <IOSText
                             variant="footnote"
                             color={colors.secondaryLabel}
-                            align="center"
-                            style={{ marginTop: spacing.sm, paddingHorizontal: spacing.xs }}
+                            style={{ marginTop: spacing.sm }}
                           >{description}</IOSText>
                         )
                       : null}

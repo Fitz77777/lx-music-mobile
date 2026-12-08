@@ -141,24 +141,7 @@ export default () => {
     <IOSBottomSheet
       visible={visible}
       onClose={handleClose}
-      header={(
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <IOSText
-            variant="title3"
-            weight="700"
-            numberOfLines={1}
-            style={{ flex: 1, letterSpacing: 0.2 }}
-          >{t('songlist_tags')}</IOSText>
-          <Pressable
-            onPress={handleClose}
-            hitSlop={10}
-            accessibilityRole="button"
-            style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
-          >
-            <IOSText variant="body" color={accent}>{t('cancel')}</IOSText>
-          </Pressable>
-        </View>
-      )}
+      title={t('songlist_tags')}
     >
       <IOSSearchBar
         value={keyword}

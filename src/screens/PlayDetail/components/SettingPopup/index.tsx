@@ -24,7 +24,8 @@ const SettingCard = ({ children }: { children: ReactNode }) => {
   const { colors } = useIOSTheme()
   const items = Children.toArray(children).filter(Boolean)
   return (
-    <View style={{ borderRadius: 14, backgroundColor: colors.secondaryBackground, overflow: 'hidden' }}>
+    // 面板是玻璃，分组卡片用半透明填充，避免在玻璃里出现两块纯白
+    <View style={{ borderRadius: 14, backgroundColor: colors.tertiaryFill, overflow: 'hidden' }}>
       {
         items.map((child, index) => (
           isValidElement(child)

@@ -1,7 +1,8 @@
 import { forwardRef, useEffect, useImperativeHandle, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 
 import IOSBottomSheet from '@/components/ios/BottomSheet'
+import IOSButton from '@/components/ios/Button'
 import IOSSwitch from '@/components/ios/Switch'
 import IOSText from '@/components/ios/Text'
 import IOSWheelPicker from '@/components/ios/WheelPicker'
@@ -125,7 +126,7 @@ interface TimeoutExitEditModalProps {
  */
 export default forwardRef<TimeoutExitEditModalType, TimeoutExitEditModalProps>(({ timeInfo }, ref) => {
   const t = useI18n()
-  const { colors, accent, spacing, radius } = useIOSTheme()
+  const { colors, spacing } = useIOSTheme()
   const [visible, setVisible] = useState(false)
   const [hours, setHours] = useState(0)
   const [minutes, setMinutes] = useState(DEFAULT_MIN)
@@ -183,7 +184,8 @@ export default forwardRef<TimeoutExitEditModalType, TimeoutExitEditModalProps>((
     >
       <View style={{
         borderRadius: 14,
-        backgroundColor: colors.secondaryBackground,
+        // 玻璃面板里用半透明填充，避免「当前状态」那块变成白块
+        backgroundColor: colors.tertiaryFill,
         paddingHorizontal: 14,
         paddingVertical: 12,
       }}>
@@ -239,35 +241,26 @@ export default forwardRef<TimeoutExitEditModalType, TimeoutExitEditModalProps>((
         />
       </View>
 
-      <Pressable
-        onPress={handleConfirm}
-        disabled={total <= 0}
-        accessibilityRole="button"
-        style={({ pressed }) => ({
-          height: 50,
-          borderRadius: radius.control,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: accent,
-          marginTop: spacing.lg,
-          opacity: total <= 0 ? 0.4 : pressed ? 0.85 : 1,
-        })}
-      >
-        <IOSText variant="headline" color={colors.onAccent}>{confirmText}</IOSText>
-      </Pressable>
-      <Pressable
-        onPress={handleCancel}
-        accessibilityRole="button"
-        style={({ pressed }) => ({
-          height: 44,
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginTop: spacing.xs,
-          opacity: pressed ? 0.6 : 1,
-        })}
-      >
-        <IOSText color={accent}>{cancelText}</IOSText>
-      </Pressable>
+      <View style={{ flexDirection: 'row', marginTop: spacing.lg, gap: spacing.sm }}>
+        {timeInfo.active
+          ? (
+              <IOSButton
+                variant="tinted"
+                tone="destructive"
+                title={cancelText}
+                onPress={handleCancel}
+                style={{ flex: 1 }}
+              />
+            )
+          : null}
+        <IOSButton
+          variant="filled"
+          title={confirmText}
+          onPress={handleConfirm}
+          disabled={total <= 0}
+          style={{ flex: 2 }}
+        />
+      </View>
     </IOSBottomSheet>
   )
 })

@@ -1,8 +1,8 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
-import { Pressable, TextInput, View } from 'react-native'
+import { TextInput, View } from 'react-native'
 
 import IOSBottomSheet from '@/components/ios/BottomSheet'
-import IOSText from '@/components/ios/Text'
+import IOSButton from '@/components/ios/Button'
 import { createUserList, updateUserList } from '@/core/list'
 import { confirmDialog } from '@/utils/tools'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
@@ -21,7 +21,7 @@ const initSelectInfo = {}
  */
 export default forwardRef<ListNameEditType, {}>((props, ref) => {
   const t = useI18n()
-  const { colors, accent, spacing, radius, typography } = useIOSTheme()
+  const { colors, spacing, typography } = useIOSTheme()
   const inputRef = useRef<TextInput>(null)
   const [visible, setVisible] = useState(false)
   const [text, setText] = useState('')
@@ -87,7 +87,7 @@ export default forwardRef<ListNameEditType, {}>((props, ref) => {
     >
       <View style={{
         height: 46,
-        borderRadius: radius.card,
+        borderRadius: 12,
         backgroundColor: colors.fill,
         paddingHorizontal: 14,
         justifyContent: 'center',
@@ -108,35 +108,13 @@ export default forwardRef<ListNameEditType, {}>((props, ref) => {
           }}
         />
       </View>
-      <Pressable
+      <IOSButton
+        variant="filled"
+        title={t('done')}
         onPress={handleConfirm}
         disabled={!canSubmit}
-        accessibilityRole="button"
-        style={({ pressed }) => ({
-          height: 50,
-          borderRadius: radius.control,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: accent,
-          marginTop: spacing.md,
-          opacity: !canSubmit ? 0.4 : pressed ? 0.85 : 1,
-        })}
-      >
-        <IOSText variant="headline" color={colors.onAccent}>{t('done')}</IOSText>
-      </Pressable>
-      <Pressable
-        onPress={handleClose}
-        accessibilityRole="button"
-        style={({ pressed }) => ({
-          height: 44,
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginTop: spacing.xs,
-          opacity: pressed ? 0.6 : 1,
-        })}
-      >
-        <IOSText color={accent}>{t('cancel')}</IOSText>
-      </Pressable>
+        style={{ alignSelf: 'stretch', marginTop: spacing.md }}
+      />
     </IOSBottomSheet>
   )
 })

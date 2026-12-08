@@ -1,10 +1,16 @@
 #import "AppDelegate.h"
 #import <CommonCrypto/CommonCryptor.h>
 #import <CommonCrypto/CommonDigest.h>
+#import <React/RCTAssert.h>
 #import <React/RCTBridgeModule.h>
 #import <React/RCTBundleURLProvider.h>
 #import <React/RCTEventEmitter.h>
+#import <React/RCTViewManager.h>
+#import <React/RCTView.h>
+#import <React/RCTConvert.h>
+#import <objc/message.h>
 #import <ReactNativeNavigation/ReactNativeNavigation.h>
+#import <QuartzCore/QuartzCore.h>
 #import <Security/Security.h>
 #import <AVFoundation/AVFoundation.h>
 #import <Accelerate/Accelerate.h>
@@ -4663,10 +4669,309 @@ RCT_REMAP_METHOD(sha1, sha1:(NSString *)input resolver:(RCTPromiseResolveBlock)r
 
 @end
 
+
+#pragma mark - Native Liquid Glass
+
+static BOOL LXGlassEffectIsSupported(void) {
+  // 构建时不必依赖 iOS 26 SDK：运行时再用类名判断，
+  // 这样旧 Xcode 构建在 iOS 26 设备上也能使用系统原生玻璃。
+  if ([[NSProcessInfo processInfo] operatingSystemVersion].majorVersion < 26) return NO;
+  NSNumber *compat = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"UIDesignRequiresCompatibility"];
+  if (compat.boolValue) return NO;
+  return NSClassFromString(@"UIGlassEffect") != nil;
+}
+
+@interface LXGlassModule : NSObject<RCTBridgeModule>
+@end
+
+@implementation LXGlassModule
+
+RCT_EXPORT_MODULE(LXGlassModule)
+
++ (BOOL)requiresMainQueueSetup {
+  return NO;
+}
+
+- (NSDictionary *)constantsToExport {
+  NSBundle *bundle = [NSBundle mainBundle];
+  // 设备屏幕圆角（私有 KVC，取不到时回退 0，由 JS 按屏宽估算）
+  CGFloat screenRadius = 0;
+  UIScreen *screen = [UIScreen mainScreen];
+  if ([screen respondsToSelector:NSSelectorFromString(@"_displayCornerRadius")]) {
+    screenRadius = [[screen valueForKey:@"_displayCornerRadius"] doubleValue];
+  }
+  return @{
+    @"isSupported": @(LXGlassEffectIsSupported()),
+    @"build": [bundle objectForInfoDictionaryKey:@"CFBundleVersion"] ?: @"",
+    @"screenCornerRadius": @(screenRadius > 0 ? screenRadius : 0),
+  };
+}
+
+@end
+
+@interface LXGlassView : RCTView
+@property (nonatomic, copy) NSString *effect;
+@property (nonatomic, strong) UIColor *glassTintColor;
+@property (nonatomic, assign) CGFloat cornerRadius;
+@property (nonatomic, assign) BOOL interactive;
+/** 只圆上边两个角（底部弹出的面板用），避免底部露出后面遮罩 */
+@property (nonatomic, assign) BOOL topCornersOnly;
+@end
+
+@implementation LXGlassView {
+  UIVisualEffectView *_containerEffectView;
+  UIVisualEffectView *_effectView;
+  BOOL _configured;
+  BOOL _retryScheduled;
+}
+
+- (instancetype)initWithFrame:(CGRect)frame {
+  if (self = [super initWithFrame:frame]) {
+    self.userInteractionEnabled = NO;
+    self.backgroundColor = [UIColor clearColor];
+    // UIVisualEffectView 的父视图不能裁剪/遮罩，否则系统材质可能不渲染
+    self.clipsToBounds = NO;
+    self.layer.cornerCurve = kCACornerCurveContinuous;
+
+    // UIGlassEffect 必须挂在 UIGlassContainerEffect 的 contentView 里才会出材质
+    _containerEffectView = [[UIVisualEffectView alloc] initWithEffect:nil];
+    _containerEffectView.userInteractionEnabled = NO;
+    _containerEffectView.clipsToBounds = NO;
+    _containerEffectView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    _containerEffectView.frame = self.bounds;
+    [self addSubview:_containerEffectView];
+
+    _effectView = [[UIVisualEffectView alloc] initWithEffect:nil];
+    _effectView.userInteractionEnabled = NO;
+    _effectView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    _effectView.frame = _containerEffectView.contentView.bounds;
+    [_containerEffectView.contentView addSubview:_effectView];
+
+    _effect = @"regular";
+  }
+  return self;
+}
+
+- (void)layoutSubviews {
+  [super layoutSubviews];
+  _containerEffectView.frame = self.bounds;
+  _effectView.frame = _containerEffectView.contentView.bounds;
+
+  // 圆角必须钳制到短边的一半：直接把 999 这类「胶囊半径」赋给 layer.cornerRadius
+  // 会让 UIKit 生成异常遮罩，导致 UIGlassEffect 完全不渲染
+  CGFloat minSide = MIN(self.bounds.size.width, self.bounds.size.height);
+  CGFloat radius = minSide > 0 ? MIN(self.cornerRadius, minSide / 2.0) : 0;
+  _effectView.layer.cornerRadius = radius;
+  _effectView.layer.cornerCurve = kCACornerCurveContinuous;
+  _effectView.layer.masksToBounds = radius > 0;
+  _effectView.layer.maskedCorners = self.topCornersOnly
+    ? (kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner)
+    : kCALayerMinXMinYCorner | kCALayerMinXMaxYCorner | kCALayerMaxXMinYCorner | kCALayerMaxXMaxYCorner;
+  _containerEffectView.layer.cornerRadius = 0;
+  _containerEffectView.layer.masksToBounds = NO;
+  self.layer.cornerRadius = 0;
+
+  if (self.window != nil) {
+    if (!_configured) {
+      if ([self lxIsEffectRenderable]) [self installEffect];
+      else [self lxScheduleEffectRetry];
+    } else if (_effectView.effect == nil) {
+      [self installEffect];
+    }
+  }
+}
+
+/**
+ * UIKit 在视图还不可渲染（祖先 alpha 偏低 / 未挂载）时会静默跳过 glass effect，
+ * 并且之后不再重装，所以必须先判断可渲染，不行就轮询重试。
+ */
+- (BOOL)lxIsEffectRenderable {
+  if (self.window == nil) return NO;
+  CGFloat opacity = 1;
+  UIView *view = self;
+  while (view != nil) {
+    if (view.hidden) return NO;
+    opacity *= view.alpha;
+    view = view.superview;
+  }
+  return opacity > 0.02;
+}
+
+- (void)installEffect {
+  _configured = YES;
+  _retryScheduled = NO;
+  // 先用空 effect 清掉旧材质，否则重新赋值可能不渲染
+  _effectView.effect = [[UIVisualEffect alloc] init];
+  [self applyEffect];
+}
+
+- (void)lxScheduleEffectRetry {
+  if (_retryScheduled) return;
+  _retryScheduled = YES;
+  __weak LXGlassView *weakSelf = self;
+  // 最多重试约 3 秒：挂载/过渡动画结束后总会有一次可渲染
+  for (int i = 1; i <= 20; i++) {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(i * 0.15 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+      LXGlassView *strongSelf = weakSelf;
+      if (strongSelf == nil || strongSelf->_configured) return;
+      if ([strongSelf lxIsEffectRenderable]) [strongSelf installEffect];
+    });
+  }
+}
+
+- (void)willMoveToWindow:(UIWindow *)newWindow {
+  [super willMoveToWindow:newWindow];
+  if (newWindow == nil || newWindow != self.window) {
+    _configured = NO;
+    _effectView.effect = nil;
+  }
+}
+
+- (void)didMoveToWindow {
+  [super didMoveToWindow];
+  if (self.window == nil) return;
+  _configured = NO;
+  if ([self lxIsEffectRenderable]) [self installEffect];
+  else [self lxScheduleEffectRetry];
+}
+
+- (void)refreshEffect {
+  _configured = NO;
+  if (self.window != nil && [self lxIsEffectRenderable]) [self installEffect];
+}
+
+- (void)applyEffect {
+  _effectView.effect = nil;
+
+  if (!LXGlassEffectIsSupported()) return;
+
+  Class cls = NSClassFromString(@"UIGlassEffect");
+#if defined(__IPHONE_OS_VERSION_MAX_ALLOWED) && __IPHONE_OS_VERSION_MAX_ALLOWED >= 260000
+  NSInteger style = [self.effect isEqualToString:@"clear"] ? UIGlassEffectStyleClear : UIGlassEffectStyleRegular;
+#else
+  NSInteger style = [self.effect isEqualToString:@"clear"] ? 1 : 0;
+#endif
+  id effect = nil;
+
+  SEL initSelector = NSSelectorFromString(@"initWithStyle:");
+  if ([cls instancesRespondToSelector:initSelector]) {
+    id allocated = ((id (*)(id, SEL))objc_msgSend)(cls, @selector(alloc));
+    effect = ((id (*)(id, SEL, NSInteger))objc_msgSend)(allocated, initSelector, style);
+  }
+  if (effect == nil) {
+    SEL factory = NSSelectorFromString(@"effectWithStyle:");
+    if ([cls respondsToSelector:factory]) {
+      effect = ((id (*)(id, SEL, NSInteger))objc_msgSend)(cls, factory, style);
+    }
+  }
+
+  if (effect == nil) {
+    // 系统关闭玻璃效果时保留一层毛玻璃，避免浮层完全透明
+    _effectView.effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemUltraThinMaterial];
+    return;
+  }
+
+  if (self.glassTintColor != nil) {
+    SEL setTint = NSSelectorFromString(@"setTintColor:");
+    if ([effect respondsToSelector:setTint]) {
+      ((void (*)(id, SEL, id))objc_msgSend)(effect, setTint, self.glassTintColor);
+    }
+  }
+
+  if (self.interactive) {
+    SEL setInteractive = NSSelectorFromString(@"setInteractive:");
+    if ([effect respondsToSelector:setInteractive]) {
+      ((void (*)(id, SEL, BOOL))objc_msgSend)(effect, setInteractive, YES);
+    }
+  }
+
+  _containerEffectView.effect = nil;
+  Class containerClass = NSClassFromString(@"UIGlassContainerEffect");
+  if (containerClass != nil) _containerEffectView.effect = [[containerClass alloc] init];
+
+  _effectView.effect = (UIVisualEffect *)effect;
+  _effectView.contentView.userInteractionEnabled = YES;
+}
+
+- (void)setEffect:(NSString *)effect {
+  _effect = [effect copy];
+  [self refreshEffect];
+}
+
+- (void)setGlassTintColor:(UIColor *)glassTintColor {
+  _glassTintColor = glassTintColor;
+  [self refreshEffect];
+}
+
+- (void)setInteractive:(BOOL)interactive {
+  _interactive = interactive;
+  [self refreshEffect];
+}
+
+- (void)setTopCornersOnly:(BOOL)topCornersOnly {
+  _topCornersOnly = topCornersOnly;
+  [self setNeedsLayout];
+}
+
+- (void)setCornerRadius:(CGFloat)cornerRadius {
+  _cornerRadius = cornerRadius;
+  [self setNeedsLayout];
+}
+
+@end
+
+@interface LXGlassViewManager : RCTViewManager
+@end
+
+@implementation LXGlassViewManager
+
+RCT_EXPORT_MODULE(LXGlassView)
+
++ (BOOL)requiresMainQueueSetup {
+  return YES;
+}
+
+- (UIView *)view {
+  return [[LXGlassView alloc] initWithFrame:CGRectZero];
+}
+
+RCT_EXPORT_VIEW_PROPERTY(effect, NSString)
+RCT_EXPORT_VIEW_PROPERTY(glassTintColor, UIColor)
+RCT_EXPORT_VIEW_PROPERTY(cornerRadius, CGFloat)
+RCT_EXPORT_VIEW_PROPERTY(topCornersOnly, BOOL)
+RCT_EXPORT_VIEW_PROPERTY(interactive, BOOL)
+
+@end
+
+
+/**
+ * 调试用：JS 致命错误时在屏幕上直接显示原因。
+ * Release 包里 JS 崩溃通常只表现成白屏，看不到任何信息。
+ */
+static void LXInstallFatalErrorOverlay(void) {
+  RCTSetFatalHandler(^(NSError *error) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      UIWindow *window = UIApplication.sharedApplication.keyWindow;
+      if (window == nil) return;
+      UILabel *label = [[UILabel alloc] initWithFrame:window.bounds];
+      label.backgroundColor = [UIColor colorWithRed:0.75 green:0.05 blue:0.05 alpha:0.94];
+      label.textColor = [UIColor whiteColor];
+      label.numberOfLines = 0;
+      label.font = [UIFont systemFontOfSize:12];
+      label.textAlignment = NSTextAlignmentLeft;
+      label.text = [NSString stringWithFormat:@"JS FATAL\n%@\n\n%@",
+        error.localizedDescription ?: @"unknown",
+        error.userInfo ?: @{}];
+      [window addSubview:label];
+    });
+  });
+}
+
 @implementation AppDelegate
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
 {
+  LXInstallFatalErrorOverlay();
   LXRegisterTrackPlayerLifecycleObserver();
   RCTBridge *bridge = [[RCTBridge alloc] initWithDelegate:self launchOptions:launchOptions];
   [ReactNativeNavigation bootstrapWithBridge:bridge];
@@ -4691,6 +4996,141 @@ RCT_REMAP_METHOD(sha1, sha1:(NSString *)input resolver:(RCTPromiseResolveBlock)r
 #else
   return [[NSBundle mainBundle] URLForResource:@"main" withExtension:@"jsbundle"];
 #endif
+}
+
+@end
+
+#pragma mark - 换源试听播放器
+
+/**
+ * 临时试听播放器（歌曲换源面板专用）。
+ *
+ * 它直接用 AVPlayer 播放候选歌曲的 URL，完全不经过 TrackPlayer，
+ * 因此不会改播放器状态、播放队列、「稍后播放」或通知栏信息。
+ * 面板关闭/取消时 stop，正式确认换源时也先 stop 再由正常流程播放。
+ */
+@interface LXPreviewPlayerModule : RCTEventEmitter<RCTBridgeModule>
+@end
+
+static void *LXPreviewItemStatusContext = &LXPreviewItemStatusContext;
+
+@implementation LXPreviewPlayerModule {
+  AVPlayer *_player;
+  AVPlayerItem *_item;
+  id _endObserver;
+  id _failObserver;
+  BOOL _hasListeners;
+  BOOL _observingStatus;
+}
+
+RCT_EXPORT_MODULE()
+
++ (BOOL)requiresMainQueueSetup {
+  return NO;
+}
+
+- (dispatch_queue_t)methodQueue {
+  return dispatch_get_main_queue();
+}
+
+- (NSArray<NSString *> *)supportedEvents {
+  return @[ @"previewEvent" ];
+}
+
+- (void)startObserving {
+  _hasListeners = YES;
+}
+
+- (void)stopObserving {
+  _hasListeners = NO;
+}
+
+- (void)sendPreviewEvent:(NSDictionary *)body {
+  if (!_hasListeners) return;
+  [self sendEventWithName:@"previewEvent" body:body];
+}
+
+// status 的 KVO 回调可能在任意线程触发，sendEventWithName 必须回到主队列
+- (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
+  if (context != LXPreviewItemStatusContext) {
+    [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];
+    return;
+  }
+  AVPlayerItem *item = (AVPlayerItem *)object;
+  if (item.status != AVPlayerItemStatusFailed) return;
+  NSString *message = item.error.localizedDescription ?: @"preview failed";
+  __weak LXPreviewPlayerModule *weakSelf = self;
+  dispatch_async(dispatch_get_main_queue(), ^{
+    [weakSelf sendPreviewEvent:@{ @"type": @"error", @"message": message }];
+  });
+}
+
+- (void)teardown {
+  if (_endObserver) {
+    [[NSNotificationCenter defaultCenter] removeObserver:_endObserver];
+    _endObserver = nil;
+  }
+  if (_failObserver) {
+    [[NSNotificationCenter defaultCenter] removeObserver:_failObserver];
+    _failObserver = nil;
+  }
+  if (_observingStatus) {
+    _observingStatus = NO;
+    [_item removeObserver:self forKeyPath:@"status" context:LXPreviewItemStatusContext];
+  }
+  [_player pause];
+  [_player replaceCurrentItemWithPlayerItem:nil];
+  _player = nil;
+  _item = nil;
+}
+
+RCT_REMAP_METHOD(play, playWithUrl:(NSString *)url resolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  NSURL *target = [url isKindOfClass:[NSString class]] && url.length ? [NSURL URLWithString:url] : nil;
+  if (!target) {
+    reject(@"preview_invalid_url", @"preview url is empty", nil);
+    return;
+  }
+
+  [self teardown];
+
+  // 和 TrackPlayer 保持一致：部分音源会校验 UA，AVPlayer 默认的 AppleCoreMedia UA 会被拒
+  AVURLAsset *asset = [AVURLAsset URLAssetWithURL:target options:@{
+    @"AVURLAssetHTTPHeaderFieldsKey": @{
+      @"User-Agent": @"Mozilla/5.0 (Linux; Android 10; Pixel 3) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/79.0.3945.79 Mobile Safari/537.36",
+    },
+  }];
+  AVPlayerItem *item = [AVPlayerItem playerItemWithAsset:asset];
+  _item = item;
+  _player = [AVPlayer playerWithPlayerItem:item];
+  _player.actionAtItemEnd = AVPlayerActionAtItemEndPause;
+
+  __weak LXPreviewPlayerModule *weakSelf = self;
+  NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+  _endObserver = [center addObserverForName:AVPlayerItemDidPlayToEndTimeNotification object:item queue:[NSOperationQueue mainQueue] usingBlock:^(__unused NSNotification *note) {
+    [weakSelf sendPreviewEvent:@{ @"type": @"ended" }];
+  }];
+  _failObserver = [center addObserverForName:AVPlayerItemFailedToPlayToEndTimeNotification object:item queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification *note) {
+    NSError *error = note.userInfo[AVPlayerItemFailedToPlayToEndTimeErrorKey];
+    [weakSelf sendPreviewEvent:@{
+      @"type": @"error",
+      @"message": error.localizedDescription ?: @"preview failed",
+    }];
+  }];
+  // 取流失败（404 / 域名不可达 / 格式不支持）不会触发 FailedToPlayToEnd，只会让 item 变成 failed，
+  // 不监听的话 JS 端会一直以为在试听、主播放器也一直停着
+  [item addObserver:self forKeyPath:@"status" options:NSKeyValueObservingOptionNew context:LXPreviewItemStatusContext];
+  _observingStatus = YES;
+
+  // TrackPlayer 暂停后音频会话可能已被置为 inactive，重新激活才能出声
+  [[AVAudioSession sharedInstance] setActive:YES error:nil];
+
+  [_player play];
+  resolve(@YES);
+}
+
+RCT_REMAP_METHOD(stop, stopWithResolver:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  [self teardown];
+  resolve(@YES);
 }
 
 @end

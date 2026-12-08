@@ -12,6 +12,8 @@ export interface IOSSliderProps {
   onSlidingStart?: () => void
   onSlidingComplete?: (value: number) => void
   onValueChange?: (value: number) => void
+  /** thumb = 圆形滑块（默认）；fill = 进度条式（无圆点，整条可拖） */
+  variant?: 'thumb' | 'fill'
 }
 
 const THUMB_SIZE = 26
@@ -31,24 +33,33 @@ export default memo(({
   onSlidingStart,
   onSlidingComplete,
   onValueChange,
+  variant = 'thumb',
 }: IOSSliderProps) => {
   const { colors, accent } = useIOSTheme()
   const [width, setWidth] = useState(0)
+  // 拖动期间用本地值驱动滑块，避免父级回写 value 造成抖动
+  const [dragValue, setDragValue] = useState<number | null>(null)
   const propsRef = useRef({ minimumValue, maximumValue, step, onSlidingStart, onSlidingComplete, onValueChange })
   propsRef.current = { minimumValue, maximumValue, step, onSlidingStart, onSlidingComplete, onValueChange }
 
+  const displayValue = dragValue ?? value
   const range = Math.max(0, maximumValue - minimumValue)
-  const ratio = range > 0 ? Math.min(1, Math.max(0, (value - minimumValue) / range)) : 0
+  const ratio = range > 0 ? Math.min(1, Math.max(0, (displayValue - minimumValue) / range)) : 0
   const available = Math.max(0, width - THUMB_SIZE)
 
   const valueFromX = useCallback((x: number) => {
     const { minimumValue: min, maximumValue: max, step: stepValue } = propsRef.current
-    if (available <= 0) return min
-    const nextRatio = Math.min(1, Math.max(0, (x - THUMB_SIZE / 2) / available))
+    if (width <= 0 || !Number.isFinite(x)) return min
+    // fill 变体没有滑块，整条轨道就是行程
+    const usable = variant == 'fill' ? width : available
+    if (usable <= 0) return min
+    const offset = variant == 'fill' ? 0 : THUMB_SIZE / 2
+    const raw = (x - offset) / usable
+    const nextRatio = Math.min(1, Math.max(0, Number.isFinite(raw) ? raw : 0))
     let next = min + nextRatio * Math.max(0, max - min)
     if (stepValue && stepValue > 0) next = Math.round((next - min) / stepValue) * stepValue + min
     return Math.min(max, Math.max(min, next))
-  }, [available])
+  }, [available, variant, width])
 
   const panResponder = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => !disabled,
@@ -56,16 +67,23 @@ export default memo(({
     onPanResponderGrant: e => {
       propsRef.current.onSlidingStart?.()
       const next = valueFromX(e.nativeEvent.locationX)
+      setDragValue(next)
       propsRef.current.onValueChange?.(next)
     },
     onPanResponderMove: e => {
-      propsRef.current.onValueChange?.(valueFromX(e.nativeEvent.locationX))
+      const next = valueFromX(e.nativeEvent.locationX)
+      setDragValue(next)
+      propsRef.current.onValueChange?.(next)
     },
     onPanResponderRelease: e => {
-      propsRef.current.onSlidingComplete?.(valueFromX(e.nativeEvent.locationX))
+      const next = valueFromX(e.nativeEvent.locationX)
+      setDragValue(null)
+      propsRef.current.onSlidingComplete?.(next)
     },
     onPanResponderTerminate: e => {
-      propsRef.current.onSlidingComplete?.(valueFromX(e.nativeEvent.locationX))
+      const next = valueFromX(e.nativeEvent.locationX)
+      setDragValue(null)
+      propsRef.current.onSlidingComplete?.(next)
     },
   }), [disabled, valueFromX])
 
@@ -74,6 +92,25 @@ export default memo(({
   }, [])
 
   const fillWidth = ratio * available
+
+  if (variant == 'fill') {
+    return (
+      <View
+        {...panResponder.panHandlers}
+        onLayout={onLayout}
+        style={[styles.fillContainer, { opacity: disabled ? 0.45 : 1 }]}
+      >
+        <View style={[styles.fillTrack, { backgroundColor: colors.tertiaryFill }]}>
+          <View style={{
+            width: `${Math.round(ratio * 1000) / 10}%`,
+            height: '100%',
+            borderRadius: FILL_HEIGHT / 2,
+            backgroundColor: accent,
+          }} />
+        </View>
+      </View>
+    )
+  }
 
   return (
     <View
@@ -98,7 +135,18 @@ export default memo(({
   )
 })
 
+const FILL_HEIGHT = 14
+
 const styles = StyleSheet.create({
+  fillContainer: {
+    height: 34,
+    justifyContent: 'center',
+  },
+  fillTrack: {
+    height: FILL_HEIGHT,
+    borderRadius: FILL_HEIGHT / 2,
+    overflow: 'hidden',
+  },
   container: {
     height: HEIGHT,
     justifyContent: 'center',

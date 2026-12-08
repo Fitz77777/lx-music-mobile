@@ -3,7 +3,9 @@ import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewProp
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
+import { hasNativeGlassView, isLiquidGlassSupported } from '@/utils/nativeModules/liquidGlass'
 import GlassBlur from './GlassBlur'
+import NativeGlass from './NativeGlass'
 
 export type GlassIntensity = 'thin' | 'regular' | 'strong'
 
@@ -30,6 +32,8 @@ export interface GlassSurfaceProps extends ViewProps {
   solid?: boolean
   /** 显式启用液态玻璃材质（底部 chrome 等少量浮层使用） */
   glass?: boolean
+  /** 使用 iOS 26 原生 UIGlassEffect（不支持时保持现有样式） */
+  nativeGlass?: boolean
 }
 
 /**
@@ -55,6 +59,7 @@ export default memo(({
   blurMaterial = 'thin',
   solid = false,
   glass = false,
+  nativeGlass = false,
   onLayout: onLayoutProp,
   ...props
 }: GlassSurfaceProps) => {
@@ -62,6 +67,7 @@ export default memo(({
   const id = useId().replace(/:/g, '')
   const [box, setBox] = useState({ width: 0, height: 0 })
   const isSolid = solid || !glass
+  const useNativeGlass = nativeGlass && isLiquidGlassSupported && hasNativeGlassView
   const fill = fillOverride ?? (isSolid
     ? colors.solidCard
     : intensity == 'strong'
@@ -91,18 +97,24 @@ export default memo(({
       <View style={{
         flex: 1,
         borderRadius: radius,
-        overflow: 'hidden',
+        // 原生玻璃的父视图绝对不能裁剪：给 UIVisualEffectView 的父视图加遮罩会让效果失效。
+        // 圆角由 effect view 自己绘制，内容另有内层容器负责裁剪。
+        overflow: useNativeGlass ? 'visible' : 'hidden',
         // Android 的模糊层会连父级底色一起糊进去，这时候底色改由模糊层上方的 tint 提供
-        backgroundColor: androidBlur && !isSolid ? 'transparent' : fill,
+        backgroundColor: useNativeGlass || (androidBlur && !isSolid) ? 'transparent' : fill,
       }}>
-        {isSolid ? null : <GlassBlur radius={radius} android={androidBlur} tint={androidBlur ? fill : undefined} material={blurMaterial} />}
-        {contentStyle ? <View style={contentStyle}>{children}</View> : children}
+        {useNativeGlass
+          ? <NativeGlass effect="regular" cornerRadius={radius} />
+          : isSolid ? null : <GlassBlur radius={radius} android={androidBlur} tint={androidBlur ? fill : undefined} material={blurMaterial} />}
+        {contentStyle
+          ? <View style={[contentStyle, useNativeGlass && { borderRadius: radius, overflow: 'hidden' }]}>{children}</View>
+          : children}
         {/* 高光/描边必须是「不接收触摸」的：react-native-svg 的 Svg 在 iOS 上
             仍是可命中的视图，直接盖在内容上会让玻璃里的按钮/行全部点不动
             （设置分组、迷你播放器、音源胶囊都是这种结构），
             所以统一包一层 RN 的 View 来吃 pointerEvents。 */}
         {isSolid ? null : <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {highlight && ready
+          {highlight && !useNativeGlass && ready
             ? (
                 <Svg
                   style={{ position: 'absolute', left: 0, right: 0, top: 0, height: highlightHeight }}

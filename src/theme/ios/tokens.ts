@@ -101,6 +101,9 @@ export interface IOSColors {
   /** 底部标签栏容器与选中胶囊 */
   tabBarBackground: string
   tabSelected: string
+  /** 底部悬浮 chrome 的半透明玻璃底（配合系统模糊使用，让下层内容透出来） */
+  chromeGlass: string
+  chromeSelected: string
   /** 悬浮迷你播放器 */
   miniBackground: string
   /** 强调色的柔和底 */
@@ -172,6 +175,8 @@ export const iosColorsLight: IOSColors = {
   sheetBackground: '#FFFFFF',
   tabBarBackground: '#FFFFFF',
   tabSelected: '#E3E3E8',
+  chromeGlass: 'rgba(255, 255, 255, 0.42)',
+  chromeSelected: 'rgba(255, 255, 255, 0.66)',
   miniBackground: '#FFFFFF',
   accentSoft: 'rgba(232, 53, 46, 0.12)',
   accentGlow: 'rgba(232, 53, 46, 0.30)',
@@ -238,6 +243,8 @@ export const iosColorsDark: IOSColors = {
   sheetBackground: '#2C2C2E',
   tabBarBackground: '#242426',
   tabSelected: '#3A3A3C',
+  chromeGlass: 'rgba(36, 36, 38, 0.46)',
+  chromeSelected: 'rgba(70, 70, 74, 0.62)',
   miniBackground: '#242426',
   accentSoft: 'rgba(232, 53, 46, 0.20)',
   accentGlow: 'rgba(232, 53, 46, 0.30)',
@@ -308,8 +315,8 @@ export const iosRadius = {
   cardLarge: 28,
   /** 分组列表 / 面板 */
   sheet: 26,
-  /** 底部大浮层 */
-  sheetLarge: 36,
+  /** 底部大浮层 / 搜索页（统一 14） */
+  sheetLarge: 14,
   /** 封面类图片 */
   cover: 20,
   /** 胶囊 / 圆形（全高圆角） */

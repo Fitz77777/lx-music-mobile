@@ -115,23 +115,27 @@ export default ({ componentId, source }: RecommendDailyProps) => {
   const [loginSource, setLoginSource] = useState<LX.OnlineSource | null>(null)
   const [dateKey, setDateKey] = useState(getDailyDateKey)
   const [sticky, setSticky] = useState(false)
+  // 多选时顶部要让位给多选工具条，避免介绍条把它盖住
+  const [selecting, setSelecting] = useState(false)
   const stickyAnim = useRef(new Animated.Value(0)).current
   const listRef = useRef<OnlineListType>(null)
   const requestIdRef = useRef(0)
   const toggleSourceRef = useRef<MusicToggleModalType>(null)
   const toggleInfoRef = useRef<LX.Music.MusicInfoOnline | null>(null)
   const account = accounts[source]
+  // 多选时隐藏介绍条，否则它和多选工具条占用同一个位置、把它挡住
+  const stickyVisible = sticky && !!account && !selecting
   const accountApi = getAccountApi(source)
   const sourceListId = `recommend__${source}__${dateKey}`
   const collected = useIsCollected([sourceListId])
 
   useEffect(() => {
     Animated.timing(stickyAnim, {
-      toValue: sticky ? 1 : 0,
+      toValue: stickyVisible ? 1 : 0,
       duration: 200,
       useNativeDriver: true,
     }).start()
-  }, [sticky, stickyAnim])
+  }, [stickyVisible, stickyAnim])
 
   const load = useCallback(async(force = false) => {
     if (!account) {
@@ -353,6 +357,7 @@ export default ({ componentId, source }: RecommendDailyProps) => {
                       onLoadMore={handleLoadMore}
                       onPlayList={handlePlayList}
                       onToggleSource={handleToggleSource}
+                      onMultiSelectModeChange={setSelecting}
                       checkHomePagerIdle
                       showCover={false}
                       carded
@@ -367,6 +372,8 @@ export default ({ componentId, source }: RecommendDailyProps) => {
                   <ScrollView
                     style={{ flex: 1 }}
                     contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+                    /* 头部已经自己留了状态栏高度，关掉系统自动内边距，否则未登录时头部会低一截 */
+                    contentInsetAdjustmentBehavior="never"
                     showsVerticalScrollIndicator={false}
                   >
                     {header}
@@ -385,7 +392,7 @@ export default ({ componentId, source }: RecommendDailyProps) => {
                 )
           }
           <Animated.View
-            pointerEvents={sticky && account ? 'auto' : 'none'}
+            pointerEvents={stickyVisible ? 'auto' : 'none'}
             style={{
               position: 'absolute',
               left: 0,

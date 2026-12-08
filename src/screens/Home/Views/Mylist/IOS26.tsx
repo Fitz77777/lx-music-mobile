@@ -151,7 +151,11 @@ export default () => {
   const reload = useCallback(() => {
     void Promise.all(lists.map(async list => {
       const musics = await getListMusics(list.id)
-      return [list.id, { count: musics.length, pic: musics[0]?.meta.picUrl ?? undefined }] as const
+      return [list.id, {
+        count: musics.length,
+        // 收藏/导入时保存的封面优先，其次取第一张有图的歌曲封面
+        pic: ('picUrl' in list ? list.picUrl : undefined) ?? musics.find(item => item.meta.picUrl)?.meta.picUrl ?? undefined,
+      }] as const
     })).then(entries => {
       const next: Record<string, { count: number, pic?: string }> = {}
       entries.forEach(([id, info]) => { next[id] = info })

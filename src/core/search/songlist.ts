@@ -48,6 +48,9 @@ export const search = async(text: string, page: number, sourceId: Source): Promi
     listInfo.key = key
     return ((musicSdk[sourceId]?.songList.search(text, page, listInfo.limit) as Promise<SearchResult>).then((data: SearchResult) => {
       if (key != listInfo.key) return []
+      // 单音源搜索也要记住关键词/音源，否则列表层判断缓存时永远不命中，每次切 tab 都重新请求
+      setSearchText(text)
+      setSource(sourceId)
       return setListInfo(data, page, text)
     }) ?? Promise.reject(new Error('source not found: ' + sourceId))).catch((err: any) => {
       if (listInfo.list.length && page == 1) clearListInfo(sourceId)

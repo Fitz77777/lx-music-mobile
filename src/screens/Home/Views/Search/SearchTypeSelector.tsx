@@ -24,6 +24,12 @@ export default ({ visible = true }: { visible?: boolean }) => {
     void getSearchSetting().then(info => {
       setType(info.type)
     })
+    // 关闭搜索浮层后回到「歌曲」，下次打开是默认状态
+    const handleReset = () => { setType('music') }
+    global.app_event.on('searchTypeReset', handleReset)
+    return () => {
+      global.app_event.off('searchTypeReset', handleReset)
+    }
   }, [])
 
   const values = useMemo(() => {

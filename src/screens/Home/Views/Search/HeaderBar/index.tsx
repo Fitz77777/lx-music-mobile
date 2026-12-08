@@ -25,6 +25,8 @@ export interface HeaderBarProps {
   onShowTipList: () => void
   /** 在头部下拉时收起搜索浮层 */
   onPullDown?: () => void
+  /** 点右上角「取消」：收起浮层并清理搜索状态 */
+  onCancel?: () => void
 }
 
 export interface HeaderBarType {
@@ -44,6 +46,7 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({
   onHideTipList,
   onShowTipList,
   onPullDown,
+  onCancel,
 }, ref) => {
   const { colors, accent, spacing } = useIOSTheme()
   const t = useI18n()
@@ -108,7 +111,7 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.xl, marginBottom: 14 }}>
         <IOSText size={30} weight="700" style={{ flex: 1, letterSpacing: -0.3 }}>{t('nav_search')}</IOSText>
         <Pressable
-          onPress={() => { setNavActiveId('nav_recommend') }}
+          onPress={() => { if (onCancel) onCancel(); else setNavActiveId('nav_recommend') }}
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={t('cancel')}

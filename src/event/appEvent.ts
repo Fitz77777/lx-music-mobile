@@ -174,6 +174,11 @@ export class AppEvent extends Event {
     this.emit('searchTypeChanged', type)
   }
 
+  /** 搜索浮层关闭后把搜索范围重置回「歌曲」 */
+  searchTypeReset() {
+    this.emit('searchTypeReset')
+  }
+
   jumpListPosition() {
     if (commonState.navActiveId == 'nav_love') {
       this.emit('jumpListPosition')

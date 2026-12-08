@@ -9,8 +9,31 @@ import { useIOSHomeBottomInset } from '@/theme/ios/useIOSBottomInset'
 import { navigations } from '@/navigation'
 import commonState from '@/store/common/state'
 import { useI18n } from '@/lang'
+import { useSettingValue } from '@/store/setting/hook'
 
 type SearchType = 'artist' | 'album'
+
+/** 歌手/专辑结果缓存：切回同一个关键词+音源时直接复用，避免重复请求和列表闪烁 */
+interface ResultCacheEntry {
+  list: ListItem[]
+  page: number
+  hasMore: boolean
+}
+const resultCache = new Map<string, ResultCacheEntry>()
+const RESULT_CACHE_LIMIT = 8
+const cacheKey = (type: SearchType, source: string, text: string) => `${type}|${source}|${text}`
+
+const readCache = (type: SearchType, source: string, text: string) => resultCache.get(cacheKey(type, source, text))
+const writeCache = (type: SearchType, source: string, text: string, entry: ResultCacheEntry) => {
+  const key = cacheKey(type, source, text)
+  // 简单的 LRU：超出上限就丢掉最早的一条
+  if (!resultCache.has(key) && resultCache.size >= RESULT_CACHE_LIMIT) {
+    const oldest = resultCache.keys().next().value
+    if (oldest != null) resultCache.delete(oldest)
+  }
+  resultCache.delete(key)
+  resultCache.set(key, entry)
+}
 
 interface ArtistItem {
   id: number | string
@@ -78,6 +101,7 @@ const handleItemPress = (searchType: SearchType, item: ListItem) => {
 const ArtistItemComp = memo(({ item, showSource }: { item: ArtistItem, showSource: boolean }) => {
   const { colors, spacing } = useIOSTheme()
   const t = useI18n()
+  const sourceNameType = useSettingValue('common.sourceNameType')
   const alias = item.alias?.length ? item.alias.join('/') : ''
   const countInfo = (item.albumSize != null || item.musicSize != null)
     ? t('search_artist_count', { album: item.albumSize ?? 0, music: item.musicSize ?? 0 })
@@ -109,12 +133,14 @@ const ArtistItemComp = memo(({ item, showSource }: { item: ArtistItem, showSourc
         {alias ? <IOSText variant="footnote" color={colors.secondaryLabel} numberOfLines={1}>{alias}</IOSText> : null}
         {countInfo ? <IOSText variant="caption1" color={colors.secondaryLabel} numberOfLines={1}>{countInfo}</IOSText> : null}
       </View>
-      {showSource ? <Badge type="tertiary">{item.source}</Badge> : null}
+      {showSource ? <Badge type="tertiary">{t(`source_${sourceNameType}_${item.source}` as 'source_alias_wy')}</Badge> : null}
     </TouchableOpacity>
   )
 })
 
 const AlbumItemComp = memo(({ item, showSource }: { item: AlbumItem, showSource: boolean }) => {
+  const sourceNameType = useSettingValue('common.sourceNameType')
+  const t = useI18n()
   const { colors, spacing } = useIOSTheme()
 
   return (
@@ -145,7 +171,7 @@ const AlbumItemComp = memo(({ item, showSource }: { item: AlbumItem, showSource:
           <IOSText variant="caption1" color={colors.secondaryLabel}>{item.publishTime}</IOSText>
         ) : null}
       </View>
-      {showSource ? <Badge type="tertiary">{item.source}</Badge> : null}
+      {showSource ? <Badge type="tertiary">{t(`source_${sourceNameType}_${item.source}` as 'source_alias_wy')}</Badge> : null}
     </TouchableOpacity>
   )
 })
@@ -156,6 +182,8 @@ export default forwardRef<SearchResultListType, SearchResultListProps>(({ search
   const [loading, setLoading] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const searchInfoRef = useRef({ text: '', page: 1, hasMore: true, source: 'kw' as string })
+  // 当前列表（写缓存时要用，避免在 setState 回调里做副作用）
+  const listRef = useRef<ListItem[]>([])
   // 用 ref 做并发锁，避免 onEndReached 连发时重复请求同一页
   const loadingRef = useRef(false)
   // 请求序号，用于丢弃过期响应
@@ -200,9 +228,14 @@ export default forwardRef<SearchResultListType, SearchResultListProps>(({ search
 
     doSearch(text, page, source).then(result => {
       if (gen !== genRef.current) return
-      setList(prev => isRefresh ? result.list : [...prev, ...result.list])
-      searchInfoRef.current.page = page + 1
-      searchInfoRef.current.hasMore = result.list.length > 0 && page < result.allPage
+      const next = isRefresh ? result.list : [...listRef.current, ...result.list]
+      listRef.current = next
+      setList(next)
+      const nextPage = page + 1
+      const hasMore = result.list.length > 0 && page < result.allPage
+      searchInfoRef.current.page = nextPage
+      searchInfoRef.current.hasMore = hasMore
+      writeCache(searchType, source, text, { list: next, page: nextPage, hasMore })
     }).catch((err) => {
       if (gen !== genRef.current) return
       // 请求失败后停止自动翻页，否则列表为空时 onEndReached 会被反复触发，表现为一直刷新
@@ -214,14 +247,22 @@ export default forwardRef<SearchResultListType, SearchResultListProps>(({ search
       setLoading(false)
       setRefreshing(false)
     })
-  }, [doSearch])
+  }, [doSearch, searchType])
 
   useImperativeHandle(ref, () => ({
     loadList(text: string, source: string) {
-      searchInfoRef.current = { text, page: 1, hasMore: true, source }
-      setList([])
       // 聚合搜索时才展示来源标签，与歌曲/歌单列表保持一致
       setShowSource(source === 'all')
+      const cached = readCache(searchType, source, text)
+      if (cached) {
+        listRef.current = cached.list
+        setList(cached.list)
+        searchInfoRef.current = { text, source, page: cached.page, hasMore: cached.hasMore }
+        return
+      }
+      listRef.current = []
+      setList([])
+      searchInfoRef.current = { text, page: 1, hasMore: true, source }
       handleLoad(text, 1, source, true)
     },
   }))

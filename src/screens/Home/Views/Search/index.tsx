@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useRef, useEffect } from 'react'
-import { Animated, Easing, Keyboard, PanResponder, Pressable, StyleSheet, type LayoutChangeEvent, View } from 'react-native'
+import { useCallback, useMemo, useRef, useState, useEffect } from 'react'
+import { Animated, Easing, Keyboard, PanResponder, Pressable, StyleSheet, type LayoutChangeEvent, View, useWindowDimensions } from 'react-native'
 
 // import music from '@/utils/musicSdk'
 // import InsetShadow from 'react-native-inset-shadow'
@@ -12,10 +12,14 @@ import searchSonglistState from '@/store/search/songlist/state'
 import { getSearchSetting, saveSearchSetting } from '@/utils/data'
 import { createStyle } from '@/utils/tools'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
+import { iosRadius } from '@/theme/ios/tokens'
 import TipList, { type TipListType } from './TipList'
 import List, { type ListType } from './List'
-import { addHistoryWord } from '@/core/search/search'
+import { addHistoryWord, setSearchText } from '@/core/search/search'
 import { setNavActiveId } from '@/core/common'
+import { animateSearchChrome, searchChromeProgress } from '@/navigation/searchChrome'
+import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
+import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import { useNavActiveId } from '@/store/common/hook'
 
 
@@ -29,6 +33,7 @@ const ARTIST_ALBUM_SOURCES: Array<LX.OnlineSource | 'all'> = ['all', 'kw', 'wy',
 
 export default () => {
   const { colors } = useIOSTheme()
+  const insets = useSafeAreaInsets()
   const headerBarRef = useRef<HeaderBarType>(null)
   const searchTipListRef = useRef<TipListType>(null)
   const listRef = useRef<ListType>(null)
@@ -142,43 +147,78 @@ export default () => {
   }, [])
 
   // 搜索浮层下拉收起：顶部标题/搜索条/类型栏都能拖，结果列表仍保持自己的滚动
+  const { height: windowHeight } = useWindowDimensions()
   const dragY = useRef(new Animated.Value(0)).current
+  // 用面板自身高度作为收起位移：位移刚好等于可见行程，
+  // 配合缓入缓出曲线，整段动画都在屏幕上看得见（固定用窗口高度会有 100+pt 白跑）
+  const [sheetHeight, setSheetHeight] = useState(0)
+  const hiddenY = sheetHeight > 0 ? sheetHeight : windowHeight
+  /** 清空输入与结果，并把搜索范围重置回「歌曲」 */
+  const resetSearchState = useCallback(() => {
+    headerBarRef.current?.setText('')
+    setSearchText('')
+    searchInfo.current.searchType = 'music'
+    void saveSearchSetting({ type: 'music' })
+    global.app_event.searchTypeReset()
+    listRef.current?.loadList('', searchInfo.current.source, 'music')
+  }, [])
+
   const closeSearch = useCallback(() => {
     Keyboard.dismiss()
+    animateSearchChrome(false)
     Animated.timing(dragY, {
-      toValue: 520,
-      duration: 180,
-      easing: Easing.in(Easing.quad),
+      toValue: hiddenY,
+      // 整屏高度下滑，速度感取决于「位移/时长」：用缓入缓出把动作摊开到全程，
+      // 看起来才和推入页收起差不多，不会前 150ms 就冲没了
+      duration: 320,
+      easing: Easing.inOut(Easing.cubic),
       useNativeDriver: true,
     }).start(() => {
+      resetSearchState()
       // 不在这里复位 dragY：浮层退场动画期间若跳回原位会闪一下，
       // 等下次打开时再滑入（见下面的 activeId effect）
       setNavActiveId('nav_recommend')
     })
-  }, [dragY])
+  }, [dragY, hiddenY, resetSearchState])
+
+  // 组件被卸载时把底部 Chrome 还回去，避免停留在收起状态
+  useEffect(() => () => { animateSearchChrome(false, 0) }, [])
 
   // 再次打开搜索时从下方滑入；首次挂载由标签页自己的淡入负责
   const navActiveId = useNavActiveId()
+  useEffect(() => {
+    if (navActiveId == 'nav_search') animateSearchChrome(true, 0)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const wasActiveRef = useRef(navActiveId == 'nav_search')
   useEffect(() => {
     const isActive = navActiveId == 'nav_search'
     if (isActive && !wasActiveRef.current) {
-      dragY.setValue(520)
+      dragY.setValue(hiddenY)
       Animated.timing(dragY, {
         toValue: 0,
         duration: 260,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }).start()
+      // 底部 Chrome 跟着面板一起下沉（和进歌单详情一样）
+      animateSearchChrome(true)
+    } else if (!isActive && wasActiveRef.current) {
+      // 不是通过 closeSearch 离开的（例如系统返回键）也要清理
+      animateSearchChrome(false)
+      resetSearchState()
     }
     wasActiveRef.current = isActive
-  }, [dragY, navActiveId])
+  }, [dragY, hiddenY, navActiveId, resetSearchState])
   const dragPan = useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponder: (_evt, gesture) => {
       return gesture.dy > 12 && gesture.dy > Math.abs(gesture.dx) * 1.4
     },
     onPanResponderMove: (_evt, gesture) => {
-      dragY.setValue(Math.max(0, gesture.dy))
+      const dy = Math.max(0, gesture.dy)
+      dragY.setValue(dy)
+      // Chrome 跟着手指一起回升，手感和推入页右滑返回一致
+      searchChromeProgress.setValue(Math.max(0, 1 - dy / hiddenY))
     },
     onPanResponderRelease: (_evt, gesture) => {
       if (gesture.dy > 80 || gesture.vy > 0.5) {
@@ -191,12 +231,14 @@ export default () => {
         damping: 20,
         stiffness: 240,
       }).start()
+      animateSearchChrome(true)
     },
-  }), [closeSearch, dragY])
+  }), [closeSearch, dragY, hiddenY])
 
   // 下拉时背后的推荐页一起变暗/变亮，关闭过程不会露出空白背景
+  // 背景变暗跟着整段下滑一起渐变，避免刚滑一点背景就全亮
   const dimOpacity = dragY.interpolate({
-    inputRange: [0, 320],
+    inputRange: [0, hiddenY],
     outputRange: [1, 0],
     extrapolate: 'clamp',
   })
@@ -207,16 +249,21 @@ export default () => {
         <Pressable style={{ flex: 1 }} onPress={closeSearch} />
       </Animated.View>
       <Animated.View
+        onLayout={e => {
+          const height = e.nativeEvent.layout.height
+          setSheetHeight(prev => Math.abs(prev - height) > 0.5 ? height : prev)
+        }}
         style={[styles.container, {
           marginTop: 44,
-          borderTopLeftRadius: 40,
-          borderTopRightRadius: 40,
+          borderTopLeftRadius: iosRadius.sheetLarge,
+          borderTopRightRadius: iosRadius.sheetLarge,
           overflow: 'hidden',
           backgroundColor: colors.sheetBackground,
           transform: [{ translateY: dragY }],
         }]}
         {...dragPan.panHandlers}
       >
+        <BottomOverlayInsetProvider value={insets.bottom + 8}>
         <HeaderBar
           ref={headerBarRef}
           onSourceChange={handleSourceChange}
@@ -225,6 +272,7 @@ export default () => {
           onHideTipList={handleHideTipList}
           onShowTipList={handleShowTipList}
           onPullDown={closeSearch}
+          onCancel={closeSearch}
         />
         <View
           style={styles.content}
@@ -238,6 +286,7 @@ export default () => {
           <TipList ref={searchTipListRef} onSearch={handleSearch} />
           <List ref={listRef} onSearch={handleSearch} />
         </View>
+        </BottomOverlayInsetProvider>
       </Animated.View>
     </View>
   )

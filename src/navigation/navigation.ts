@@ -18,7 +18,7 @@ import themeState from '@/store/theme/state'
 import { getStatusBarStyle } from './utils'
 import { getIOSColors } from '@/theme/ios/tokens'
 import { type ListInfoItem } from '@/store/songlist/state'
-import { pushPage } from './pageStack'
+import { pushPage } from './pageStackStore'
 
 /** 推入页原生底色：直接使用纯色页面背景，避免状态栏/回弹区露出白底或主题色 */
 const getPageBackground = () => {

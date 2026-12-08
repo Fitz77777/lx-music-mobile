@@ -19,7 +19,7 @@ import {
   hasChromePageBelow,
   pageChromeProgress,
   removePage,
-} from './pageStack'
+} from './pageStackStore'
 
 /** 推入页进度：0 = 完全在右/下方，1 = 完全展开。供页内 mini player 等做联动 */
 export const OverlayProgressContext = createContext<Animated.Value | null>(null)
@@ -35,7 +35,8 @@ export const closeOverlay = (componentId: string) => {
 const OPEN_DURATION = 420
 const CLOSE_DURATION = 420
 /** 圆角不能走 native driver，单独用一个 JS 值跟随 progress */
-const PAGE_RADIUS = 62
+// 与设备屏幕圆角一致（取不到时按屏宽估算）
+const PAGE_RADIUS = 55
 const DISMISS_DISTANCE = 95
 /** 原型 --ease: cubic-bezier(.32,.72,0,1) */
 const overlayEase = Easing.bezier(0.32, 0.72, 0, 1)
@@ -56,7 +57,6 @@ export function withOverlayTransition<P extends { componentId: string }>(
     const progress = useRef(new Animated.Value(0)).current
     // 圆角不能走 native driver，单独用一个 JS 值跟随 progress：
     // 完全展开时 0（贴合屏幕），开始下拉/滑动时逐渐变成 62 的卡片
-    const radius = useRef(new Animated.Value(PAGE_RADIUS)).current
     const closingRef = useRef(false)
     const isVertical = mode == 'vertical'
 
@@ -73,17 +73,11 @@ export function withOverlayTransition<P extends { componentId: string }>(
       }).start(() => {
         removePage(componentId)
       })
-      Animated.timing(radius, {
-        toValue: PAGE_RADIUS,
-        duration: CLOSE_DURATION,
-        easing: overlayEase,
-        useNativeDriver: false,
-      }).start()
       // 还有下层带 Chrome 的页面时保持收起位置；回到首页/无 Chrome 页才落回底部
       if (chrome != 'none') {
         animatePageChrome(hasChromePageBelow(componentId) ? 1 : 0)
       }
-    }, [componentId, progress, radius])
+    }, [componentId, progress])
 
     useEffect(() => {
       closingRef.current = false
@@ -93,12 +87,6 @@ export function withOverlayTransition<P extends { componentId: string }>(
         duration: OPEN_DURATION,
         easing: overlayEase,
         useNativeDriver: true,
-      }).start()
-      Animated.timing(radius, {
-        toValue: 0,
-        duration: OPEN_DURATION,
-        easing: overlayEase,
-        useNativeDriver: false,
       }).start()
       if (chrome != 'none') animatePageChrome(1)
 
@@ -115,7 +103,7 @@ export function withOverlayTransition<P extends { componentId: string }>(
         closers.delete(componentId)
         removeComponentId(componentId)
       }
-    }, [close, componentId, progress, radius])
+    }, [close, componentId, progress])
 
     const pan = useMemo(() => PanResponder.create({
       // 横向推入页在 capture 阶段接管右滑，避免被列表的水平手势吃掉；
@@ -138,7 +126,24 @@ export function withOverlayTransition<P extends { componentId: string }>(
         if (chrome != 'none') {
           pageChromeProgress.setValue(hasChromePageBelow(componentId) ? 1 : next)
         }
-        radius.setValue(PAGE_RADIUS * (1 - next))
+      },
+      onPanResponderTerminate: () => {
+        Animated.spring(progress, {
+          toValue: 1,
+          useNativeDriver: true,
+          damping: 20,
+          stiffness: 240,
+          mass: 0.9,
+        }).start()
+        if (chrome != 'none') {
+          Animated.spring(pageChromeProgress, {
+            toValue: hasChromePageBelow(componentId) ? 1 : 0,
+            useNativeDriver: true,
+            damping: 20,
+            stiffness: 240,
+            mass: 0.9,
+          }).start()
+        }
       },
       onPanResponderRelease: (_evt, gesture) => {
         const delta = isVertical ? gesture.dy : gesture.dx
@@ -154,12 +159,6 @@ export function withOverlayTransition<P extends { componentId: string }>(
           stiffness: 240,
           mass: 0.9,
         }).start()
-        Animated.timing(radius, {
-          toValue: 0,
-          duration: 220,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: false,
-        }).start()
         if (chrome != 'none') {
           Animated.spring(pageChromeProgress, {
             toValue: 1,
@@ -170,20 +169,17 @@ export function withOverlayTransition<P extends { componentId: string }>(
           }).start()
         }
       },
-    }), [close, componentId, height, isVertical, progress, radius, width])
+    }), [close, componentId, height, isVertical, progress, width])
 
     const transform = isVertical
-      ? [
-          { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) },
-          { scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1] }) },
-        ]
+      ? [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }]
       : [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [width, 0] }) }]
 
     return (
       <View style={styles.root} {...pan.panHandlers}>
         <Animated.View style={[styles.content, { transform }]}>
           {/* 圆角单独一层：progress 走 native driver，borderRadius 只能 JS 驱动 */}
-          <Animated.View style={{ flex: 1, borderRadius: radius, overflow: 'hidden' }}>
+          <Animated.View style={{ flex: 1, borderRadius: PAGE_RADIUS, overflow: 'hidden' }}>
             <OverlayProgressContext.Provider value={progress}>
               <Component {...props} />
             </OverlayProgressContext.Provider>

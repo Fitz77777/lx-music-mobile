@@ -9,6 +9,7 @@ import {
 import Image from '@/components/common/Image'
 import IOSBottomSheet from '@/components/ios/BottomSheet'
 import IOSText from '@/components/ios/Text'
+import { hasNativeGlassView, isLiquidGlassSupported } from '@/utils/nativeModules/liquidGlass'
 import { useI18n } from '@/lang'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { usePlayInfo } from '@/store/player/hook'
@@ -16,7 +17,7 @@ import { playList } from '@/core/player/player'
 import { getList } from '@/core/player/playInfo'
 
 const ITEM_HEIGHT = 56
-const LIST_MAX_HEIGHT = 322
+const LIST_MAX_HEIGHT = 430
 
 const ListItem = memo(({ item, index, active, onPress }: {
   item: LX.Music.MusicInfo
@@ -225,14 +226,8 @@ export default forwardRef<PlayQueueModalType, {}>((props, ref) => {
       visible={visible}
       onClose={() => { setVisible(false) }}
       dragY={dragY}
-      header={(
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-          <IOSText variant="title3" weight="700" numberOfLines={1} style={{ letterSpacing: 0.2 }}>{t('playing')}</IOSText>
-          <IOSText variant="footnote" color={colors.secondaryLabel} numberOfLines={1}>
-            {t('play_queue_count', { num: list.length })}
-          </IOSText>
-        </View>
-      )}
+      title={t('playing')}
+      description={t('play_queue_count', { num: list.length })}
     >
       <View
         onTouchStart={handleTouchStart}
@@ -242,11 +237,14 @@ export default forwardRef<PlayQueueModalType, {}>((props, ref) => {
       >
       <FlatList
         ref={listRef}
-        style={{ maxHeight: LIST_MAX_HEIGHT, flexGrow: 0, marginBottom: spacing.lg }}
+        style={{ maxHeight: LIST_MAX_HEIGHT, flexGrow: 0, marginBottom: spacing.xs }}
         contentContainerStyle={{
           borderRadius: 12,
           overflow: 'hidden',
-          backgroundColor: colors.secondaryGroupedBackground,
+          // 浮层已是原生玻璃时列表不再铺不透明底，否则中间会出现一块白
+          backgroundColor: isLiquidGlassSupported && hasNativeGlassView
+            ? 'transparent'
+            : colors.secondaryGroupedBackground,
         }}
         data={list}
         renderItem={renderItem}

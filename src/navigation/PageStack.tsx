@@ -1,17 +1,19 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { Animated, Easing, StyleSheet, View } from 'react-native'
 
 import FloatingChrome, { FLOATING_CHROME_HEIGHT } from '@/components/player/FloatingChrome'
 import { setNavActiveId } from '@/core/common'
 import { useNavActiveId } from '@/store/common/hook'
 import { useIsPad } from '@/utils/hooks'
-import { getPages, pageChromeProgress, subscribePages } from './pageStack'
+import { getPages, pageChromeProgress, subscribePages } from './pageStackStore'
+import { searchChromeProgress } from './searchChrome'
 import { resetSettingsSwipe, settingsSwipeProgress } from './settingsSwipe'
+import { useSheetOpen } from './sheetOpen'
 import { PAGE_COMPONENTS } from './pageScreens'
 
 const BASE_Z = 10
-/** 设置页进出时整块 Chrome 的滑入/滑出时长与曲线，跟推入页转场保持一致 */
-const CHROME_SLIDE_DURATION = 420
+/** Chrome 滑入/滑出时长与曲线，和推入页收起时（pageChromeProgress）保持一致 */
+const CHROME_SLIDE_DURATION = 500
 const chromeSlideEase = Easing.bezier(0.32, 0.72, 0, 1)
 
 /**
@@ -41,22 +43,27 @@ export default () => {
   const chromeZ = !top || top.chrome != 'none' ? topZ + 1 : chromeHostZ - 1
   const showChrome = !isPad || pages.length > 0
   const isSettings = activeId == 'nav_setting'
-  // 设置页是标签页而不是推入页：进出时让整块 Chrome（迷你播放器 + 标签栏）
+  // 底部弹层（底部面板）打开时整块 Chrome 让位。
+  // 设置页是标签页而不是推入页：进出时整块 Chrome（迷你播放器 + 标签栏）
   // 沿 Y 轴滑出/滑入，和从歌单页返回时「向上呼出」的观感一致。
   // 0 = Chrome 正常停在底部，1 = 整块滑出屏幕下方。
   // 设置页始终保留 Chrome 实例（停在屏幕外），右滑时才能跟着手指一起上升。
-  const chromeSlide = useRef(new Animated.Value(isSettings ? 1 : 0)).current
+  const sheetOpen = useSheetOpen()
+  const chromeHidden = isSettings || sheetOpen
+  const chromeSlide = useRef(new Animated.Value(chromeHidden ? 1 : 0)).current
+  // 推入页进度 + 搜索浮层下沉进度（FloatingChrome 内部会 clamp 到 [0,1]）
+  const chromeProgress = useMemo(() => Animated.add(pageChromeProgress, searchChromeProgress), [])
 
   useEffect(() => {
     // 重新进入设置页时把右滑进度归零（监听器在下一个 effect 才挂上，不会打断入场动画）
     if (isSettings) resetSettingsSwipe()
     Animated.timing(chromeSlide, {
-      toValue: isSettings ? 1 : 0,
+      toValue: chromeHidden ? 1 : 0,
       duration: CHROME_SLIDE_DURATION,
       easing: chromeSlideEase,
       useNativeDriver: true,
     }).start()
-  }, [chromeSlide, isSettings])
+  }, [chromeHidden, chromeSlide, isSettings])
 
   // 设置页右滑时，Chrome 的上升与页面位移用同一个进度，松手时自然同步
   useEffect(() => {
@@ -88,7 +95,7 @@ export default () => {
         showChrome
           ? (
               <Animated.View
-                pointerEvents={isSettings || (top && top.chrome == 'none') ? 'none' : 'box-none'}
+                pointerEvents={chromeHidden || (top && top.chrome == 'none') ? 'none' : 'box-none'}
                 style={[styles.chrome, {
                   zIndex: chromeZ,
                   transform: [{
@@ -100,7 +107,7 @@ export default () => {
                 }]}
               >
                 <FloatingChrome
-                  progress={pageChromeProgress}
+                  progress={chromeProgress}
                   activeId={activeId}
                   onChange={id => { setNavActiveId(id as Parameters<typeof setNavActiveId>[0]) }}
                   showMini

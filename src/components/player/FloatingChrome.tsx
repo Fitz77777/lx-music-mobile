@@ -19,7 +19,7 @@ export const FLOATING_CHROME_HEIGHT = MINI_BOTTOM + MINI_HEIGHT
 
 export interface FloatingChromeProps {
   /** 0 = 首页状态，1 = 推入页完全展开 */
-  progress: Animated.Value
+  progress: Animated.Value | ReturnType<typeof Animated.add>
   activeId: string
   onChange: (id: string) => void
   showTabbar?: boolean
@@ -49,6 +49,8 @@ export default ({
   // 多选模式：整块底部 Chrome 让位给批量操作条
   const hidden = useSyncExternalStore(subscribeFloatingChromeHidden, getFloatingChromeHidden)
   const chromeAnim = useRef(new Animated.Value(hidden ? 0 : 1)).current
+  // 底部弹层打开时 Chrome 的让位由 PageStack 统一沿 Y 轴滑出/滑入，
+  // 这里不再单独做缩放/压暗，避免和滑动叠加。
 
   useEffect(() => {
     Animated.timing(chromeAnim, {
@@ -100,7 +102,7 @@ export default ({
                 zIndex: 2,
                 transform: [
                   // 首页时在 Tabbar 上方；推入页下沉到安全区上方（原型只有位移，不缩放）
-                  { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, MINI_BOTTOM - CHROME_BOTTOM] }) },
+                  { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, MINI_BOTTOM - CHROME_BOTTOM], extrapolate: 'clamp' }) },
                 ],
               }}>
                 <PlayerBar isHome={miniIsHome} flush />
@@ -119,7 +121,7 @@ export default ({
                   zIndex: 1,
                   // 原型：标签栏只向下滑出，不做缩放/淡出
                   transform: [
-                    { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, 120] }) },
+                    { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [0, 120], extrapolate: 'clamp' }) },
                   ],
                 }}
               >

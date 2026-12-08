@@ -17,7 +17,8 @@ import commonState from '@/store/common/state'
  */
 export const settingsSwipeProgress = new Animated.Value(0)
 
-const DURATION = 260
+/** 与推入页收起（pageChromeProgress）一致：500ms + cubic-bezier(.32,.72,0,1) */
+const DURATION = 500
 const ease = Easing.bezier(0.32, 0.72, 0, 1)
 /** 标签页淡出 280ms，复位要等它结束，否则设置页会闪回视野 */
 const RESET_DELAY = 320

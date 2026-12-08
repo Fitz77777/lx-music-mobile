@@ -1,5 +1,5 @@
-import { useMemo, useRef } from 'react'
-import { PanResponder, Platform, SafeAreaView, View, useWindowDimensions } from 'react-native'
+import { useEffect, useMemo, useRef } from 'react'
+import { Animated, Easing, PanResponder, Platform, SafeAreaView, View, useWindowDimensions } from 'react-native'
 import { useNavActiveId, useStatusbarHeight } from '@/store/common/hook'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import IOSBackdrop from '@/components/ios/Backdrop'
@@ -8,6 +8,7 @@ import SizeView from '@/components/SizeView'
 import StatusBar from '@/components/common/StatusBar'
 import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import { FLOATING_CHROME_HEIGHT } from '@/components/player/FloatingChrome'
+import ErrorBoundary from '@/components/common/ErrorBoundary'
 import PageStack from '@/navigation/PageStack'
 import { isPageDragLocked } from '@/navigation/pageDragLock'
 import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
@@ -37,6 +38,17 @@ export default () => {
   // 设置页是推入式全屏页 / 设置标签页，隐藏底部标签栏与迷你播放器
   const showBottomOverlay = activeId != 'nav_setting'
 
+  // 冷启动时整页淡入：启动图会先铺同色底，内容淡入而不是「啪」地一次画出来
+  const introAnim = useRef(new Animated.Value(0)).current
+  useEffect(() => {
+    Animated.timing(introAnim, {
+      toValue: 1,
+      duration: 260,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start()
+  }, [introAnim])
+
   const settingsActive = activeId == 'nav_setting'
   const settingsActiveRef = useRef(settingsActive)
   settingsActiveRef.current = settingsActive
@@ -64,25 +76,29 @@ export default () => {
   }), [width])
 
   return (
+    <ErrorBoundary>
     <View style={{ flex: 1, backgroundColor: colors.solidBackground }}>
       <IOSBackdrop />
       <StatusBar />
       <SizeView />
-      <View style={{ flex: 1 }} {...pan.panHandlers}>
-        {/* 顶部安全区固定占位：设置页的标题栏画在页面内部，进出设置时不再改变内容区高度 */}
-        {
-          Platform.OS == 'ios'
-            ? <SafeAreaView style={{ backgroundColor: 'transparent' }} />
-            : <View style={{ height: statusBarHeight }} />
-        }
-        <View style={{ flex: 1 }}>
-          <BottomOverlayInsetProvider value={showBottomOverlay ? FLOATING_CHROME_HEIGHT : insets.bottom}>
-            <Main />
-          </BottomOverlayInsetProvider>
+      <Animated.View style={{ flex: 1, opacity: introAnim }}>
+        <View style={{ flex: 1 }} {...pan.panHandlers}>
+          {/* 顶部安全区固定占位：设置页的标题栏画在页面内部，进出设置时不再改变内容区高度 */}
+          {
+            Platform.OS == 'ios'
+              ? <SafeAreaView style={{ backgroundColor: 'transparent' }} />
+              : <View style={{ height: statusBarHeight }} />
+          }
+          <View style={{ flex: 1 }}>
+            <BottomOverlayInsetProvider value={showBottomOverlay ? FLOATING_CHROME_HEIGHT : insets.bottom}>
+              <Main />
+            </BottomOverlayInsetProvider>
+          </View>
         </View>
-      </View>
-      <PageStack />
+        <PageStack />
+      </Animated.View>
       <IOSToast bottomOffset={168} />
     </View>
+    </ErrorBoundary>
   )
 }

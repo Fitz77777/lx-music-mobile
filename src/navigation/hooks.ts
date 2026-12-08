@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { type EmitterSubscription } from 'react-native'
 import { Navigation } from 'react-native-navigation'
 
-import { isStackPage, onPageAppear } from './pageStack'
+import { isStackPage, onPageAppear } from './pageStackStore'
 
 export const useNavigationCommandComplete = (callback = () => {}) => {
   useEffect(() => {

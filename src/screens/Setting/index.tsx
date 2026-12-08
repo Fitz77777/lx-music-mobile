@@ -5,6 +5,8 @@ import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import IOSBackdrop from '@/components/ios/Backdrop'
 import IOSIcon from '@/components/ios/Icon'
 import IOSText from '@/components/ios/Text'
+import NativeGlass from '@/components/ios/NativeGlass'
+import { hasNativeGlassView, isLiquidGlassSupported } from '@/utils/nativeModules/liquidGlass'
 import { closeOverlay } from '@/navigation/overlayTransition'
 import { isPageDragLocked } from '@/navigation/pageDragLock'
 import Basic from '@/screens/Home/Views/Setting/settings/Basic'
@@ -54,6 +56,7 @@ const SettingContent = ({ id }: { id: SettingScreenIds }) => {
  */
 export default ({ componentId, id }: Props) => {
   const { colors, hairline } = useIOSTheme()
+  const useNativeGlass = isLiquidGlassSupported && hasNativeGlassView
   const pageBackground = colors.solidBackground
   const insets = useSafeAreaInsets()
   const t = useI18n()
@@ -96,13 +99,17 @@ export default ({ componentId, id }: Props) => {
                 borderRadius: 22,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: colors.solidCard,
-                borderWidth: hairline,
+                // 原生玻璃时底色透明、不描边，由 NativeGlass 提供材质与边缘
+                backgroundColor: useNativeGlass ? 'transparent' : colors.solidCard,
+                borderWidth: useNativeGlass ? 0 : hairline,
                 borderColor: colors.rowSeparator,
                 opacity: pressed ? 0.7 : 1,
                 elevation: 2,
               })}
             >
+              {useNativeGlass
+                ? <NativeGlass effect="regular" cornerRadius={22} />
+                : null}
               <IOSIcon name="chevron-left" size={22} color={colors.label} />
             </Pressable>
             <IOSText

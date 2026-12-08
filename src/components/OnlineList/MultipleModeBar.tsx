@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, forwardRef, useImperativeHandle } from 'react'
-import { Animated, Pressable } from 'react-native'
+import { Animated, Pressable, View } from 'react-native'
 
 import { useI18n } from '@/lang'
 import GlassSurface from '@/components/ios/Glass'
@@ -14,9 +14,15 @@ export type SelectMode = 'single' | 'range'
 /** 底部批量操作条占用高度（条目本身 + 与屏幕底边的间距） */
 export const MULTI_SELECT_BAR_HEIGHT = 83
 
-const TOP_BAR_HEIGHT = 44
+/** 顶部多选栏高度（列表按它计算锚点，避免盖住所选行） */
+export const MULTI_SELECT_TOP_HEIGHT = 44
+/** 顶部多选栏与所选行之间的间距 */
+export const MULTI_SELECT_TOP_GAP = 8
+
 const BATCH_HEIGHT = 62
 const BATCH_GAP = 21
+/** 顶部多选栏距离列表容器（或安全区）的最小间距 */
+const TOP_MIN_GAP = 6
 
 export interface MultipleModeBarProps {
   /** 当前已选数量（0 时操作项置灰） */
@@ -24,8 +30,15 @@ export interface MultipleModeBarProps {
   onPlaySelected: () => void
   onPlayLaterSelected: () => void
   onAddSelected: () => void
+  /** 传入后在末尾追加「移除」（本地歌单等需要从当前列表删除的场景） */
+  onRemoveSelected?: () => void
   onSelectAll: (isAll: boolean) => void
   onExitSelectMode: () => void
+  /**
+   * 多选时列表需要为顶部工具条预留的高度（多选结束后回调 0）。
+   * 列表把它加到 contentContainerStyle 的 paddingTop，避免工具条压住前几行。
+   */
+  onTopInsetChange?: (inset: number) => void
 }
 export interface MultipleModeBarType {
   show: () => void
@@ -54,8 +67,10 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
   onPlaySelected,
   onPlayLaterSelected,
   onAddSelected,
+  onRemoveSelected,
   onSelectAll,
   onExitSelectMode,
+  onTopInsetChange,
 }, ref) => {
   const t = useI18n()
   const { accent, colors } = useIOSTheme()
@@ -64,6 +79,31 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
   const [mounted, setMounted] = useState(false)
   const animShow = useRef(new Animated.Value(0)).current
   const [isSelectAll, setIsSelectAll] = useState(false)
+  const rootRef = useRef<View>(null)
+  // 顶部栏的 top：列表容器贴屏幕顶时要让开状态栏，容器本身已在状态栏下方时贴顶即可
+  const [minTop, setMinTop] = useState(insets.top + TOP_MIN_GAP)
+
+  const measureMinTop = useCallback(() => {
+    rootRef.current?.measureInWindow((_x, y) => {
+      const top = Math.max(TOP_MIN_GAP, insets.top + TOP_MIN_GAP - y)
+      setMinTop(prev => Math.abs(prev - top) > 0.5 ? top : prev)
+    })
+  }, [insets.top])
+
+  useEffect(() => {
+    if (mounted) measureMinTop()
+  }, [mounted, measureMinTop])
+
+  // 把「工具条实际占用的高度」告诉列表，列表据此在顶部留出空间
+  useEffect(() => {
+    onTopInsetChange?.(visible ? minTop + MULTI_SELECT_TOP_HEIGHT + MULTI_SELECT_TOP_GAP : 0)
+  }, [visible, minTop, onTopInsetChange])
+
+  // 组件卸载（例如多选中直接滑走）时清掉预留，避免列表顶部一直空一块
+  useEffect(() => {
+    if (!mounted) return
+    return () => { onTopInsetChange?.(0) }
+  }, [mounted, onTopInsetChange])
 
   useImperativeHandle(ref, () => ({
     show() {
@@ -85,7 +125,7 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
     requestAnimationFrame(() => {
       Animated.spring(animShow, {
         toValue: 1,
-        useNativeDriver: true,
+        useNativeDriver: false,
         damping: 18,
         stiffness: 220,
         mass: 0.9,
@@ -98,7 +138,7 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
     Animated.timing(animShow, {
       toValue: 0,
       duration: 180,
-      useNativeDriver: true,
+      useNativeDriver: false,
     }).start(finished => {
       if (!finished) return
       setMounted(false)
@@ -119,11 +159,15 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
     onSelectAll(selectAll)
   }, [isSelectAll, onSelectAll])
 
-  const actions = useMemo<BatchAction[]>(() => [
-    { key: 'play', label: t('play'), icon: 'play', onPress: onPlaySelected },
-    { key: 'later', label: t('play_later'), icon: 'music_time', onPress: onPlayLaterSelected },
-    { key: 'add', label: t('add_to_short'), icon: 'add-music', onPress: onAddSelected },
-  ], [t, onPlaySelected, onPlayLaterSelected, onAddSelected])
+  const actions = useMemo<BatchAction[]>(() => {
+    const items: BatchAction[] = [
+      { key: 'play', label: t('play'), icon: 'play', onPress: onPlaySelected },
+      { key: 'later', label: t('play_later'), icon: 'music_time', onPress: onPlayLaterSelected },
+      { key: 'add', label: t('add_to_short'), icon: 'add-music', onPress: onAddSelected },
+    ]
+    if (onRemoveSelected) items.push({ key: 'remove', label: t('delete'), icon: 'minus-box', danger: true, onPress: onRemoveSelected })
+    return items
+  }, [t, onPlaySelected, onPlayLaterSelected, onAddSelected, onRemoveSelected])
 
   if (!mounted) return null
 
@@ -132,16 +176,23 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
     ? t('list_select_count', { num: selectedCount })
     : t('list_select_none')
 
+  // 顶部栏固定在列表容器顶部（跟随滚动保持悬浮），列表自己留出对应高度，互不遮挡
+  const topBarTop = minTop
+
   return (
-    <>
-      {/* 顶部吸顶胶囊：全选 / 已选数量 / 完成 */}
+    <View
+      ref={rootRef}
+      pointerEvents="box-none"
+      style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
+    >
+      {/* 顶部多选胶囊：全选 / 已选数量 / 完成 */}
       <Animated.View
         pointerEvents={visible ? 'auto' : 'none'}
         style={{
           position: 'absolute',
           left: 14,
           right: 14,
-          top: insets.top + 6,
+          top: topBarTop,
           opacity: animShow,
           transform: [
             { translateY: animShow.interpolate({ inputRange: [0, 1], outputRange: [-10, 0] }) },
@@ -153,7 +204,7 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
           intensity="regular"
           androidBlur
           shadow="float"
-          style={{ height: TOP_BAR_HEIGHT }}
+          style={{ height: MULTI_SELECT_TOP_HEIGHT }}
           contentStyle={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 }}
         >
           <Pressable
@@ -256,6 +307,6 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
           ))}
         </GlassSurface>
       </Animated.View>
-    </>
+    </View>
   )
 })

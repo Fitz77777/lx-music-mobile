@@ -33,7 +33,7 @@ export interface OnlineListProps {
   onMultiSelectModeChange?: (selecting: boolean) => void
 }
 export interface OnlineListType {
-  setList: (list: LX.Music.MusicInfoOnline[], isAppend?: boolean, showSource?: boolean) => void
+  setList: (list: LX.Music.MusicInfoOnline[], isAppend?: boolean) => void
   setStatus: (val: Status) => void
 }
 
@@ -58,11 +58,13 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
   const listMusicMultiAddRef = useRef<ListAddMultiType>(null)
   const listMenuRef = useRef<ListMenuType>(null)
   const [selectedCount, setSelectedCount] = useState(0)
+  // 多选时顶部工具条占用的高度，列表据此在顶部留白
+  const [multiTopInset, setMultiTopInset] = useState(0)
   // const loadingMaskRef = useRef<LoadingMaskType>(null)
 
   useImperativeHandle(ref, () => ({
-    setList(list, isAppend = false, showSource = false) {
-      listRef.current?.setList(list, isAppend, showSource)
+    setList(list, isAppend = false) {
+      listRef.current?.setList(list, isAppend)
       multipleModeBarRef.current?.setIsSelectAll(false)
     },
     setStatus(val) {
@@ -127,6 +129,7 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
           onMuiltSelectMode={hancelMultiSelect}
           onSelectAll={isAll => multipleModeBarRef.current?.setIsSelectAll(isAll)}
           onSelectChange={setSelectedCount}
+          multiSelectTopInset={multiTopInset}
           onRefresh={onRefresh}
           onLoadMore={onLoadMore}
           onPlayList={onPlayList}
@@ -141,6 +144,7 @@ export default forwardRef<OnlineListType, OnlineListProps>(({
         <MultipleModeBar
           ref={multipleModeBarRef}
           selectedCount={selectedCount}
+          onTopInsetChange={setMultiTopInset}
           onPlaySelected={handlePlaySelected}
           onPlayLaterSelected={handlePlayLaterSelected}
           onAddSelected={handleAddSelected}

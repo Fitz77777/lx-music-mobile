@@ -1,6 +1,6 @@
 import { playList } from '@/core/player/player'
-import { useMemo, useRef, useState, useEffect, forwardRef, useImperativeHandle } from 'react'
-import { FlatList, type NativeScrollEvent, type NativeSyntheticEvent, type FlatListProps } from 'react-native'
+import { useMemo, useRef, useState, useEffect, forwardRef, useImperativeHandle, type ReactNode } from 'react'
+import { FlatList, View, type NativeScrollEvent, type NativeSyntheticEvent, type FlatListProps } from 'react-native'
 
 import listState from '@/store/list/state'
 import playerState from '@/store/player/state'
@@ -15,6 +15,7 @@ import type { SelectMode } from './MultipleModeBar'
 import { useActiveListId } from '@/store/list/hook'
 import { useSettingValue } from '@/store/setting/hook'
 import { useIOSHomeBottomInset } from '@/theme/ios/useIOSBottomInset'
+import { MULTI_SELECT_BAR_HEIGHT } from '@/components/OnlineList/MultipleModeBar'
 
 type FlatListType = FlatListProps<LX.Music.MusicInfo>
 
@@ -22,6 +23,8 @@ export interface ListProps {
   onShowMenu: (musicInfo: LX.Music.MusicInfo, index: number, position: Position) => void
   onMuiltSelectMode: () => void
   onSelectAll: (isAll: boolean) => void
+  /** 已选数量变化（多选栏按钮置灰用） */
+  onSelectChange?: (count: number) => void
   /** iOS：点击行内音源标签打开换源面板（Android 忽略） */
   onToggleSource?: (musicInfo: LX.Music.MusicInfo) => void
   showCover?: boolean
@@ -29,6 +32,12 @@ export interface ListProps {
   listId?: string
   /** 进入页面时从列表顶部开始，不恢复上次滚动位置 */
   startAtTop?: boolean
+  /** 多选时顶部工具条占用的高度（没有列表头时列表据此在顶部留出空间） */
+  multiSelectTopInset?: number
+  /** 列表头（歌单详情里放封面/标题/播放全部，跟着列表一起滚动） */
+  ListHeaderComponent?: ReactNode
+  /** 滚动偏移（歌单详情据此显示悬停表头） */
+  onScroll?: (offsetY: number) => void
 }
 export interface ListType {
   setIsMultiSelectMode: (isMultiSelectMode: boolean) => void
@@ -52,13 +61,14 @@ const usePlayIndex = () => {
 }
 
 
-const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, onSelectAll, onToggleSource, showCover = true, listId, startAtTop = false }, ref) => {
+const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, onSelectAll, onSelectChange, onToggleSource, showCover = true, listId, startAtTop = false, multiSelectTopInset = 0, ListHeaderComponent, onScroll }, ref) => {
   // const t = useI18n()
   const flatListRef = useRef<FlatList>(null)
   const bottomInset = useIOSHomeBottomInset()
   const [currentList, setList] = useState<LX.List.ListMusics>([])
   const listFirstScrollRef = useRef(false)
   const isMultiSelectModeRef = useRef(false)
+  const [multiSelect, setMultiSelect] = useState(false)
   const selectModeRef = useRef<SelectMode>('single')
   const prevSelectIndexRef = useRef(-1)
   const [selectedList, setSelectedList] = useState<LX.List.ListMusics>([])
@@ -66,6 +76,8 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
   const currentListIdRef = useRef('')
   const waitJumpListPositionRef = useRef(false)
   const rowInfo = useRef(getRowInfo())
+  // 列表头高度（getItemLayout / 滚动定位要把这段算进去）
+  const headerHeightRef = useRef(0)
   const isShowAlbumName = useSettingValue('list.isShowAlbumName')
   const isShowInterval = useSettingValue('list.isShowInterval')
   // console.log('render music list')
@@ -73,6 +85,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
   useImperativeHandle(ref, () => ({
     setIsMultiSelectMode(isMultiSelectMode) {
       isMultiSelectModeRef.current = isMultiSelectMode
+      setMultiSelect(isMultiSelectMode)
       if (!isMultiSelectMode) {
         prevSelectIndexRef.current = -1
         handleUpdateSelectedList([])
@@ -90,6 +103,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
       }
       selectedListRef.current = list
       setSelectedList(list)
+      onSelectChange?.(list.length)
     },
     getSelectedList() {
       return selectedListRef.current
@@ -121,6 +135,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
           if (currentListIdRef.current != id) return
           selectedListRef.current = []
           setSelectedList([])
+          onSelectChange?.(0)
           setList([...list])
           requestAnimationFrame(() => {
             isUpdateingList = false
@@ -146,6 +161,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
         if (currentListIdRef.current != id) return
         selectedListRef.current = []
         setSelectedList([])
+        onSelectChange?.(0)
         setList([...list])
       })
     }
@@ -186,7 +202,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
       global.app_event.off('myListMusicUpdate', handleChange)
       global.app_event.off('jumpListPosition', handleJumpPosition)
     }
-  }, [listId, startAtTop])
+  }, [listId, startAtTop, onSelectChange])
 
   const activeIndex = usePlayIndex()
   const handlePlay = (index: number) => {
@@ -198,6 +214,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
     else if (selectedListRef.current.length == currentList.length) onSelectAll(false)
     selectedListRef.current = newList
     setSelectedList(newList)
+    onSelectChange?.(newList.length)
   }
   const handleSelect = (item: LX.Music.MusicInfo, pressIndex: number) => {
     let newList: LX.List.ListMusics
@@ -252,6 +269,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
   }
 
   const handleScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
+    onScroll?.(nativeEvent.contentOffset.y)
     if (listFirstScrollRef.current) {
       listFirstScrollRef.current = false
       return
@@ -279,15 +297,26 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
   )
   const getkey: FlatListType['keyExtractor'] = item => item.id
   const getItemLayout: FlatListType['getItemLayout'] = (data, index) => {
-    return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }
+    return { length: ITEM_HEIGHT, offset: headerHeightRef.current + 4 + ITEM_HEIGHT * index, index }
   }
+
+  // 列表头（歌单详情的封面/标题/播放全部）包一层量高度，getItemLayout 要用
+  const headerComponent = ListHeaderComponent
+    ? (
+        <View onLayout={e => { headerHeightRef.current = e.nativeEvent.layout.height }}>
+          {ListHeaderComponent}
+        </View>
+      )
+    : null
 
   return (
     <FlatList
       ref={flatListRef}
       contentInsetAdjustmentBehavior="never"
       onScroll={handleScroll}
+      scrollEventThrottle={16}
       style={styles.list}
+      ListHeaderComponent={headerComponent}
       data={currentList}
       maxToRenderPerBatch={4}
       numColumns={rowInfo.current.rowNum}
@@ -300,7 +329,12 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
       keyExtractor={getkey}
       extraData={activeIndex}
       getItemLayout={getItemLayout}
-      contentContainerStyle={{ paddingTop: 4, paddingBottom: bottomInset + 8 }}
+      contentContainerStyle={{
+        // 没有列表头（抽屉里的列表）时，多选工具条会直接压住第一行，留出同高空间
+        paddingTop: 4 + (multiSelect && !ListHeaderComponent ? multiSelectTopInset : 0),
+        // 底部同理：多选时迷你播放器让位，只需给批量操作条留位置
+        paddingBottom: multiSelect ? MULTI_SELECT_BAR_HEIGHT + 8 : bottomInset + 8,
+      }}
     />
   )
 })

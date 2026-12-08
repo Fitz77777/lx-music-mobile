@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import listState from '@/store/list/state'
 import ListMenu, { type ListMenuType, type Position, type SelectInfo } from './ListMenu'
@@ -9,15 +9,25 @@ import ListMusicMultiAdd, { type MusicMultiAddModalType as ListAddMultiType } fr
 import { createStyle } from '@/utils/tools'
 import { type LayoutChangeEvent, View } from 'react-native'
 import ActiveList, { type ActiveListType } from './ActiveList'
-import MultipleModeBar, { type SelectMode, type MultipleModeBarType } from './MultipleModeBar'
+import MultipleModeBar, { type MultipleModeBarType } from '@/components/OnlineList/MultipleModeBar'
 import ListSearchBar, { type ListSearchBarType } from './ListSearchBar'
 import ListMusicSearch, { type ListMusicSearchType } from './ListMusicSearch'
 import MusicPositionModal, { type MusicPositionModalType } from './MusicPositionModal'
 import MetadataEditModal, { type MetadataEditType, type MetadataEditProps } from '@/components/MetadataEditModal'
 import MusicToggleModal, { type MusicToggleModalType } from './MusicToggleModal'
+import { playListById } from '@/core/player/player'
 
 
-export default ({ showActiveList = true, showCover = true, listId, startAtTop = false }: { showActiveList?: boolean, showCover?: boolean, listId?: string, startAtTop?: boolean } = {}) => {
+export default ({ showActiveList = true, showCover = true, listId, startAtTop = false, header, onScroll, onMultiSelectModeChange }: {
+  showActiveList?: boolean
+  showCover?: boolean
+  listId?: string
+  startAtTop?: boolean
+  header?: ReactNode
+  onScroll?: (offsetY: number) => void
+  /** 进入 / 退出多选（页面顶部的悬停表头要让位） */
+  onMultiSelectModeChange?: (selecting: boolean) => void
+} = {}) => {
   // const t = useI18n()
   const activeListRef = useRef<ActiveListType>(null)
   const listMusicSearchRef = useRef<ListMusicSearchType>(null)
@@ -34,29 +44,48 @@ export default ({ showActiveList = true, showCover = true, listId, startAtTop = 
   const isShowMultipleModeBar = useRef(false)
   const isShowSearchBarModeBar = useRef(false)
   const selectedInfoRef = useRef<SelectInfo>()
+  const [selectedCount, setSelectedCount] = useState(0)
+  // 多选时顶部工具条占用的高度，列表据此在顶部留白
+  const [multiTopInset, setMultiTopInset] = useState(0)
   // console.log('render index list')
 
   const hancelMultiSelect = useCallback(() => {
-    if (isShowSearchBarModeBar.current) {
-      multipleModeBarRef.current?.setVisibleBar(false)
-    } else activeListRef.current?.setVisibleBar(false)
+    if (!isShowSearchBarModeBar.current) activeListRef.current?.setVisibleBar(false)
     isShowMultipleModeBar.current = true
     multipleModeBarRef.current?.show()
     listRef.current?.setIsMultiSelectMode(true)
-  }, [])
+    onMultiSelectModeChange?.(true)
+  }, [onMultiSelectModeChange])
   const hancelExitSelect = useCallback(() => {
-    if (isShowSearchBarModeBar.current) {
-      multipleModeBarRef.current?.setVisibleBar(true)
-    } else activeListRef.current?.setVisibleBar(true)
-    // console.log('hancelExitSelect', isShowSearchBarModeBar.current)
+    if (!isShowSearchBarModeBar.current) activeListRef.current?.setVisibleBar(true)
     multipleModeBarRef.current?.exitSelectMode()
     listRef.current?.setIsMultiSelectMode(false)
     isShowMultipleModeBar.current = false
-  }, [])
-  const hancelSwitchSelectMode = useCallback((mode: SelectMode) => {
-    multipleModeBarRef.current?.setSwitchMode(mode)
-    listRef.current?.setSelectMode(mode)
-  }, [])
+    onMultiSelectModeChange?.(false)
+  }, [onMultiSelectModeChange])
+  const getSelectedList = useCallback(() => listRef.current?.getSelectedList() ?? [], [])
+  const handlePlaySelected = useCallback(() => {
+    const selected = getSelectedList()
+    if (!selected.length) return
+    // 从选中项的第一首开始播放当前歌单
+    void playListById(listState.activeListId, selected[0].id)
+    hancelExitSelect()
+  }, [getSelectedList, hancelExitSelect])
+  const handlePlayLaterSelected = useCallback(() => {
+    const selected = getSelectedList()
+    if (!selected.length) return
+    handlePlayLater(listState.activeListId, selected[0], selected, hancelExitSelect)
+  }, [getSelectedList, hancelExitSelect])
+  const handleAddSelected = useCallback(() => {
+    const selected = getSelectedList()
+    if (!selected.length) return
+    listMusicMultiAddRef.current?.show({ selectedList: selected, listId: listState.activeListId, isMove: false })
+  }, [getSelectedList])
+  const handleRemoveSelected = useCallback(() => {
+    const selected = getSelectedList()
+    if (!selected.length) return
+    handleRemove(listState.activeListId, selected[0], selected, hancelExitSelect)
+  }, [getSelectedList, hancelExitSelect])
   const hancelScrollToTop = useCallback(() => {
     listRef.current?.scrollToTop()
   }, [])
@@ -72,19 +101,16 @@ export default ({ showActiveList = true, showCover = true, listId, startAtTop = 
   }, [])
   const handleShowSearch = useCallback(() => {
     isShowSearchBarModeBar.current = true
-    if (isShowMultipleModeBar.current) {
-      multipleModeBarRef.current?.setVisibleBar(false)
-    } else activeListRef.current?.setVisibleBar(false)
+    // 新多选栏没有「隐藏」态，搜索时直接退出多选，避免两条玻璃条叠在一起
+    if (isShowMultipleModeBar.current) hancelExitSelect()
+    else activeListRef.current?.setVisibleBar(false)
     listSearchBarRef.current?.show()
-  }, [])
+  }, [hancelExitSelect])
   const handleExitSearch = useCallback(() => {
     isShowSearchBarModeBar.current = false
     listMusicSearchRef.current?.hide()
     listSearchBarRef.current?.hide()
-    // console.log('handleExitSearch', isShowMultipleModeBar.current)
-    if (isShowMultipleModeBar.current) {
-      multipleModeBarRef.current?.setVisibleBar(true)
-    } else activeListRef.current?.setVisibleBar(true)
+    if (!isShowMultipleModeBar.current) activeListRef.current?.setVisibleBar(true)
   }, [])
   const handleScrollToInfo = useCallback((info: LX.Music.MusicInfo) => {
     listRef.current?.scrollToInfo(info)
@@ -131,12 +157,6 @@ export default ({ showActiveList = true, showCover = true, listId, startAtTop = 
     <View style={styles.container}>
       <View style={{ zIndex: 2 }}>
         {showActiveList ? <ActiveList ref={activeListRef} onShowSearchBar={handleShowSearch} onScrollToTop={hancelScrollToTop} /> : null}
-        <MultipleModeBar
-          ref={multipleModeBarRef}
-          onSwitchMode={hancelSwitchSelectMode}
-          onSelectAll={isAll => listRef.current?.selectAll(isAll)}
-          onExitSelectMode={hancelExitSelect}
-        />
         <ListSearchBar
           ref={listSearchBarRef}
           onSearch={keyword => listMusicSearchRef.current?.search(keyword, layoutHeightRef.current)}
@@ -149,14 +169,29 @@ export default ({ showActiveList = true, showCover = true, listId, startAtTop = 
           onShowMenu={showMenu}
           onMuiltSelectMode={hancelMultiSelect}
           onSelectAll={isAll => multipleModeBarRef.current?.setIsSelectAll(isAll)}
+          onSelectChange={setSelectedCount}
+          multiSelectTopInset={multiTopInset}
           onToggleSource={info => musicToggleModalRef.current?.show({ musicInfo: info, listId: listState.activeListId })}
           showCover={showCover}
           listId={listId}
           startAtTop={startAtTop}
+          ListHeaderComponent={header}
+          onScroll={onScroll}
         />
         <ListMusicSearch
           ref={listMusicSearchRef}
           onScrollToInfo={handleScrollToInfo}
+        />
+        <MultipleModeBar
+          ref={multipleModeBarRef}
+          selectedCount={selectedCount}
+          onTopInsetChange={setMultiTopInset}
+          onPlaySelected={handlePlaySelected}
+          onPlayLaterSelected={handlePlayLaterSelected}
+          onAddSelected={handleAddSelected}
+          onRemoveSelected={handleRemoveSelected}
+          onSelectAll={isAll => listRef.current?.selectAll(isAll)}
+          onExitSelectMode={hancelExitSelect}
         />
       </View>
       <ListMusicAdd ref={listMusicAddRef} onAdded={hancelExitSelect} />

@@ -64,7 +64,6 @@ export default memo(({
   rowInfo,
   isShowAlbumName,
   isShowInterval,
-  showSource,
   showCover = true,
   isFirst = false,
   isLast = false,
@@ -74,7 +73,6 @@ export default memo(({
   item: LX.Music.MusicInfoOnline
   index: number
   activeIndex?: number
-  showSource?: boolean
   onPress: (item: LX.Music.MusicInfoOnline, index: number) => void
   onLongPress: (item: LX.Music.MusicInfoOnline, index: number) => void
   onShowMenu: (item: LX.Music.MusicInfoOnline, index: number, position: { x: number, y: number, w: number, h: number }) => void
@@ -240,17 +238,6 @@ export default memo(({
               allowFontScaling={false}
               style={{ flexShrink: 1, lineHeight: 17 }}
             >{singer}</IOSText>
-            {showSource
-              ? (
-                  <IOSText
-                    size={13}
-                    color={colors.secondaryLabel}
-                    numberOfLines={1}
-                    allowFontScaling={false}
-                    style={{ lineHeight: 17 }}
-                  >{item.source}</IOSText>
-                )
-              : null}
           </View>
         </View>
         {

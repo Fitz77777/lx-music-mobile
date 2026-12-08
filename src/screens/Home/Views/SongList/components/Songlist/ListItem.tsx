@@ -7,6 +7,8 @@ import IOSText from '@/components/ios/Text'
 import CoverArt from '@/components/ios/CoverArt'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
+import { useSettingValue } from '@/store/setting/hook'
+import { useI18n } from '@/lang'
 
 /** iOS 26 歌单卡片（原型 .card）：22pt 圆角封面 + 白色玻璃角标 + 两行标题 */
 export default memo(({ item, index, width, showSource, onPress }: {
@@ -17,6 +19,8 @@ export default memo(({ item, index, width, showSource, onPress }: {
   onPress: (item: ListInfoItem, index: number) => void
 }) => {
   const { spacing } = useIOSTheme()
+  const sourceNameType = useSettingValue('common.sourceNameType')
+  const t = useI18n()
 
   if (!item.source) return <View style={{ width, marginBottom: spacing.xl }} />
 
@@ -53,7 +57,7 @@ export default memo(({ item, index, width, showSource, onPress }: {
           radius={22}
           nativeID={`${NAV_SHEAR_NATIVE_IDS.songlistDetail_pic}_from_${item.id}`}
         >
-          {showSource ? chip(item.source) : null}
+          {showSource ? chip(t(`source_${sourceNameType}_${item.source}` as 'source_alias_wy')) : null}
           {item.play_count ? chip(item.play_count, 'play', true) : null}
         </CoverArt>
       </Pressable>

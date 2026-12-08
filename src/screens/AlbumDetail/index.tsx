@@ -53,7 +53,7 @@ export default memo(({ componentId, albumInfo }: { componentId: string, albumInf
       const convertedList = data.list.map(m => toNewMusicInfo(m)) as LX.Music.MusicInfoOnline[]
       // 接口没返回的字段保留列表页带过来的信息
       setAlbumDetail({ info: { ...albumInfo, ...data.info }, list: convertedList })
-      listRef.current?.setList(convertedList, false, false)
+      listRef.current?.setList(convertedList, false)
       listRef.current?.setStatus('end')
     }).catch(() => {
       toast(isRefresh ? '刷新专辑信息失败' : '获取专辑信息失败')

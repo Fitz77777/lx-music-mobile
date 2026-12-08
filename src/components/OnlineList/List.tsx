@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, forwardRef, useImperativeHandle } from 'react'
-import { FlatList, type FlatListProps, RefreshControl, View } from 'react-native'
+import { FlatList, type FlatListProps, RefreshControl, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
 
 // import { useMusicList } from '@/store/list/hook'
 import ListItem, { ITEM_HEIGHT } from './ListItem'
@@ -38,9 +38,11 @@ export interface ListProps {
   /** 歌曲行合并进同一个圆角卡片（歌单详情） */
   carded?: boolean
   onScroll?: (offsetY: number) => void
+  /** 多选时顶部工具条占用的高度（列表据此在顶部留出空间） */
+  multiSelectTopInset?: number
 }
 export interface ListType {
-  setList: (list: LX.Music.MusicInfoOnline[], isAppend: boolean, showSource: boolean) => void
+  setList: (list: LX.Music.MusicInfoOnline[], isAppend?: boolean) => void
   setIsMultiSelectMode: (isMultiSelectMode: boolean) => void
   setSelectMode: (mode: SelectMode) => void
   selectAll: (isAll: boolean) => void
@@ -66,13 +68,13 @@ const List = forwardRef<ListType, ListProps>(({
   showCover,
   carded = false,
   onScroll,
+  multiSelectTopInset = 0,
 }, ref) => {
   // const t = useI18n()
   const theme = useTheme()
   const bottomInset = useIOSHomeBottomInset()
   const flatListRef = useRef<FlatList>(null)
   const [currentList, setList] = useState<LX.Music.MusicInfoOnline[]>([])
-  const [showSource, setShowSource] = useState(false)
   const isMultiSelectModeRef = useRef(false)
   const selectModeRef = useRef<SelectMode>('single')
   const prevSelectIndexRef = useRef(-1)
@@ -87,9 +89,8 @@ const List = forwardRef<ListType, ListProps>(({
   // console.log('render music list')
 
   useImperativeHandle(ref, () => ({
-    setList(list, isAppend, showSource) {
+    setList(list, isAppend) {
       setList(list)
-      setShowSource(showSource)
       if (!isAppend && selectedListRef.current.length) {
         setSelectedList(selectedListRef.current = [])
         onSelectChange?.(0)
@@ -193,7 +194,6 @@ const List = forwardRef<ListType, ListProps>(({
     <ListItem
       item={item}
       index={index}
-      showSource={showSource}
       showCover={showCover}
       onPress={handlePress}
       onLongPress={handleLongPress}
@@ -237,11 +237,16 @@ const List = forwardRef<ListType, ListProps>(({
         break
     }
     return (
-      <View style={{ width: '100%', paddingBottom: visibleMultiSelect ? MULTI_SELECT_BAR_HEIGHT : 0 }} >
+      <View style={{ width: '100%' }}>
         <Footer label={label} onLoadMore={onLoadMore} />
       </View>
     )
-  }, [onLoadMore, status, visibleMultiSelect])
+  }, [onLoadMore, status])
+
+
+  const handleScrollEvent = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    onScroll?.(e.nativeEvent.contentOffset.y)
+  }
 
   return (
     <FlatList
@@ -270,11 +275,15 @@ const List = forwardRef<ListType, ListProps>(({
       // 键盘弹出时点击列表行：第一次点击收起键盘，第二次才触发行的 onPress，
       // 无法直接播放/跳转；这里用 handled 让点击直接生效，键盘由滚动/收起逻辑处理
       keyboardShouldPersistTaps="handled"
-      onScroll={onScroll ? e => { onScroll(e.nativeEvent.contentOffset.y) } : undefined}
+      onScroll={onScroll != null ? handleScrollEvent : undefined}
       scrollEventThrottle={16}
-      contentContainerStyle={checkHomePagerIdle
-        ? { paddingBottom: bottomInset }
-        : (carded ? { paddingTop: 4 } : undefined)}
+      contentContainerStyle={{
+        // 没有列表头（例如搜索结果）时，多选工具条会直接压在第一行上，需要留出同高空间；
+        // 有列表头时工具条浮在头部上方/内容之上，不额外顶开布局
+        paddingTop: (carded ? 4 : 0) + (visibleMultiSelect && !ListHeaderComponent ? multiSelectTopInset : 0),
+        // 推入页同样要给底部迷你播放器留出空间；多选时迷你播放器让位，只需给批量操作条留位置
+        paddingBottom: visibleMultiSelect ? MULTI_SELECT_BAR_HEIGHT + 8 : bottomInset,
+      }}
     />
   )
 })

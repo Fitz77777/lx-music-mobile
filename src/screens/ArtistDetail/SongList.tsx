@@ -43,7 +43,7 @@ export default memo(({
       } else {
         songListRef.current?.setStatus(songs.hasMore ? 'idle' : 'end')
       }
-      songListRef.current?.setList(songs.list, songs.page > 1, false)
+      songListRef.current?.setList(songs.list, songs.page > 1)
     }
   }, [songs.list, songs.loading, songs.hasMore, songs.page, songs.error, activeTab])
 

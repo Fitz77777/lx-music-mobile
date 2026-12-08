@@ -512,6 +512,18 @@ final class LXEqualizerAudioMixController {
             }
         )
 
+        #if compiler(>=6.2)
+        // Xcode 26 / Swift 6.2 的 MTAudioProcessingTap 签名改为直接输出 CF 类型
+        var tap: MTAudioProcessingTap?
+        let status = MTAudioProcessingTapCreate(
+            kCFAllocatorDefault,
+            &callbacks,
+            kMTAudioProcessingTapCreationFlag_PostEffects,
+            &tap
+        )
+        guard status == noErr else { return nil }
+        return tap
+        #else
         var tap: Unmanaged<MTAudioProcessingTap>?
         let status = MTAudioProcessingTapCreate(
             kCFAllocatorDefault,
@@ -521,6 +533,7 @@ final class LXEqualizerAudioMixController {
         )
         guard status == noErr else { return nil }
         return tap?.takeRetainedValue()
+        #endif
     }
 
     private func prepare(with format: AudioStreamBasicDescription) {

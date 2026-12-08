@@ -63,6 +63,10 @@ buck-out/
 # Ruby / CocoaPods
 /ios/Pods/
 /vendor/bundle/
+# CocoaPods 生成物（CI/本地 pod install 时重新生成，不进版本库）
+/ios/LxMusicMobile.xcworkspace/
+/ios/Podfile.lock
+/ios/LxMusicMobile/PrivacyInfo.xcprivacy
 
 # testing
 /coverage

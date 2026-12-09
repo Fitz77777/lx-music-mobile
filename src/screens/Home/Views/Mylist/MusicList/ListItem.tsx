@@ -7,7 +7,7 @@ import useMusicPic from '@/utils/hooks/useMusicPic'
 import IOSText from '@/components/ios/Text'
 import { getSourceColor } from '@/components/ios/sourceColor'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import { useI18n } from '@/lang'
+import type { useI18n } from '@/lang'
 import type { RowInfo } from '@/utils/tools'
 
 /** iOS 歌曲行高（pt，原型 .srow min-height 58） */
@@ -35,7 +35,6 @@ export default memo(({
   onPress,
   onShowMenu,
   onLongPress,
-  selectedList,
   rowInfo,
   isShowAlbumName,
   isShowInterval,
@@ -45,6 +44,8 @@ export default memo(({
   showCover = true,
   onToggleSource,
   sourceNameType,
+  isSelected,
+  t,
 }: {
   item: LX.Music.MusicInfo
   index: number
@@ -52,7 +53,6 @@ export default memo(({
   onPress: (item: LX.Music.MusicInfo, index: number) => void
   onLongPress: (item: LX.Music.MusicInfo, index: number) => void
   onShowMenu: (item: LX.Music.MusicInfo, index: number, position: { x: number, y: number, w: number, h: number }) => void
-  selectedList: LX.Music.MusicInfo[]
   rowInfo: RowInfo
   isShowAlbumName: boolean
   isShowInterval: boolean
@@ -66,12 +66,13 @@ export default memo(({
   onToggleSource?: (item: LX.Music.MusicInfo) => void
   /** 音源名称显示方式，由列表层统一订阅 */
   sourceNameType: string
+  /** 是否被多选（由列表层用 Set 判定后传入，避免每行做 O(n) 的 includes） */
+  isSelected: boolean
+  /** 翻译函数，由列表层统一订阅语言变化 */
+  t: ReturnType<typeof useI18n>
 }) => {
   const { colors, accent, hairline, withAlpha, radius } = useIOSTheme()
-  const t = useI18n()
   const picUrl = useMusicPic(item.source, item.id, item.meta.picUrl, showCover)
-
-  const isSelected = selectedList.includes(item)
   const quality = item.meta && 'qualitys' in item.meta ? item.meta._qualitys : null
   const format = quality
     ? quality.flac24bit ? '24bit' : (quality.flac ?? quality.ape) ? 'FLAC' : quality['320k'] ? '320K' : ''
@@ -244,6 +245,7 @@ export default memo(({
     prevProps.sourceNameType === nextProps.sourceNameType &&
     prevProps.activeIndex != nextProps.index &&
     nextProps.activeIndex != nextProps.index &&
-    nextProps.selectedList.includes(nextProps.item) == prevProps.selectedList.includes(prevProps.item)
+    prevProps.isSelected === nextProps.isSelected &&
+    prevProps.t === nextProps.t
   )
 })

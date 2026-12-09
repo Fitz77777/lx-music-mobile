@@ -16,6 +16,7 @@ import { useActiveListId } from '@/store/list/hook'
 import { useSettingValue } from '@/store/setting/hook'
 import { useIOSHomeBottomInset } from '@/theme/ios/useIOSBottomInset'
 import { MULTI_SELECT_BAR_HEIGHT } from '@/components/OnlineList/MultipleModeBar'
+import { useI18n } from '@/lang'
 
 type FlatListType = FlatListProps<LX.Music.MusicInfo>
 
@@ -62,7 +63,7 @@ const usePlayIndex = () => {
 
 
 const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, onSelectAll, onSelectChange, onToggleSource, showCover = true, listId, startAtTop = false, multiSelectTopInset = 0, ListHeaderComponent, onScroll }, ref) => {
-  // const t = useI18n()
+  const t = useI18n()
   const flatListRef = useRef<FlatList>(null)
   const bottomInset = useIOSHomeBottomInset()
   const [currentList, setList] = useState<LX.List.ListMusics>([])
@@ -72,6 +73,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
   const selectModeRef = useRef<SelectMode>('single')
   const prevSelectIndexRef = useRef(-1)
   const [selectedList, setSelectedList] = useState<LX.List.ListMusics>([])
+  const selectedSet = useMemo(() => new Set(selectedList), [selectedList])
   const selectedListRef = useRef<LX.List.ListMusics>([])
   const currentListIdRef = useRef('')
   const waitJumpListPositionRef = useRef(false)
@@ -288,7 +290,8 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
       onLongPress={handleLongPress}
       onShowMenu={onShowMenu}
       onToggleSource={onToggleSource}
-      selectedList={selectedList}
+      isSelected={selectedSet.has(item)}
+      t={t}
       rowInfo={rowInfo.current}
       isShowAlbumName={isShowAlbumName}
       isShowInterval={isShowInterval}

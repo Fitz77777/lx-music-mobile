@@ -71,7 +71,7 @@ const List = forwardRef<ListType, ListProps>(({
   onScroll,
   multiSelectTopInset = 0,
 }, ref) => {
-  // const t = useI18n()
+  const t = useI18n()
   const theme = useTheme()
   const currentMusicId = usePlayerMusicInfo()?.id ?? null
   const bottomInset = useIOSHomeBottomInset()
@@ -81,6 +81,7 @@ const List = forwardRef<ListType, ListProps>(({
   const selectModeRef = useRef<SelectMode>('single')
   const prevSelectIndexRef = useRef(-1)
   const [selectedList, setSelectedList] = useState<LX.Music.MusicInfoOnline[]>([])
+  const selectedSet = useMemo(() => new Set(selectedList), [selectedList])
   const selectedListRef = useRef<LX.Music.MusicInfoOnline[]>([])
   const [visibleMultiSelect, setVisibleMultiSelect] = useState(false)
   const [status, setStatus] = useState<Status>('idle')
@@ -201,7 +202,8 @@ const List = forwardRef<ListType, ListProps>(({
       onPress={handlePress}
       onLongPress={handleLongPress}
       onShowMenu={onShowMenu}
-      selectedList={selectedList}
+      isSelected={selectedSet.has(item)}
+      t={t}
       rowInfo={rowInfo.current}
       isShowAlbumName={isShowAlbumName}
       isShowInterval={isShowInterval}

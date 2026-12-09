@@ -60,7 +60,6 @@ export default memo(({
   onPress,
   onShowMenu,
   onLongPress,
-  selectedList,
   rowInfo,
   isShowAlbumName,
   isShowInterval,
@@ -71,6 +70,8 @@ export default memo(({
   multiSelect = false,
   isCurrent = false,
   sourceNameType,
+  isSelected,
+  t,
 }: {
   item: LX.Music.MusicInfoOnline
   index: number
@@ -78,7 +79,6 @@ export default memo(({
   onPress: (item: LX.Music.MusicInfoOnline, index: number) => void
   onLongPress: (item: LX.Music.MusicInfoOnline, index: number) => void
   onShowMenu: (item: LX.Music.MusicInfoOnline, index: number, position: { x: number, y: number, w: number, h: number }) => void
-  selectedList: LX.Music.MusicInfoOnline[]
   rowInfo: RowInfo
   isShowAlbumName: boolean
   isShowInterval: boolean
@@ -94,11 +94,12 @@ export default memo(({
   isCurrent?: boolean
   /** 音源名称显示方式，由列表层统一订阅 */
   sourceNameType: string
+  /** 是否被多选（由列表层用 Set 判定后传入，避免每行做 O(n) 的 includes） */
+  isSelected: boolean
+  /** 翻译函数，由列表层统一订阅语言变化 */
+  t: ReturnType<typeof useI18n>
 }) => {
   const { colors, accent, spacing, hairline, radius, withAlpha } = useIOSTheme()
-  const t = useI18n()
-
-  const isSelected = selectedList.includes(item)
 
   const moreButtonRef = useRef<TouchableOpacity>(null)
   const handleShowMenu = () => {
@@ -298,6 +299,7 @@ export default memo(({
     prevProps.showCover === nextProps.showCover &&
     prevProps.isCurrent === nextProps.isCurrent &&
     prevProps.sourceNameType === nextProps.sourceNameType &&
-    nextProps.selectedList.includes(nextProps.item) == prevProps.selectedList.includes(prevProps.item)
+    prevProps.isSelected === nextProps.isSelected &&
+    prevProps.t === nextProps.t
   )
 })

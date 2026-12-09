@@ -68,12 +68,12 @@ interface LineProps {
   activeWordIndex: number
   activeWordProgress: number
   onLayout: (lineNum: number, height: number, width: number) => void
+  lrcFontSize: number
+  textAlign: LX.AppSetting['playDetail.style.align']
+  isPad: boolean
 }
-const LrcLine = memo(({ line, lineNum, activeLine, activeWordIndex, activeWordProgress, onLayout }: LineProps) => {
+const LrcLine = memo(({ line, lineNum, activeLine, activeWordIndex, activeWordProgress, onLayout, lrcFontSize, textAlign, isPad }: LineProps) => {
   const { accent, colors: iosColors } = useIOSTheme()
-  const lrcFontSize = useSettingValue('playDetail.vertical.style.lrcFontSize')
-  const textAlign = useSettingValue('playDetail.style.align')
-  const isPad = useIsPad()
   // setSpText 会按屏幕尺寸放大字号，平板上系数约 1.5，歌词会明显偏大；
   // 抵消屏幕系数（保留用户的字号设置），平板上歌词回到与手机一致的观感
   const size = useMemo(() => {
@@ -152,6 +152,10 @@ const LrcLine = memo(({ line, lineNum, activeLine, activeWordIndex, activeWordPr
   )
 }, (prevProps, nextProps) => {
   if (prevProps.line !== nextProps.line) return false
+  // 字号 / 对齐 / 平板布局由歌词页统一订阅后传入，变化时要刷新所有行
+  if (prevProps.lrcFontSize !== nextProps.lrcFontSize ||
+    prevProps.textAlign !== nextProps.textAlign ||
+    prevProps.isPad !== nextProps.isPad) return false
   // 与当前句的距离变化会改变虚化程度与缩放，必须重渲染
   const prevDistance = prevProps.activeLine < 0 ? 99 : Math.abs(prevProps.activeLine - prevProps.lineNum)
   const nextDistance = nextProps.activeLine < 0 ? 99 : Math.abs(nextProps.activeLine - nextProps.lineNum)
@@ -186,6 +190,10 @@ export default ({ componentId, topPadding = 74 }: { componentId?: string, topPad
   const listLayoutInfoRef = useRef<{ spaceHeight: number, lineHeights: number[] }>({ spaceHeight: 0, lineHeights: [] })
   const scrollCancelRef = useRef<(() => void) | null>(null)
   const isShowLyricProgressSetting = useSettingValue('playDetail.isShowLyricProgressSetting')
+  // 歌词行会渲染几十上百个，字号 / 对齐 / 是否平板统一在这里订阅，避免每行各注册一套监听
+  const lrcFontSize = useSettingValue('playDetail.vertical.style.lrcFontSize')
+  const textAlign = useSettingValue('playDetail.style.align')
+  const isPad = useIsPad()
 
   // useLock()
   // const [imgUrl, setImgUrl] = useState(null)
@@ -405,7 +413,17 @@ export default ({ componentId, topPadding = 74 }: { componentId?: string, topPad
 
   const renderItem: FlatListType['renderItem'] = ({ item, index }) => {
     return (
-      <LrcLine line={item} lineNum={index} activeLine={line} activeWordIndex={wordIndex} activeWordProgress={wordProgress} onLayout={handleLineLayout} />
+      <LrcLine
+        line={item}
+        lineNum={index}
+        activeLine={line}
+        activeWordIndex={wordIndex}
+        activeWordProgress={wordProgress}
+        onLayout={handleLineLayout}
+        lrcFontSize={lrcFontSize}
+        textAlign={textAlign}
+        isPad={isPad}
+      />
     )
   }
   const getkey: FlatListType['keyExtractor'] = (item, index) => `${index}${item.text}`

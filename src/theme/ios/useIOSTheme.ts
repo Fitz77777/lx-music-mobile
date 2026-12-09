@@ -1,8 +1,6 @@
 import { useMemo } from 'react'
 
 import { useTheme } from '@/store/theme/hook'
-import { useSettingValue } from '@/store/setting/hook'
-import { getAccentColor } from '@/theme/accents'
 import {
   getIOSColors,
   iosBarHeight,
@@ -42,8 +40,9 @@ export const useIOSTheme = (): IOSTheme => {
   // 亮暗与强调色都来自「主题设置」（跟随系统 / 浅色 / 深色 + 8 色强调色）
   const isDark = theme.isDark
 
-  const accentId = useSettingValue('theme.accent')
-  const accent = useMemo(() => getAccentColor(accentId), [accentId])
+  // 强调色已经从 ThemeContext 的共享主题里算好（c-primary-font），
+  // 不再每个 useIOSTheme 实例都订阅一次 theme.accent 设置。
+  const accent = theme['c-primary-font']
 
   const colors = useMemo(() => getIOSColors(isDark, accent), [accent, isDark])
 

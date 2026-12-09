@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, forwardRef, useImperativeHandle } from 'react'
-import { FlatList, type FlatListProps, RefreshControl, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
+import { FlatList, type FlatListProps, Platform, RefreshControl, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
 
 // import { useMusicList } from '@/store/list/hook'
 import ListItem, { ITEM_HEIGHT } from './ListItem'
@@ -267,9 +267,9 @@ const List = forwardRef<ListType, ListProps>(({
       horizontal={false}
       maxToRenderPerBatch={4}
       // updateCellsBatchingPeriod={80}
-      windowSize={8}
+      windowSize={Platform.OS == 'android' ? 6 : 8}
       removeClippedSubviews={true}
-      initialNumToRender={12}
+      initialNumToRender={Platform.OS == 'android' ? 10 : 12}
       renderItem={renderItem}
       extraData={currentMusicId}
       keyExtractor={getkey}

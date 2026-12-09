@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Animated, Easing, FlatList, Modal, Pressable, StyleSheet, View,
+  Animated, Easing, FlatList, Modal, Platform, Pressable, StyleSheet, View,
 } from 'react-native'
 
 import Comment from '@/screens/Comment'
@@ -267,8 +267,12 @@ export default memo(({
     >
       <View style={{ flex: 1 }}>
         <Animated.View style={[StyleSheet.absoluteFill, { opacity: backdropOpacity }]}>
-          <GlassBlur android radius={0} material="chrome" />
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay, opacity: 0.22 }]} />
+          <GlassBlur radius={0} material="chrome" />
+          <View style={[StyleSheet.absoluteFill, {
+            backgroundColor: colors.overlay,
+            // Android 不再有背景模糊，用稍重的遮罩保证侧栏内容的对比度
+            opacity: Platform.OS == 'android' ? 0.38 : 0.22,
+          }]} />
         </Animated.View>
         <Pressable style={StyleSheet.absoluteFill} onPress={requestClose} accessibilityRole="button" />
         <Animated.View

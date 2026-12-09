@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Animated, Easing, StyleSheet, View } from 'react-native'
+import { Animated, Easing, Platform, StyleSheet, View } from 'react-native'
 import Search from '../Views/Search'
 import Recommend from '../Views/Recommend'
 import SongList from '../Views/SongList'
@@ -247,7 +247,10 @@ const PageLayer = memo(({ anim, isActive, children }: {
       ...StyleSheet.absoluteFillObject,
       zIndex: isActive ? 2 : 1,
       opacity: anim,
-      transform: [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [0.985, 1] }) }],
+      // Android 上整页缩放会放大所有子视图的绘制成本，只保留淡入淡出
+      transform: Platform.OS == 'ios'
+        ? [{ scale: anim.interpolate({ inputRange: [0, 1], outputRange: [0.985, 1] }) }]
+        : undefined,
     }}
   >
     {children}

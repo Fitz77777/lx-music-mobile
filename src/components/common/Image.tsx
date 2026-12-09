@@ -2,7 +2,7 @@ import { useTheme } from '@/store/theme/hook'
 import { BorderRadius } from '@/theme'
 import { createStyle } from '@/utils/tools'
 import { type ComponentProps, memo, useCallback, useEffect, useMemo, useState } from 'react'
-import { View, type ViewProps, StyleSheet, Image as FastImage } from 'react-native'
+import { Platform, View, type ViewProps, StyleSheet, Image as FastImage } from 'react-native'
 // import FastImage, { type FastImageProps } from 'react-native-fast-image'
 import Text from './Text'
 import { useLayout } from '@/utils/hooks'
@@ -81,6 +81,9 @@ const Image = memo(({ url, cache, resizeMode = 'cover', style, onError, nativeID
               // cache: cache === false ? 'web' : 'immutable',
             }}
             onError={handleError}
+            fadeDuration={Platform.OS == 'android' ? 0 : undefined}
+            // Android 按显示尺寸解码，减少大图解码和内存占用
+            resizeMethod={Platform.OS == 'android' ? 'resize' : undefined}
             resizeMode={resizeMode}
             nativeID={nativeID}
           />

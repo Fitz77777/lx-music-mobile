@@ -1,5 +1,5 @@
 import { memo, useEffect, useId, useRef, useState } from 'react'
-import { Animated, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
+import { Animated, Platform, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
 
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
@@ -185,7 +185,7 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
               {/* 系统材质模糊：chrome 材质最接近系统底部栏的质感 */}
               <GlassBlur radius={999} material="chrome" amount={26} />
               {/* 顶部镜面高光：仅亮色模式绘制，深色模式保持纯深色 */}
-              {!isDark
+              {!isDark && Platform.OS == 'ios'
                 ? (
                     <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%">
                       <Defs>
@@ -202,7 +202,7 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
             </>
           )}
       {/* 1px 内描边：亮色模式保留玻璃边缘高光，深色模式不画 */}
-      {!isDark
+      {!isDark && Platform.OS == 'ios'
         ? (
             <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%">
               <Defs>
@@ -250,7 +250,7 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
             >
               {useNativeGlass
                 ? <NativeGlass effect="regular" cornerRadius={(TAB_HEIGHT - 8) / 2} />
-                : isDark
+                : isDark || Platform.OS == 'android'
                   ? null
                   : (
                     <>

@@ -1,5 +1,5 @@
 import { memo, useId } from 'react'
-import { ImageBackground, StyleSheet, View } from 'react-native'
+import { ImageBackground, Platform, StyleSheet, View } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
@@ -32,10 +32,15 @@ export default memo(({ uri, seed = 0, height }: CoverGlowProps) => {
             <ImageBackground
               source={{ uri }}
               resizeMode="cover"
-              blurRadius={70}
+              blurRadius={Platform.OS == 'ios' ? 70 : 0}
+              resizeMethod="resize"
               style={StyleSheet.absoluteFill}
             >
-              <View style={{ flex: 1, backgroundColor: colors.solidBackground, opacity: isDark ? 0.28 : 0.18 }} />
+              <View style={{
+                flex: 1,
+                backgroundColor: colors.solidBackground,
+                opacity: Platform.OS == 'android' ? (isDark ? 0.62 : 0.5) : (isDark ? 0.28 : 0.18),
+              }} />
             </ImageBackground>
           )
         : (

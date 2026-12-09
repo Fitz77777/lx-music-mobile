@@ -1,5 +1,5 @@
 import { memo, useId, useState } from 'react'
-import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewProps, type ViewStyle } from 'react-native'
+import { Platform, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewProps, type ViewStyle } from 'react-native'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
@@ -114,7 +114,7 @@ export default memo(({
             （设置分组、迷你播放器、音源胶囊都是这种结构），
             所以统一包一层 RN 的 View 来吃 pointerEvents。 */}
         {isSolid ? null : <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {highlight && !isDark && !useNativeGlass && ready
+          {highlight && Platform.OS == 'ios' && !isDark && !useNativeGlass && ready
             ? (
                 <Svg
                   style={{ position: 'absolute', left: 0, right: 0, top: 0, height: highlightHeight }}
@@ -132,7 +132,17 @@ export default memo(({
               )
             : null}
           {/* 深色模式不画描边：白色描边在深色底上会变成一圈高光 */}
-          {border && !isDark && ready
+          {Platform.OS == 'android' && border && !isDark && ready
+            ? (
+                <View style={{
+                  ...StyleSheet.absoluteFillObject,
+                  borderRadius: radius,
+                  borderWidth: 1,
+                  borderColor: colors.rowSeparator,
+                }} />
+              )
+            : null}
+          {border && Platform.OS == 'ios' && !isDark && ready
             ? (
                 <Svg style={StyleSheet.absoluteFill} width={box.width} height={box.height}>
                   <Defs>

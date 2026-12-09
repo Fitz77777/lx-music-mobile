@@ -1,6 +1,6 @@
 import { playList } from '@/core/player/player'
 import { useMemo, useRef, useState, useEffect, forwardRef, useImperativeHandle, type ReactNode } from 'react'
-import { FlatList, View, type NativeScrollEvent, type NativeSyntheticEvent, type FlatListProps } from 'react-native'
+import { FlatList, Platform, View, type NativeScrollEvent, type NativeSyntheticEvent, type FlatListProps } from 'react-native'
 
 import listState from '@/store/list/state'
 import playerState from '@/store/player/state'
@@ -329,9 +329,9 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
       numColumns={rowInfo.current.rowNum}
       horizontal={false}
       // updateCellsBatchingPeriod={80}
-      windowSize={8}
+      windowSize={Platform.OS == 'android' ? 6 : 8}
       removeClippedSubviews={true}
-      initialNumToRender={12}
+      initialNumToRender={Platform.OS == 'android' ? 10 : 12}
       renderItem={renderItem}
       keyExtractor={getkey}
       extraData={activeIndex}

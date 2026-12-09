@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef } from 'react'
-import { Animated, Easing, Image as RNImage, StyleSheet, View } from 'react-native'
+import { Animated, Easing, Image as RNImage, Platform, StyleSheet, View } from 'react-native'
 
 import { usePlayerMusicInfo } from '@/store/player/hook'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
@@ -28,6 +28,8 @@ export default memo(() => {
   }, [musicInfo.pic, fade])
 
   useEffect(() => {
+    // Android 上持续缩放整块模糊封面会长期占用 GPU，直接使用静态背景
+    if (Platform.OS != 'ios') return
     const loop = Animated.loop(Animated.sequence([
       Animated.timing(breath, { toValue: 1, duration: 11000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       Animated.timing(breath, { toValue: 0, duration: 11000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -53,7 +55,8 @@ export default memo(() => {
             }}>
               <RNImage
                 source={{ uri: musicInfo.pic }}
-                blurRadius={85}
+                blurRadius={Platform.OS == 'ios' ? 85 : 0}
+                resizeMethod="resize"
                 resizeMode="cover"
                 style={StyleSheet.absoluteFill}
               />
@@ -64,7 +67,7 @@ export default memo(() => {
       <View style={{
         ...StyleSheet.absoluteFillObject,
         backgroundColor: colors.solidBackground,
-        opacity: isDark ? 0.58 : 0.55,
+        opacity: Platform.OS == 'android' ? (isDark ? 0.72 : 0.68) : (isDark ? 0.58 : 0.55),
       }} />
     </View>
   )

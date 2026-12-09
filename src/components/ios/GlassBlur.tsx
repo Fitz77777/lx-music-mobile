@@ -1,69 +1,33 @@
 import { memo } from 'react'
-import { Platform, StyleSheet, View } from 'react-native'
-import { BlurView } from '@react-native-community/blur'
-
-import { useIOSTheme } from '@/theme/ios/useIOSTheme'
+import { StyleSheet, View } from 'react-native'
 
 interface GlassBlurProps {
   radius?: number
-  /** 模糊强度，默认 22 */
+  /** 兼容旧调用（Android 不再创建模糊层） */
   amount?: number
-  /** Android 上是否启用原生模糊（较耗性能，只给悬浮层用） */
+  /** 兼容旧调用 */
   android?: boolean
-  /** Android 模糊层上方的着色（Android 的模糊会盖住父级底色，需要单独补一层） */
+  /** Android 的半透明磨砂着色；不传则不渲染任何东西 */
   tint?: string
-  /** iOS 材质：thin = 普通玻璃；chrome = 系统导航栏材质（更实、颜色更稳定） */
+  /** 兼容旧调用 */
   material?: 'thin' | 'chrome'
 }
 
 /**
- * 真正的背景模糊层（iOS / Android）。
+ * Android 磨砂层。
  *
- * iOS 用原生 UIVisualEffectView；Android 用 eightbitlab 的 BlurView。
- * Android 的模糊是离屏截图实现：模糊结果会盖住父容器的底色，所以着色要
- * 单独画在模糊层之上；开销也明显高于 iOS，默认关闭，只给标签栏、迷你播放器
- * 等少量悬浮层单独开启。
+ * Android 上的原生 BlurView 是离屏截图实现，开销明显高于 iOS；而现有
+ * GlassSurface 都会在模糊层上再盖一层不透明 tint，模糊实际上完全不可见。
+ * 这里只保留 tint，直接去掉 BlurView，视觉不变但省掉整层 GPU 开销。
+ *
+ * iOS 走同名的 GlassBlur.ios.tsx，继续使用原生 UIVisualEffectView。
  */
-export default memo(({ radius = 22, amount = 22, android = false, tint, material = 'thin' }: GlassBlurProps) => {
-  const { isDark, colors } = useIOSTheme()
-  if (Platform.OS == 'ios') {
-    const blurType = material == 'chrome'
-      ? (isDark ? 'chromeMaterialDark' : 'chromeMaterialLight')
-      : (isDark ? 'ultraThinMaterialDark' : 'ultraThinMaterialLight')
-    return (
-      <View
-        pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]}
-      >
-        <BlurView
-          style={StyleSheet.absoluteFill}
-          blurType={blurType}
-          blurAmount={amount}
-          reducedTransparencyFallbackColor={colors.glassStrong}
-        />
-      </View>
-    )
-  }
-
-  if (Platform.OS != 'android' || !android) return null
-
+export default memo(({ radius = 22, tint }: GlassBlurProps) => {
+  if (!tint) return null
   return (
     <View
       pointerEvents="none"
-      style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]}
-    >
-      <BlurView
-        style={[StyleSheet.absoluteFill, { borderRadius: radius }]}
-        blurType={isDark ? 'dark' : 'light'}
-        blurRadius={Math.min(20, Math.round(amount * 0.7))}
-        downsampleFactor={8}
-        // 让模糊层自身透明，颜色由上面的 tint 决定
-        overlayColor="rgba(0,0,0,0)"
-        autoUpdate
-      />
-      {tint
-        ? <View style={[StyleSheet.absoluteFill, { backgroundColor: tint }]} />
-        : null}
-    </View>
+      style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden', backgroundColor: tint }]}
+    />
   )
 })

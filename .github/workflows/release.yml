@@ -1,6 +1,8 @@
 name: Release
 
 on:
+  # 支持手动重新出包（例如只改了 CI 配置时，push 不会触发构建）
+  workflow_dispatch:
   push:
     branches:
       - release
@@ -143,6 +145,21 @@ jobs:
     steps:
       - name: Check out git repository
         uses: actions/checkout@v4
+
+      - name: Select Xcode 26 (iOS 26 SDK)
+        shell: bash
+        run: |
+          # Liquid Glass 需要 iOS 26 SDK：用旧 SDK（如 Xcode 16 / iOS 18 SDK）构建的包
+          # 在 iOS 26 设备上会进入兼容模式，玻璃效果不生效
+          XCODE_APP="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)"
+          if [ -z "$XCODE_APP" ]; then
+            echo "::error::找不到 Xcode 26，无法启用液态玻璃"
+            ls -d /Applications/Xcode*.app || true
+            exit 1
+          fi
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
 
       - name: Setup Node.js
         uses: actions/setup-node@v4

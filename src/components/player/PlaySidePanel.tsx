@@ -18,6 +18,7 @@ import { getList } from '@/core/player/playInfo'
 import { playList } from '@/core/player/player'
 import { MUSIC_TOGGLE_MODE } from '@/config/constant'
 import { getMusicFormat } from '@/screens/PlayDetail/format'
+import { getIndexColumnWidth } from '@/utils/tools'
 
 export type PlayPanelTab = 'queue' | 'comments'
 
@@ -41,11 +42,12 @@ const EqBars = ({ color }: { color: string }) => (
 )
 
 const QueueRow = memo(({
-  item, index, active, sourceNameType, qualitySetting, withAlpha, onPress,
+  item, index, active, indexWidth, sourceNameType, qualitySetting, withAlpha, onPress,
 }: {
   item: LX.Music.MusicInfo
   index: number
   active: boolean
+  indexWidth: number
   sourceNameType: string
   qualitySetting: LX.Quality
   withAlpha: (color: string, alpha: number) => string
@@ -78,7 +80,7 @@ const QueueRow = memo(({
             : 'transparent',
       })}
     >
-      <View style={{ width: 20, alignItems: 'center' }}>
+      <View style={{ width: indexWidth, alignItems: 'center' }}>
         {active
           ? <EqBars color={accent} />
           : <IOSText size={11.5} color={colors.tertiaryLabel} numberOfLines={1}>{index + 1}</IOSText>}
@@ -152,6 +154,7 @@ export default memo(({
   // 打开面板时刷新一次队列
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const list = useMemo(() => listId ? getList(listId) as LX.Music.MusicInfo[] : [], [listId, visible])
+  const indexWidth = useMemo(() => getIndexColumnWidth(list.length, 20, 8), [list.length])
 
   const modeLabel = useMemo(() => {
     switch (togglePlayMethod) {
@@ -212,12 +215,13 @@ export default memo(({
       item={item}
       index={index}
       active={index == activeIndex}
+      indexWidth={indexWidth}
       sourceNameType={sourceNameType}
       qualitySetting={qualitySetting}
       withAlpha={withAlpha}
       onPress={handlePlay}
     />
-  ), [activeIndex, handlePlay, qualitySetting, sourceNameType, withAlpha])
+  ), [activeIndex, handlePlay, indexWidth, qualitySetting, sourceNameType, withAlpha])
 
   const keyExtractor = useCallback((item: LX.Music.MusicInfo) => item.id, [])
 

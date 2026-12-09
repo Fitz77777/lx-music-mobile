@@ -578,6 +578,15 @@ export const getRowInfo = (type: RowInfoType = 'full'): RowInfo => {
   }
 }
 
+/**
+ * 列表序号列宽度：按最大序号的位数预留，避免三位数被省略或挤成竖排。
+ * base 为两位数的基准宽度，perDigit 为每位数字大约需要的宽度。
+ */
+export const getIndexColumnWidth = (count: number, base = 22, perDigit = 9) => {
+  const digits = String(Math.max(1, count)).length
+  return Math.max(base, digits * perDigit + 2)
+}
+
 export const toMD5 = stringMd5
 
 

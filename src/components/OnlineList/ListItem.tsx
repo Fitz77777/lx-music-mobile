@@ -24,7 +24,6 @@ const CARD_MARGIN = 12
 const CARD_PADDING = 8
 /** 分隔线内缩到文字起点 */
 const SEPARATOR_INSET_COVER = ROW_PADDING + PIC_SIZE + 12
-const SEPARATOR_INSET_INDEX = ROW_PADDING + INDEX_WIDTH + INDEX_GAP
 
 export const getQualityTag = (musicInfo: LX.Music.MusicInfo, t: ReturnType<typeof useI18n>) => {
   const info: { variant: 'sq' | 'hq' | 'bit' | null, text: string } = { variant: null, text: '' }
@@ -70,6 +69,7 @@ export default memo(({
   multiSelect = false,
   isCurrent = false,
   sourceNameType,
+  indexWidth = INDEX_WIDTH,
   isSelected,
   t,
 }: {
@@ -94,6 +94,8 @@ export default memo(({
   isCurrent?: boolean
   /** 音源名称显示方式，由列表层统一订阅 */
   sourceNameType: string
+  /** 序号列宽度（按列表最大序号的位数计算） */
+  indexWidth?: number
   /** 是否被多选（由列表层用 Set 判定后传入，避免每行做 O(n) 的 includes） */
   isSelected: boolean
   /** 翻译函数，由列表层统一订阅语言变化 */
@@ -150,7 +152,7 @@ export default memo(({
         {
           multiSelect
             ? (
-                <View style={{ width: INDEX_WIDTH, alignItems: 'center', justifyContent: 'center' }}>
+                <View style={{ width: indexWidth, alignItems: 'center', justifyContent: 'center' }}>
                   <View style={{
                     width: 22,
                     height: 22,
@@ -184,7 +186,7 @@ export default memo(({
                     color={active || isCurrent ? accent : colors.tertiaryLabel}
                     numberOfLines={1}
                     allowFontScaling={false}
-                    style={{ width: INDEX_WIDTH, textAlign: 'center', lineHeight: 20 }}
+                    style={{ width: indexWidth, textAlign: 'center', lineHeight: 20 }}
                   >{index + 1}</IOSText>
                 )
         }
@@ -277,7 +279,7 @@ export default memo(({
         ? (
             <View style={{
               position: 'absolute',
-              left: showCover ? SEPARATOR_INSET_COVER : SEPARATOR_INSET_INDEX,
+              left: showCover ? SEPARATOR_INSET_COVER : ROW_PADDING + indexWidth + INDEX_GAP,
               right: 0,
               bottom: 0,
               height: hairline,
@@ -299,6 +301,7 @@ export default memo(({
     prevProps.showCover === nextProps.showCover &&
     prevProps.isCurrent === nextProps.isCurrent &&
     prevProps.sourceNameType === nextProps.sourceNameType &&
+    prevProps.indexWidth === nextProps.indexWidth &&
     prevProps.isSelected === nextProps.isSelected &&
     prevProps.t === nextProps.t
   )

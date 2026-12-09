@@ -96,7 +96,11 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
   }, [insets.top])
 
   useEffect(() => {
-    if (mounted) measureMinTop()
+    if (!mounted) return
+    // 等一帧再测，确保工具条和列表容器都完成布局
+    measureMinTop()
+    const raf = requestAnimationFrame(measureMinTop)
+    return () => { cancelAnimationFrame(raf) }
   }, [mounted, measureMinTop])
 
   // 把「工具条实际占用的高度」告诉列表，列表据此在顶部留出空间
@@ -187,7 +191,10 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
   return (
     <View
       ref={rootRef}
+      // 根视图不能被折叠，否则 measureInWindow 拿不到真实的窗口坐标
+      collapsable={false}
       pointerEvents="box-none"
+      onLayout={measureMinTop}
       style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
     >
       {/* 顶部多选胶囊：全选 / 已选数量 / 完成 */}

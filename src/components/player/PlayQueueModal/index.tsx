@@ -15,14 +15,17 @@ import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { usePlayInfo } from '@/store/player/hook'
 import { playList } from '@/core/player/player'
 import { getList } from '@/core/player/playInfo'
+import { getIndexColumnWidth } from '@/utils/tools'
 
 const ITEM_HEIGHT = 56
 const LIST_MAX_HEIGHT = 430
 
-const ListItem = memo(({ item, index, active, onPress }: {
+const ListItem = memo(({ item, index, active, indexWidth, onPress }: {
   item: LX.Music.MusicInfo
   index: number
   active: boolean
+  /** 序号列宽度：按队列总长度预留，避免三位数被挤成竖排 */
+  indexWidth: number
   onPress: (index: number) => void
 }) => {
   const t = useI18n()
@@ -46,9 +49,13 @@ const ListItem = memo(({ item, index, active, onPress }: {
             : 'transparent',
       })}
     >
-      <IOSText variant="caption1" color={colors.tertiaryLabel} style={{ width: 15, textAlign: 'center' }}>
-        {index + 1}
-      </IOSText>
+      <IOSText
+        variant="caption1"
+        color={colors.tertiaryLabel}
+        numberOfLines={1}
+        allowFontScaling={false}
+        style={{ width: indexWidth, textAlign: 'center' }}
+      >{index + 1}</IOSText>
       <Image
         url={item.meta.picUrl}
         style={{
@@ -78,7 +85,7 @@ const ListItem = memo(({ item, index, active, onPress }: {
     </Pressable>
   )
 }, (prev, next) => {
-  return prev.item === next.item && prev.index === next.index && prev.active === next.active
+  return prev.item === next.item && prev.index === next.index && prev.active === next.active && prev.indexWidth === next.indexWidth
 })
 
 const Separator = () => {
@@ -123,6 +130,9 @@ export default forwardRef<PlayQueueModalType, {}>((props, ref) => {
       setVisible(true)
     },
   }))
+
+  // 序号列按最大位数预留宽度，三位数以上不会被挤成竖排
+  const indexWidth = useMemo(() => getIndexColumnWidth(list.length, 18, 8), [list.length])
 
   const scrollToActive = useCallback(() => {
     // 与 viewPosition: 0.5 等价：尽量居中，靠近首尾时贴边，不产生空白
@@ -220,8 +230,8 @@ export default forwardRef<PlayQueueModalType, {}>((props, ref) => {
   }, [activeIndex, listId])
 
   const renderItem = useCallback(({ item, index }: { item: LX.Music.MusicInfo, index: number }) => (
-    <ListItem item={item} index={index} active={index === activeIndex} onPress={handlePress} />
-  ), [activeIndex, handlePress])
+    <ListItem item={item} index={index} active={index === activeIndex} indexWidth={indexWidth} onPress={handlePress} />
+  ), [activeIndex, handlePress, indexWidth])
 
   const getItemLayout = useCallback((data: unknown, index: number) => ({
     length: ITEM_HEIGHT,

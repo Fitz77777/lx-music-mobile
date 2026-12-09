@@ -44,6 +44,7 @@ export default memo(({
   showCover = true,
   onToggleSource,
   sourceNameType,
+  indexWidth = INDEX_WIDTH,
   isSelected,
   t,
 }: {
@@ -66,6 +67,8 @@ export default memo(({
   onToggleSource?: (item: LX.Music.MusicInfo) => void
   /** 音源名称显示方式，由列表层统一订阅 */
   sourceNameType: string
+  /** 序号列宽度（按列表最大序号的位数计算） */
+  indexWidth?: number
   /** 是否被多选（由列表层用 Set 判定后传入，避免每行做 O(n) 的 includes） */
   isSelected: boolean
   /** 翻译函数，由列表层统一订阅语言变化 */
@@ -133,7 +136,7 @@ export default memo(({
                 color={active ? accent : colors.tertiaryLabel}
                 numberOfLines={1}
                 allowFontScaling={false}
-                style={{ width: INDEX_WIDTH, textAlign: 'center', lineHeight: 20 }}
+                style={{ width: indexWidth, textAlign: 'center', lineHeight: 20 }}
               >{index + 1}</IOSText>
             )}
         <View style={{ flex: 1, marginLeft: showCover ? 12 : INDEX_GAP, justifyContent: 'center' }}>
@@ -243,6 +246,7 @@ export default memo(({
     prevProps.carded === nextProps.carded &&
     prevProps.showCover === nextProps.showCover &&
     prevProps.sourceNameType === nextProps.sourceNameType &&
+    prevProps.indexWidth === nextProps.indexWidth &&
     prevProps.activeIndex != nextProps.index &&
     nextProps.activeIndex != nextProps.index &&
     prevProps.isSelected === nextProps.isSelected &&

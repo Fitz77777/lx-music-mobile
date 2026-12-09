@@ -3,7 +3,7 @@ import { FlatList, type FlatListProps, RefreshControl, View, type NativeScrollEv
 
 // import { useMusicList } from '@/store/list/hook'
 import ListItem, { ITEM_HEIGHT } from './ListItem'
-import { createStyle, getRowInfo, type RowInfoType } from '@/utils/tools'
+import { createStyle, getIndexColumnWidth, getRowInfo, type RowInfoType } from '@/utils/tools'
 import type { Position } from './ListMenu'
 import type { SelectMode } from './MultipleModeBar'
 import { useTheme } from '@/store/theme/hook'
@@ -89,6 +89,7 @@ const List = forwardRef<ListType, ListProps>(({
   const isShowAlbumName = useSettingValue('list.isShowAlbumName')
   const isShowInterval = useSettingValue('list.isShowInterval')
   const sourceNameType = useSettingValue('common.sourceNameType')
+  const indexWidth = getIndexColumnWidth(currentList.length)
   // const currentListIdRef = useRef('')
   // console.log('render music list')
 
@@ -204,6 +205,7 @@ const List = forwardRef<ListType, ListProps>(({
       onShowMenu={onShowMenu}
       isSelected={selectedSet.has(item)}
       t={t}
+      indexWidth={indexWidth}
       rowInfo={rowInfo.current}
       isShowAlbumName={isShowAlbumName}
       isShowInterval={isShowInterval}

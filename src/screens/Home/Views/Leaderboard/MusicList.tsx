@@ -116,6 +116,7 @@ export default forwardRef<MusicListType, { onLoaded?: () => void, ListHeaderComp
     ListHeaderComponent={ListHeaderComponent}
     checkHomePagerIdle
     rowType='medium'
+    showCover={false}
    />
 })
 

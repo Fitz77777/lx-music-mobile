@@ -70,7 +70,7 @@ const DailyCover = memo(({ color, dateKey, size = PIC_SIZE, compact = false }: {
             <Stop offset="1" stopColor={color} stopOpacity={0.78} />
           </LinearGradient>
           <RadialGradient id={`${id}-hl`} cx="0.78" cy="0.12" r="0.7">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={isDark ? 0.3 : 0.42} />
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={isDark ? 0 : 0.42} />
             <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
           </RadialGradient>
           <LinearGradient id={`${id}-sh`} x1="0" y1="0" x2="0" y2="1">

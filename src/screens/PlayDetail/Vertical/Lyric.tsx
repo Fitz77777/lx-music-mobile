@@ -95,17 +95,17 @@ const LrcLine = memo(({ line, lineNum, activeLine, activeWordIndex, activeWordPr
       : [iosColors.secondaryLabel, iosColors.secondaryLabel, isNear ? 0.9 : 0.75] as const
   }, [isActive, isNear, accent, iosColors])
 
-  // 相邻句略微收小（原型 .ll.near 从 25px 收到 21px），用 transform 缩放避免重排
-  const scale = useRef(new Animated.Value(isActive ? 1.02 : isNear ? 0.86 : 1)).current
+  // 非当前句统一保持基准字号，只有当前句放大；用 transform 缩放避免重排
+  const scale = useRef(new Animated.Value(isActive ? 1.12 : 1)).current
   useEffect(() => {
     Animated.timing(scale, {
-      toValue: isActive ? 1.02 : isNear ? 0.86 : 1,
+      toValue: isActive ? 1.12 : 1,
       duration: 320,
       useNativeDriver: true,
     }).start()
-  }, [isActive, isNear, scale])
-  // 按对齐方式确定缩放原点：左对齐从左侧缩放（原型 .ll 的 transform-origin: left center），
-  // 否则相邻句缩小时会整体向中间收，看起来像凭空多了缩进
+  }, [isActive, scale])
+  // 按对齐方式确定缩放原点：左对齐从左侧放大，右对齐从右侧放大，
+  // 否则当前句放大时会整体偏移，看起来像凭空多了缩进
   const transformOrigin = textAlign == 'left' ? 'left center' : textAlign == 'right' ? 'right center' : 'center'
 
   const handleLayout = ({ nativeEvent }: LayoutChangeEvent) => {

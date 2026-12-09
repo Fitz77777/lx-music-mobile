@@ -63,7 +63,7 @@ export default memo(({
   onLayout: onLayoutProp,
   ...props
 }: GlassSurfaceProps) => {
-  const { colors, shadow: shadows } = useIOSTheme()
+  const { colors, shadow: shadows, isDark } = useIOSTheme()
   const id = useId().replace(/:/g, '')
   const [box, setBox] = useState({ width: 0, height: 0 })
   const isSolid = solid || !glass
@@ -114,7 +114,7 @@ export default memo(({
             （设置分组、迷你播放器、音源胶囊都是这种结构），
             所以统一包一层 RN 的 View 来吃 pointerEvents。 */}
         {isSolid ? null : <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {highlight && !useNativeGlass && ready
+          {highlight && !isDark && !useNativeGlass && ready
             ? (
                 <Svg
                   style={{ position: 'absolute', left: 0, right: 0, top: 0, height: highlightHeight }}
@@ -131,7 +131,8 @@ export default memo(({
                 </Svg>
               )
             : null}
-          {border && ready
+          {/* 深色模式不画描边：白色描边在深色底上会变成一圈高光 */}
+          {border && !isDark && ready
             ? (
                 <Svg style={StyleSheet.absoluteFill} width={box.width} height={box.height}>
                   <Defs>

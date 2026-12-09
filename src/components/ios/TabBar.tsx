@@ -184,34 +184,42 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
             <>
               {/* 系统材质模糊：chrome 材质最接近系统底部栏的质感 */}
               <GlassBlur radius={999} material="chrome" amount={26} />
-              {/* 顶部镜面高光：让玻璃看起来有厚度 */}
-              <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%">
-                <Defs>
-                  <LinearGradient id={`${id}-sheen`} x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.22} />
-                    <Stop offset="0.30" stopColor="#FFFFFF" stopOpacity={0.03} />
-                    <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
-                  </LinearGradient>
-                </Defs>
-                <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id}-sheen)`} />
-              </Svg>
+              {/* 顶部镜面高光：仅亮色模式绘制，深色模式保持纯深色 */}
+              {!isDark
+                ? (
+                    <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%">
+                      <Defs>
+                        <LinearGradient id={`${id}-sheen`} x1="0" y1="0" x2="0" y2="1">
+                          <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.22} />
+                          <Stop offset="0.30" stopColor="#FFFFFF" stopOpacity={0.03} />
+                          <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
+                        </LinearGradient>
+                      </Defs>
+                      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id}-sheen)`} />
+                    </Svg>
+                  )
+                : null}
             </>
           )}
-              {/* 1px 内描边：上亮下暗，模拟玻璃边缘的透镜折射 */}
-              <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%">
-                <Defs>
-                  <LinearGradient id={`${id}-rim`} x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.55} />
-                    <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity={0.08} />
-                    <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0.18} />
-                  </LinearGradient>
-                </Defs>
-                <Rect
-                  x={0.5} y={0.5} width="99%" height="99%"
-                  rx={TAB_HEIGHT / 2 - 0.5} ry={TAB_HEIGHT / 2 - 0.5}
-                  fill="none" stroke={`url(#${id}-rim)`} strokeWidth={1}
-                />
-              </Svg>
+      {/* 1px 内描边：亮色模式保留玻璃边缘高光，深色模式不画 */}
+      {!isDark
+        ? (
+            <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%">
+              <Defs>
+                <LinearGradient id={`${id}-rim`} x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0" stopColor="#FFFFFF" stopOpacity={0.55} />
+                  <Stop offset="0.45" stopColor="#FFFFFF" stopOpacity={0.08} />
+                  <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0.18} />
+                </LinearGradient>
+              </Defs>
+              <Rect
+                x={0.5} y={0.5} width="99%" height="99%"
+                rx={TAB_HEIGHT / 2 - 0.5} ry={TAB_HEIGHT / 2 - 0.5}
+                fill="none" stroke={`url(#${id}-rim)`} strokeWidth={1}
+              />
+            </Svg>
+          )
+        : null}
       </View>
 
       {itemWidth > 0
@@ -229,8 +237,8 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
                 // 原生玻璃时不再铺不透明底色，否则玻璃采不到东西、看起来只是一块透明
                 backgroundColor: useNativeGlass
                   ? 'transparent'
-                  : (isDark ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.62)'),
-                borderWidth: useNativeGlass ? 0 : 1,
+                  : (isDark ? colors.chromeSelected : 'rgba(255,255,255,0.62)'),
+                borderWidth: useNativeGlass || isDark ? 0 : 1,
                 borderColor: 'rgba(255,255,255,0.75)',
                 transform: [{
                   translateX: slide.interpolate({
@@ -242,7 +250,9 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
             >
               {useNativeGlass
                 ? <NativeGlass effect="regular" cornerRadius={(TAB_HEIGHT - 8) / 2} />
-                : (
+                : isDark
+                  ? null
+                  : (
                     <>
                       {/* 选中胶囊的液态玻璃：顶部强高光 + 底部弱高光 + 内外轻微明暗 */}
                       <Svg pointerEvents="none" style={StyleSheet.absoluteFill} width="100%" height="100%">
@@ -266,7 +276,7 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
                         />
                       </Svg>
                     </>
-                  )}
+                    )}
             </Animated.View>
           )
         : null}

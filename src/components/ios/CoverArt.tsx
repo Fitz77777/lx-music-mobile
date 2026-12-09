@@ -79,7 +79,7 @@ export default memo(({
                     <Stop offset="1" stopColor={c2} stopOpacity={dim} />
                   </LinearGradient>
                   <RadialGradient id={`${id}-sp`} cx="0.72" cy="0.18" r="0.55">
-                    <Stop offset="0" stopColor="#FFFFFF" stopOpacity={isDark ? 0.22 : 0.6} />
+                    <Stop offset="0" stopColor="#FFFFFF" stopOpacity={isDark ? 0 : 0.6} />
                     <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
                   </RadialGradient>
                 </Defs>

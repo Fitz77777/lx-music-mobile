@@ -475,7 +475,7 @@ const DailyCard = memo(({ sourceColor, sourceName, date, onPress, onPlayAll, pla
             <Stop offset="1" stopColor={colors.secondaryGroupedBackground} stopOpacity={0.9} />
           </LinearGradient>
           <RadialGradient id="daily-hl" cx="0.78" cy="0.12" r="0.6">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={isDark ? 0.16 : 0.72} />
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={isDark ? 0 : 0.72} />
             <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
           </RadialGradient>
         </Defs>

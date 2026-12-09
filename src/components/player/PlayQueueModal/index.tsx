@@ -101,7 +101,7 @@ export default forwardRef<PlayQueueModalType, {}>((props, ref) => {
   const listRef = useRef<FlatList<LX.Music.MusicInfo>>(null)
   const dragY = useRef(new Animated.Value(0)).current
   const scrollYRef = useRef(0)
-  const touchRef = useRef({ y: 0, top: 0, mode: '' as '' | 'sheet' | 'list' })
+  const touchRef = useRef({ y: 0, top: 0, mode: '' as '' | 'sheet' | 'list' | 'native' })
   // 从顶部往上拖时原生滚动是关掉的，松手用一次平滑滚动补一点惯性
   const lastMoveRef = useRef({ y: 0, t: 0, v: 0 })
   // 下拉关闭时手指可能还按在某一行的 Pressable 上，松手不要顺带切歌
@@ -159,8 +159,18 @@ export default forwardRef<PlayQueueModalType, {}>((props, ref) => {
     const dy = e.nativeEvent.pageY - touch.y
     if (!touch.mode) {
       if (Math.abs(dy) < 4) return
-      touch.mode = dy > 0 ? 'sheet' : 'list'
+      if (dy > 0) {
+        // 第一首没有完全露出时，下拉优先滚动列表，不触发面板收起
+        if (touch.top > 0.5 || scrollYRef.current > 0.5) {
+          touch.mode = 'native'
+          return
+        }
+        touch.mode = 'sheet'
+      } else {
+        touch.mode = 'list'
+      }
     }
+    if (touch.mode === 'native') return
     if (touch.mode === 'sheet') {
       suppressPressRef.current = true
       dragY.setValue(Math.max(0, dy))

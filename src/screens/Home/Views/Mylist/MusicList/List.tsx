@@ -80,6 +80,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
   const headerHeightRef = useRef(0)
   const isShowAlbumName = useSettingValue('list.isShowAlbumName')
   const isShowInterval = useSettingValue('list.isShowInterval')
+  const sourceNameType = useSettingValue('common.sourceNameType')
   // console.log('render music list')
 
   useImperativeHandle(ref, () => ({
@@ -291,6 +292,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
       rowInfo={rowInfo.current}
       isShowAlbumName={isShowAlbumName}
       isShowInterval={isShowInterval}
+      sourceNameType={sourceNameType}
       showCover={showCover}
       isLast={index == currentList.length - 1}
     />

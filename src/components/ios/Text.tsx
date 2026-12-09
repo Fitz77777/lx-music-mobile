@@ -1,6 +1,7 @@
 import { memo } from 'react'
 import { Text as RNText, type TextProps as RNTextProps, type TextStyle } from 'react-native'
-import { useIOSTheme } from '@/theme/ios/useIOSTheme'
+import { useTheme } from '@/store/theme/hook'
+import { iosColorsDark, iosColorsLight, iosTypography } from '@/theme/ios/tokens'
 import { type IOSTextStyleName } from '@/theme/ios/tokens'
 
 export interface IOSTextProps extends RNTextProps {
@@ -14,8 +15,11 @@ export interface IOSTextProps extends RNTextProps {
 }
 
 export default memo(({ variant = 'body', color, weight, size, align, style, children, ...props }: IOSTextProps) => {
-  const { colors, typography } = useIOSTheme()
-  const base = typography[variant]
+  // 文本只依赖明暗模式，不依赖强调色：避免每个 IOSText 都订阅 theme.accent。
+  // typography / 基础色与 useIOSTheme 的返回值一致，渲染结果不变。
+  const theme = useTheme()
+  const base = iosTypography[variant]
+  const defaultColor = theme.isDark ? iosColorsDark.label : iosColorsLight.label
 
   return (
     <RNText
@@ -26,7 +30,7 @@ export default memo(({ variant = 'body', color, weight, size, align, style, chil
           lineHeight: size == null ? base.lineHeight : Math.round(size * 1.3),
           fontWeight: weight ?? base.fontWeight,
           letterSpacing: base.letterSpacing,
-          color: color ?? colors.label,
+          color: color ?? defaultColor,
         },
         align ? { textAlign: align } : null,
         style,

@@ -7,7 +7,6 @@ import useMusicPic from '@/utils/hooks/useMusicPic'
 import IOSText from '@/components/ios/Text'
 import { getSourceColor } from '@/components/ios/sourceColor'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import { useSettingValue } from '@/store/setting/hook'
 import { useI18n } from '@/lang'
 import type { RowInfo } from '@/utils/tools'
 
@@ -45,6 +44,7 @@ export default memo(({
   carded = true,
   showCover = true,
   onToggleSource,
+  sourceNameType,
 }: {
   item: LX.Music.MusicInfo
   index: number
@@ -64,11 +64,12 @@ export default memo(({
   showCover?: boolean
   /** 点击音源标签换源 */
   onToggleSource?: (item: LX.Music.MusicInfo) => void
+  /** 音源名称显示方式，由列表层统一订阅 */
+  sourceNameType: string
 }) => {
   const { colors, accent, hairline, withAlpha, radius } = useIOSTheme()
   const t = useI18n()
-  const sourceNameType = useSettingValue('common.sourceNameType')
-  const picUrl = useMusicPic(item.source, item.id, item.meta.picUrl)
+  const picUrl = useMusicPic(item.source, item.id, item.meta.picUrl, showCover)
 
   const isSelected = selectedList.includes(item)
   const quality = item.meta && 'qualitys' in item.meta ? item.meta._qualitys : null
@@ -240,6 +241,7 @@ export default memo(({
     prevProps.isLast === nextProps.isLast &&
     prevProps.carded === nextProps.carded &&
     prevProps.showCover === nextProps.showCover &&
+    prevProps.sourceNameType === nextProps.sourceNameType &&
     prevProps.activeIndex != nextProps.index &&
     nextProps.activeIndex != nextProps.index &&
     nextProps.selectedList.includes(nextProps.item) == prevProps.selectedList.includes(prevProps.item)

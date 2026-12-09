@@ -9,8 +9,6 @@ import CheckMark from '@/components/ios/CheckMark'
 import { getSourceColor } from '@/components/ios/sourceColor'
 import { useI18n } from '@/lang'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import { useSettingValue } from '@/store/setting/hook'
-import { usePlayerMusicInfo } from '@/store/player/hook'
 import type { RowInfo } from '@/utils/tools'
 
 /** iOS 歌曲行高（pt，原型 .srow min-height 58） */
@@ -28,8 +26,7 @@ const CARD_PADDING = 8
 const SEPARATOR_INSET_COVER = ROW_PADDING + PIC_SIZE + 12
 const SEPARATOR_INSET_INDEX = ROW_PADDING + INDEX_WIDTH + INDEX_GAP
 
-export const useQualityTag = (musicInfo: LX.Music.MusicInfo) => {
-  const t = useI18n()
+export const getQualityTag = (musicInfo: LX.Music.MusicInfo, t: ReturnType<typeof useI18n>) => {
   const info: { variant: 'sq' | 'hq' | 'bit' | null, text: string } = { variant: null, text: '' }
   if (!('qualitys' in musicInfo.meta)) return info
   const qualitys = musicInfo.meta._qualitys
@@ -45,6 +42,9 @@ export const useQualityTag = (musicInfo: LX.Music.MusicInfo) => {
   }
   return info
 }
+
+/** 兼容旧调用：内部自己取 i18n */
+export const useQualityTag = (musicInfo: LX.Music.MusicInfo) => getQualityTag(musicInfo, useI18n())
 
 /**
  * iOS 在线歌曲行（原型 .srow）：
@@ -69,6 +69,8 @@ export default memo(({
   isLast = false,
   carded = false,
   multiSelect = false,
+  isCurrent = false,
+  sourceNameType,
 }: {
   item: LX.Music.MusicInfoOnline
   index: number
@@ -88,11 +90,13 @@ export default memo(({
   carded?: boolean
   /** 多选模式：序号换成圆形复选框 */
   multiSelect?: boolean
+  /** 是否为当前播放歌曲（由列表层统一订阅后传入，避免每行订阅播放器状态） */
+  isCurrent?: boolean
+  /** 音源名称显示方式，由列表层统一订阅 */
+  sourceNameType: string
 }) => {
   const { colors, accent, spacing, hairline, radius, withAlpha } = useIOSTheme()
   const t = useI18n()
-  const sourceNameType = useSettingValue('common.sourceNameType')
-  const playMusicInfo = usePlayerMusicInfo()
 
   const isSelected = selectedList.includes(item)
 
@@ -104,11 +108,10 @@ export default memo(({
       })
     }
   }
-  const tagInfo = useQualityTag(item)
+  const tagInfo = getQualityTag(item, t)
   // 原型 .srow.current：正在播放的歌曲标题用强调色
-  const isCurrent = (playMusicInfo as unknown as { id?: string } | null)?.id == item.id
   const active = activeIndex == index
-  const picUrl = useMusicPic(item.source, item.id, item.meta.picUrl)
+  const picUrl = useMusicPic(item.source, item.id, item.meta.picUrl, showCover)
   const sourceColor = getSourceColor(item.source)
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
   const sourceName = t(`source_${sourceNameType}_${item.source}` as 'source_alias_wy')
@@ -292,6 +295,9 @@ export default memo(({
     prevProps.isLast === nextProps.isLast &&
     prevProps.carded === nextProps.carded &&
     prevProps.multiSelect === nextProps.multiSelect &&
+    prevProps.showCover === nextProps.showCover &&
+    prevProps.isCurrent === nextProps.isCurrent &&
+    prevProps.sourceNameType === nextProps.sourceNameType &&
     nextProps.selectedList.includes(nextProps.item) == prevProps.selectedList.includes(prevProps.item)
   )
 })

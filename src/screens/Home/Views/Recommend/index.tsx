@@ -18,7 +18,7 @@ import { useTheme } from '@/store/theme/hook'
 import { useListMusics } from '@/store/list/hook'
 import { usePlayerMusicInfo } from '@/store/player/hook'
 import { useSettingValue } from '@/store/setting/hook'
-import { useQualityTag } from '@/components/OnlineList/ListItem'
+import { getQualityTag } from '@/components/OnlineList/ListItem'
 import { useI18n } from '@/lang'
 import { getDailyDateKey, getDailyRecommend, isAuthRequiredError, logoutAccount } from '@/core/account'
 import { supportedAccountSources, getAccountApi } from '@/utils/musicSdk/account'
@@ -345,7 +345,7 @@ const TrialRow = memo(({ musicInfo, index, onPress }: {
   const sourceNameType = useSettingValue('common.sourceNameType')
   const isShowAlbumName = useSettingValue('list.isShowAlbumName')
   const playMusicInfo = usePlayerMusicInfo()
-  const tagInfo = useQualityTag(musicInfo)
+  const tagInfo = getQualityTag(musicInfo, t)
   const isCurrent = (playMusicInfo as unknown as { id?: string } | null)?.id == musicInfo.id
   const sourceColor = getSourceColor(musicInfo.source)
   const sourceName = musicInfo.source == 'local'

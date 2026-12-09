@@ -1,12 +1,11 @@
 import { memo, useMemo, useEffect, useRef, useState, useCallback } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import Header from './components/Header'
 import TabBar from './components/TabBar'
 import CommentHot from './CommentHot'
 import CommentNew from './CommentNew'
 import { createStyle, toast } from '@/utils/tools'
 import Text from '@/components/common/Text'
-import IOSIcon from '@/components/ios/Icon'
 import IOSText from '@/components/ios/Text'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useI18n } from '@/lang'
@@ -52,33 +51,6 @@ const NewCommentPage = memo(({ activeId, musicInfo, onUpdateTotal }: {
   }
 })
 
-/** 平板浮层里的评论头部（iOS 风格：标题 + 关闭） */
-const EmbeddedHeader = memo(({ musicInfo, onClose }: {
-  musicInfo: LX.Music.MusicInfo | null
-  onClose?: () => void
-}) => {
-  const t = useI18n()
-  const { colors, accent, spacing } = useIOSTheme()
-  return (
-    <View style={{
-      flexDirection: 'row',
-      alignItems: 'center',
-      height: 48,
-      paddingHorizontal: spacing.lg,
-      borderBottomWidth: 1,
-      borderBottomColor: colors.rowSeparator,
-    }}>
-      <IOSText variant="headline" numberOfLines={1} style={{ flex: 1 }}>
-        {musicInfo ? t('comment_title', { name: musicInfo.name, singer: musicInfo.singer }) : ''}
-      </IOSText>
-      <Pressable onPress={onClose} hitSlop={8} style={({ pressed }) => ({ padding: 6, opacity: pressed ? 0.6 : 1 })}>
-        <IOSIcon name="close" size={20} color={accent} />
-      </Pressable>
-    </View>
-  )
-})
-EmbeddedHeader.displayName = 'EmbeddedHeader'
-
 /** 评论页歌曲卡（原型 .cm-song） */
 const SongCard = memo(({ musicInfo }: { musicInfo: LX.Music.MusicInfo }) => {
   const t = useI18n()
@@ -123,17 +95,21 @@ const getMusicInfo = (musicInfo: LX.Player.PlayMusic | null) => {
   if (!musicInfo) return null
   return 'progress' in musicInfo ? musicInfo.metadata.musicInfo : musicInfo
 }
-export default memo(({ componentId, embedded = false, onClose }: {
+export default memo(({ componentId, embedded = false, onTotalChange }: {
   componentId: string
   /** 平板：嵌在浮层卡片里展示（非整页），不接管导航 */
   embedded?: boolean
-  onClose?: () => void
+  /** 评论总数变化（平板浮层的分段控件用来显示数量） */
+  onTotalChange?: (total: number) => void
 }) => {
   const [activeId, setActiveId] = useState<ActiveId>('hot')
   const [musicInfo, setMusicInfo] = useState<LX.Music.MusicInfo | null>(getMusicInfo(playerState.playMusicInfo.musicInfo))
   const t = useI18n()
-  const { colors } = useIOSTheme()
   const [total, setTotal] = useState({ hot: 0, new: 0 })
+
+  useEffect(() => {
+    onTotalChange?.(total.hot || total.new)
+  }, [onTotalChange, total.hot, total.new])
 
   useEffect(() => {
     if (embedded) return
@@ -199,9 +175,10 @@ export default memo(({ componentId, embedded = false, onClose }: {
   }, [activeId, musicInfo, refreshComment, setHotTotal, setNewTotal, tabs, toggleTab])
 
   if (embedded) {
+    // 平板的浮层头部由 SidePanel 提供（队列 / 评论分段 + 关闭），
+    // 这里只放歌曲卡与评论列表，背景透明，贴合白色浮层面板。
     return (
-      <View style={{ flex: 1, backgroundColor: colors.groupedBackground }}>
-        <EmbeddedHeader musicInfo={musicInfo} onClose={onClose} />
+      <View style={{ flex: 1 }}>
         {
           musicInfo == null
             ? null
@@ -211,7 +188,10 @@ export default memo(({ componentId, embedded = false, onClose }: {
                     <Text>{t('comment_not support')}</Text>
                   </View>
                 )
-              : commentComponent
+              : <>
+                  <SongCard musicInfo={musicInfo} />
+                  {commentComponent}
+                </>
         }
       </View>
     )

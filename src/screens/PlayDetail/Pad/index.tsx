@@ -1,154 +1,123 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react'
+import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { AppState, View } from 'react-native'
 
 import Header from './components/Header'
 import Pic from './components/Pic'
+import SongMeta from './components/SongMeta'
 import PlayInfo from './components/PlayInfo'
 import ControlBtn from './components/ControlBtn'
-import MoreBtn from './components/MoreBtn'
-import CommentPanel from './components/CommentPanel'
+import Actions from './components/Actions'
+import PlaySidePanel, { type PlayPanelTab } from '@/components/player/PlaySidePanel'
 import Lyric from '../Vertical/Lyric'
-import PagerView, { type PagerViewOnPageSelectedEvent } from 'react-native-pager-view'
 import { screenkeepAwake, screenUnkeepAwake } from '@/utils/nativeModules/utils'
 import { useWindowSize } from '@/utils/hooks'
-import commonState, { type InitState as CommonState } from '@/store/common/state'
-import { isHorizontalMode } from '@/utils/tools'
+import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import { NAV_SHEAR_NATIVE_IDS } from '@/config/constant'
-import { iosPad } from '@/theme/ios/tokens'
 
 /**
- * 平板播放页（原型 iPad 版）：
- * - 竖屏：沿用手机纵向布局（封面 / 歌词左右滑动 + 底部控制）；
- * - 横屏：左右分栏——左侧封面，右栏为歌词 + 控制，无需滑动。
- * 平板组件不区分平台；滑动封面下拉近收起在两种方向都可用。
+ * 平板播放页（原型 tablet.html .player-view）：
+ * 顶部只有收起按钮，下方左右两栏——左侧封面/歌曲信息/进度/控制/操作，
+ * 右侧歌词。横屏比例 1.06 : 0.94，竖屏 0.9 : 1.1，歌词不再是玻璃卡片。
+ * 队列与评论共用右侧滑入的浮层（.queue-panel）。
  */
 
-const Player = memo(({ onShowComment }: { onShowComment: () => void }) => {
-  return (
-    <View
-      style={{ flex: 0, width: '100%', flexDirection: 'column', paddingBottom: 22 }}
-      nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_player}
-    >
-      <PlayInfo />
-      <ControlBtn />
-      <MoreBtn onShowComment={onShowComment} />
-    </View>
-  )
-})
-
-const LyricPane = ({ active }: { active: number }) => {
-  const initedRef = useRef(false)
-  const lyric = useMemo(() => <Lyric />, [])
-  if (active == 1) {
-    if (!initedRef.current) initedRef.current = true
-    return lyric
-  }
-  return initedRef.current ? lyric : null
-}
+const PANEL_TOP_GAP = 26
+const PANEL_SIDE_PADDING = 26
+const PANEL_BOTTOM = 18
+const PORTRAIT_GAP = 18
+const PORTRAIT_SIDE_PADDING = 20
 
 export default memo(({ componentId }: { componentId: string }) => {
   const { width: winWidth, height: winHeight } = useWindowSize()
-  const isLandscape = isHorizontalMode(winWidth, winHeight)
-  const [pageIndex, setPageIndex] = useState(0)
-  const showLyricRef = useRef(false)
-  const pagerViewRef = useRef<ComponentRef<typeof PagerView>>(null)
-  const [commentVisible, setCommentVisible] = useState(false)
-  const showComment = useCallback(() => { setCommentVisible(true) }, [])
-  const hideComment = useCallback(() => { setCommentVisible(false) }, [])
+  const insets = useSafeAreaInsets()
+  const isLandscape = winWidth >= winHeight
+  const [leftBox, setLeftBox] = useState({ width: 0, height: 0 })
+  const [panelVisible, setPanelVisible] = useState(false)
+  const [panelTab, setPanelTab] = useState<PlayPanelTab>('queue')
 
-  const onPageSelected = ({ nativeEvent }: PagerViewOnPageSelectedEvent) => {
-    setPageIndex(nativeEvent.position)
-    showLyricRef.current = nativeEvent.position == 1
-    if (showLyricRef.current) {
-      screenkeepAwake()
-    } else {
-      screenUnkeepAwake()
-    }
-  }
+  const showQueue = useCallback(() => {
+    setPanelTab('queue')
+    setPanelVisible(true)
+  }, [])
+  const showComment = useCallback(() => {
+    setPanelTab('comments')
+    setPanelVisible(true)
+  }, [])
+  const hidePanel = useCallback(() => { setPanelVisible(false) }, [])
 
+  // 播放页常亮：切到后台时释放，回到前台恢复
   useEffect(() => {
-    const appstateListener = AppState.addEventListener('change', (state) => {
-      switch (state) {
-        case 'active':
-          if (showLyricRef.current && !commonState.componentIds.comment) screenkeepAwake()
-          break
-        case 'background':
-          screenUnkeepAwake()
-          break
-      }
+    screenkeepAwake()
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state == 'active') screenkeepAwake()
+      else screenUnkeepAwake()
     })
-
-    const handleComponentIdsChange = (ids: CommonState['componentIds']) => {
-      if (ids.comment) screenUnkeepAwake()
-      else if (AppState.currentState == 'active') screenkeepAwake()
-    }
-
-    global.state_event.on('componentIdsUpdated', handleComponentIdsChange)
-
     return () => {
-      global.state_event.off('componentIdsUpdated', handleComponentIdsChange)
-      appstateListener.remove()
+      listener.remove()
       screenUnkeepAwake()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // 横屏歌词常驻，保持屏幕常亮
-  useEffect(() => {
-    if (!isLandscape) return
-    screenkeepAwake()
-    return () => {
-      screenUnkeepAwake()
-    }
-  }, [isLandscape])
+  const handleLeftLayout = useCallback((event: { nativeEvent: { layout: { width: number, height: number } } }) => {
+    const { width, height } = event.nativeEvent.layout
+    setLeftBox(prev => (
+      Math.abs(prev.width - width) < 0.5 && Math.abs(prev.height - height) < 0.5
+        ? prev
+        : { width, height }
+    ))
+  }, [])
 
-  if (isLandscape) {
-    // 歌词是一个 flex:1 的 FlatList，需要明确高度才不会塌成 0；
-    // 横屏时只占半屏、位于播放控制栏上方，不铺满整列
-    const lyricHeight = Math.round(winHeight * 0.5)
-    return (
-      <>
-        <Header />
-        <View style={{ flex: 1, flexDirection: 'row' }}>
-          <View style={{ flex: 1 }}>
-            <Pic componentId={componentId} />
-          </View>
-          <View style={{
-            width: iosPad.playerLandscapeSideWidth,
-            maxWidth: '55%',
-            justifyContent: 'center',
-            paddingHorizontal: 10,
-          }}>
-            <View style={{ height: lyricHeight }}>
-              <Lyric />
-            </View>
-            <Player onShowComment={showComment} />
-          </View>
-        </View>
-        <CommentPanel visible={commentVisible} componentId={componentId} onClose={hideComment} />
-      </>
-    )
-  }
+  // 封面按左栏可用空间收缩：原型 min(330, 78%)，同时给下方信息/进度/控制留位
+  const coverSize = useMemo(() => {
+    if (leftBox.width <= 0 || leftBox.height <= 0) return 300
+    return Math.max(150, Math.min(330, leftBox.width * 0.78, leftBox.height - 310))
+  }, [leftBox])
+
+  const gap = isLandscape ? PANEL_TOP_GAP : PORTRAIT_GAP
+  const sidePadding = isLandscape ? PANEL_SIDE_PADDING : PORTRAIT_SIDE_PADDING
 
   return (
     <>
       <Header />
-      <View style={{ flex: 1, flexDirection: 'column' }}>
-        <PagerView
-          ref={pagerViewRef}
-          onPageSelected={onPageSelected}
-          style={{ flex: 1 }}
+      <View style={{
+        flex: 1,
+        flexDirection: 'row',
+        gap,
+        paddingHorizontal: sidePadding,
+        paddingBottom: Math.max(PANEL_BOTTOM, insets.bottom + 6),
+      }}>
+        {/* 左栏：封面 + 歌曲信息 + 进度 + 控制 + 操作 */}
+        <View
+          onLayout={handleLeftLayout}
+          style={{
+            flex: isLandscape ? 1.06 : 0.9,
+            minWidth: 0,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingVertical: 6,
+          }}
         >
-          <View collapsable={false}>
-            <Pic componentId={componentId} />
+          <Pic componentId={componentId} size={coverSize} />
+          <SongMeta />
+          <PlayInfo />
+          <View nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_player} style={{ width: '100%' }}>
+            <ControlBtn onShowQueue={showQueue} />
+            <Actions onShowComment={showComment} />
           </View>
-          <View collapsable={false}>
-            <LyricPane active={pageIndex} />
-          </View>
-        </PagerView>
-        <Player onShowComment={showComment} />
+        </View>
+
+        {/* 右栏：歌词 */}
+        <View style={{ flex: isLandscape ? 0.94 : 1.1, minWidth: 0, paddingVertical: 6 }}>
+          <Lyric componentId={componentId} topPadding={0} />
+        </View>
       </View>
-      <CommentPanel visible={commentVisible} componentId={componentId} onClose={hideComment} />
+      <PlaySidePanel
+        visible={panelVisible}
+        tab={panelTab}
+        onTabChange={setPanelTab}
+        onClose={hidePanel}
+        componentId={componentId}
+      />
     </>
   )
 })

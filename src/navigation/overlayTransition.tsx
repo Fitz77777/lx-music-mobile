@@ -11,6 +11,7 @@ import {
 import { Navigation } from 'react-native-navigation'
 
 import { removeComponentId } from '@/core/common'
+import { iosScreenRadius } from '@/theme/ios/screenRadius'
 import { isPageDragLocked } from './pageDragLock'
 import type { PageChromeMode, PageTransitionMode } from './pageConfig'
 import {
@@ -36,7 +37,7 @@ const OPEN_DURATION = 420
 const CLOSE_DURATION = 420
 /** 圆角不能走 native driver，单独用一个 JS 值跟随 progress */
 // 与设备屏幕圆角一致（取不到时按屏宽估算）
-const PAGE_RADIUS = 55
+const PAGE_RADIUS = iosScreenRadius
 const DISMISS_DISTANCE = 95
 /** 原型 --ease: cubic-bezier(.32,.72,0,1) */
 const overlayEase = Easing.bezier(0.32, 0.72, 0, 1)

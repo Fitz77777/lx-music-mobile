@@ -6,6 +6,7 @@ import { setNavActiveId } from '@/core/common'
 import { useNavActiveId } from '@/store/common/hook'
 import { useIsPad } from '@/utils/hooks'
 import { getPages, pageChromeProgress, subscribePages } from './pageStackStore'
+import { SafeAreaTopOverrideProvider } from '@/utils/hooks/useSafeAreaInsets'
 import { searchChromeProgress } from './searchChrome'
 import { resetSettingsSwipe, settingsSwipeProgress } from './settingsSwipe'
 import { useSheetOpen } from './sheetOpen'
@@ -23,7 +24,15 @@ const chromeSlideEase = Easing.bezier(0.32, 0.72, 0, 1)
  * 收起/展开，所以不会出现重建窗口或两套玻璃叠加。
  * 平板：首页自己有 PadPlayerBar，只有推入页存在时才显示页面 Chrome（保持旧行为）。
  */
-export default () => {
+export interface PageStackProps {
+  /**
+   * 平板：内容区（右侧卡片）在窗口里的矩形。非播放页的推入页会占据这块区域，
+   * 左侧导航与底部播放条保持可见；播放页（纵向）仍然全屏。
+   */
+  contentRect?: { left: number, top: number, width: number, height: number } | null
+}
+
+export default ({ contentRect }: PageStackProps) => {
   const pages = useSyncExternalStore(subscribePages, getPages)
   const activeId = useNavActiveId()
   const isPad = useIsPad()
@@ -84,15 +93,34 @@ export default () => {
             <View
               key={page.id}
               pointerEvents="box-none"
-              style={[styles.page, { zIndex: BASE_Z + index * 2 }]}
+              style={[
+                // 平板：非播放页只占右侧内容区，左侧导航与底部播放条保持可见
+                isPad && contentRect && page.mode != 'vertical'
+                  ? {
+                      position: 'absolute',
+                      left: contentRect.left,
+                      top: contentRect.top,
+                      width: contentRect.width,
+                      height: contentRect.height,
+                    }
+                  : styles.page,
+                { zIndex: BASE_Z + index * 2 },
+              ]}
             >
-              <Page componentId={page.id} {...page.props} />
+              {isPad && contentRect && page.mode != 'vertical'
+                ? (
+                    // 平板内容区里的推入页起点已在状态栏下方，页内不再补顶部安全区
+                    <SafeAreaTopOverrideProvider value={0}>
+                      <Page componentId={page.id} {...page.props} />
+                    </SafeAreaTopOverrideProvider>
+                  )
+                : <Page componentId={page.id} {...page.props} />}
             </View>
           )
         })
       }
       {
-        showChrome
+        !isPad && showChrome
           ? (
               <Animated.View
                 pointerEvents={chromeHidden || (top && top.chrome == 'none') ? 'none' : 'box-none'}

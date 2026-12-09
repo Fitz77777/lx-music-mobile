@@ -167,7 +167,7 @@ const LrcLine = memo(({ line, lineNum, activeLine, activeWordIndex, activeWordPr
 })
 const wait = async() => new Promise(resolve => setTimeout(resolve, 100))
 
-export default ({ componentId }: { componentId?: string }) => {
+export default ({ componentId, topPadding = 74 }: { componentId?: string, topPadding?: number }) => {
   const lyricLines = useLrcSet()
   const { line, wordIndex, wordProgress } = useLrcPlay()
   const flatListRef = useRef<FlatList>(null)
@@ -416,7 +416,7 @@ export default ({ componentId }: { componentId?: string }) => {
 
   return (
     // 顶部让出歌曲信息行的高度，歌词不会被画到歌名上面
-    <View style={{ flex: 1, paddingTop: 74 }} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove}>
+    <View style={{ flex: 1, paddingTop: topPadding }} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove}>
       <FlatList
         data={lyricLines}
         renderItem={renderItem}

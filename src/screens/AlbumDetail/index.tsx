@@ -17,6 +17,7 @@ import { playList } from '@/core/player/player'
 import { toNewMusicInfo } from '@/utils'
 import CoverGlow from '@/components/ios/CoverGlow'
 import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
+import { iosPadPlayerOverlayInset } from '@/theme/ios/tokens'
 import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 
 export interface AlbumInfo {
@@ -84,7 +85,7 @@ export default memo(({ componentId, albumInfo }: { componentId: string, albumInf
           uri={(albumDetail.info || albumInfo).picUrl ?? (albumDetail.info || albumInfo).img}
           height={insets.top + 280}
         />
-        <BottomOverlayInsetProvider value={92}>
+        <BottomOverlayInsetProvider value={iosPadPlayerOverlayInset}>
           <OnlineList
             ref={listRef}
             onPlayList={handlePlayList}

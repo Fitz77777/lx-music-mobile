@@ -42,8 +42,9 @@ export default memo(({ title, footer, children, style, first = false }: ListSect
       <GlassSurface
         radius={18}
         intensity="regular"
-        shadow="chip"
-        solid
+        shadow="none"
+        glass
+        androidBlur
         style={{ marginHorizontal: 14 }}
       >
         {

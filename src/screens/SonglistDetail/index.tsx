@@ -10,6 +10,7 @@ import { type ListInfoItem } from '@/store/songlist/state'
 import { ListInfoContext } from './state'
 import CoverGlow from '@/components/ios/CoverGlow'
 import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
+import { iosPadPlayerOverlayInset } from '@/theme/ios/tokens'
 import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 
 
@@ -38,7 +39,7 @@ export default ({ componentId, info }: { componentId: string, info: ListInfoItem
       <StatusBar />
       <View style={{ flex: 1 }}>
         <CoverGlow uri={info.img} height={insets.top + 300} />
-        <BottomOverlayInsetProvider value={92}>
+        <BottomOverlayInsetProvider value={iosPadPlayerOverlayInset}>
           <ListInfoContext.Provider value={info}>
             <MusicList ref={musicListRef} componentId={componentId} />
           </ListInfoContext.Provider>

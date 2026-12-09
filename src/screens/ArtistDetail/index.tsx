@@ -17,6 +17,7 @@ import { playList } from '@/core/player/player'
 import { toNewMusicInfo } from '@/utils'
 import CoverGlow from '@/components/ios/CoverGlow'
 import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
+import { iosPadPlayerOverlayInset } from '@/theme/ios/tokens'
 import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 
 // 单页数量要跟各源接口的上限保持一致（QQ音乐搜索接口单页最多 60 首歌 / 40 张专辑）
@@ -176,7 +177,7 @@ export default memo(({ componentId, artistInfo }: { componentId: string, artistI
       <View style={styles.container}>
         <CoverGlow uri={artistPic} height={insets.top + 260} />
         <Header artist={displayArtist} componentId={componentId} />
-        <BottomOverlayInsetProvider value={92}>
+        <BottomOverlayInsetProvider value={iosPadPlayerOverlayInset}>
           <SongList
             componentId={componentId}
             songs={songs}

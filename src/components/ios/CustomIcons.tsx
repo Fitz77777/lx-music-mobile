@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { type StyleProp, type ViewStyle } from 'react-native'
-import Svg, { G, Path } from 'react-native-svg'
+import Svg, { G, Path, Rect } from 'react-native-svg'
 
 /**
  * 图标字体里没有合适语义的字形（云同步 / 播放队列），按车机图标的同一套规格
@@ -10,7 +10,7 @@ import Svg, { G, Path } from 'react-native-svg'
  *   sync-cloud   数据同步（云 + 环形双箭头）
  *   queue        播放队列（三行 + 行首圆点）
  */
-export const CUSTOM_ICON_NAMES = ['sync-cloud', 'queue'] as const
+export const CUSTOM_ICON_NAMES = ['sync-cloud', 'queue', 'chevron-down', 'pad-star', 'pad-grid', 'pad-bars'] as const
 export type CustomIconName = typeof CUSTOM_ICON_NAMES[number]
 
 export const hasCustomIcon = (name: string): name is CustomIconName => {
@@ -21,6 +21,8 @@ interface Props {
   name: CustomIconName
   size: number
   color: string
+  /** 覆盖描边粗细（播放条的队列图标需要更粗） */
+  strokeWidth?: number
   style?: StyleProp<ViewStyle>
 }
 
@@ -63,15 +65,66 @@ const SyncCloudIcon = ({ size, color, style }: Omit<Props, 'name'>) => (
   </Svg>
 )
 
-const QueueIcon = ({ size, color, style }: Omit<Props, 'name'>) => (
+const QueueIcon = ({ size, color, strokeWidth, style }: Omit<Props, 'name'>) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
-    <Path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" stroke={color} {...strokeProps} />
+    <Path
+      d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"
+      stroke={color}
+      {...strokeProps}
+      strokeWidth={strokeWidth ?? strokeProps.strokeWidth}
+    />
+  </Svg>
+)
+
+const ChevronDownIcon = ({ size, color, strokeWidth, style }: Omit<Props, 'name'>) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
+    <Path
+      d="M6 9 12 15 18 9"
+      stroke={color}
+      {...strokeProps}
+      strokeWidth={strokeWidth ?? 2}
+    />
+  </Svg>
+)
+
+/* ============ 平板导航图标（对照 ui-design/ios26/tablet.html 的 .nav-item svg） ============ */
+const PadStarIcon = ({ size, color, style }: Omit<Props, 'name'>) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
+    <Path
+      d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"
+      stroke={color}
+      fill="none"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+)
+
+const PadGridIcon = ({ size, color, style }: Omit<Props, 'name'>) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
+    <G stroke={color} fill="none" strokeWidth={1.8}>
+      <Rect x={3.5} y={3.5} width={7} height={7} rx={2} />
+      <Rect x={13.5} y={3.5} width={7} height={7} rx={2} />
+      <Rect x={3.5} y={13.5} width={7} height={7} rx={2} />
+      <Rect x={13.5} y={13.5} width={7} height={7} rx={2} />
+    </G>
+  </Svg>
+)
+
+const PadBarsIcon = ({ size, color, style }: Omit<Props, 'name'>) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" style={style}>
+    <Path d="M6 20v-8M12 20V4M18 20v-11" stroke={color} fill="none" strokeWidth={1.8} strokeLinecap="round" />
   </Svg>
 )
 
 const icons: Record<CustomIconName, (props: Omit<Props, 'name'>) => JSX.Element> = {
   'sync-cloud': SyncCloudIcon,
   queue: QueueIcon,
+  'chevron-down': ChevronDownIcon,
+  'pad-star': PadStarIcon,
+  'pad-grid': PadGridIcon,
+  'pad-bars': PadBarsIcon,
 }
 
 /** 自绘图标；未注册的名字返回 null（由调用方回退到字体图标） */

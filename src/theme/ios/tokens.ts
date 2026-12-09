@@ -373,26 +373,35 @@ export const iosHomeBottomInset = 168
  * 平板组件不区分平台（无 .ios 后缀），设计同步到两端。
  */
 export const iosPad = {
-  /** 侧边栏宽度 */
-  sidebarWidth: 236,
-  /** 内容区左右留白 */
+  /** 横屏侧边栏宽度（原型 .sidebar 258） */
+  sidebarWidth: 258,
+  /** 竖屏图标栏宽度（原型 .rail 88，Android 96） */
+  railWidth: 88,
+  railWidthAndroid: 96,
+  /** 外壳留白与卡片间距（原型 .app padding 14/16、gap 16） */
+  appPadding: 16,
+  appGap: 16,
+  /** 兼容车机分支的旧 Pad 外壳 */
+  playerLandscapeSideWidth: 440,
   contentPadding: 26,
+  miniPlayerBottom: 22,
+  /** 内容区底部播放条（原型 .player-bar：高 80、圆角 22、距边 14） */
+  playerBarHeight: 80,
+  playerBarRadius: 22,
+  playerBarInset: 14,
   /** 居中浮层卡片宽度 */
   sheetWidth: 460,
   /** 居中浮层卡片圆角（比手机 Sheet 的 20 略大） */
   sheetRadius: 24,
-  /** 播放页横屏右栏（歌词 + 控制）宽度 */
-  playerLandscapeSideWidth: 440,
   /** 封面最大尺寸 */
   artMaxSize: 520,
-  /** 迷你播放器浮动卡片的底部距离 */
-  miniPlayerBottom: 22,
 } as const
 
-/**
- * 首页内容底部留白：浮动迷你播放器（底部 22 + 卡片 60 + 上下留白）+ 余量。
- */
-export const iosPadBottomInset = 124
+/** 平板内容底部留白：播放条 80 + 底距 14 + 余量 */
+export const iosPadBottomInset = 108
+
+/** 推入页列表需要避开的迷你播放条区域：播放条高度 + 底距，不再多留 */
+export const iosPadPlayerOverlayInset = iosPad.playerBarHeight + iosPad.playerBarInset
 
 
 export const iosMotion = {

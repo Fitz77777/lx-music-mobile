@@ -2,6 +2,8 @@ import { memo, useMemo } from 'react'
 import { Animated, ScrollView, View, useWindowDimensions } from 'react-native'
 
 import { useI18n } from '@/lang'
+import { useIsPad } from '@/utils/hooks'
+import PadSettings from './Pad'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useIOSHomeBottomInset } from '@/theme/ios/useIOSBottomInset'
 import { IOSListRow, IOSListSection } from '@/components/ios'
@@ -37,6 +39,7 @@ const IconTile = memo(({ section }: { section: IOSSettingSection }) => {
  * 点击后推入原生二级页；二级页不显示原生导航栏（无返回按钮和标题）。
  */
 export default () => {
+  const isPad = useIsPad()
   const t = useI18n()
   const { colors } = useIOSTheme()
   const bottomInset = useIOSHomeBottomInset()
@@ -58,6 +61,9 @@ export default () => {
   const handlePress = (section: IOSSettingSection) => {
     pushSettingScreen(section.id)
   }
+
+  // 平板：左侧分类栏 + 右侧就地展开（原型 .settings），不再推入二级页
+  if (isPad) return <PadSettings />
 
   return (
     <Animated.View style={{ flex: 1, backgroundColor: colors.solidBackground, transform: [{ translateX }] }}>

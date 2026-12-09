@@ -8,6 +8,7 @@ import IOSButton from '@/components/ios/Button'
 import IOSSwitch from '@/components/ios/Switch'
 import IOSText from '@/components/ios/Text'
 import SettingsIcon, { type SettingsIconName } from '../../components/SettingsIcon'
+import { useSettingFlat } from '../../components/flat'
 import { useI18n } from '@/lang'
 import { toast, confirmDialog } from '@/utils/tools'
 import { useSettingValue } from '@/store/setting/hook'
@@ -24,6 +25,7 @@ const formatVersion = (version: string) => /^\d/.test(version) ? `v${version}` :
 export default memo(() => {
   const t = useI18n()
   const { colors, accent, withAlpha, hairline } = useIOSTheme()
+  const flat = useSettingFlat()
   const list = useUserApiList()
   const status = useStatus()
   const activeId = useSettingValue('common.apiSource')
@@ -135,12 +137,12 @@ export default memo(() => {
   }, [list.length, t, url])
 
   const cardStyle = {
-    marginHorizontal: 14,
+    marginHorizontal: flat ? 0 : 14,
     marginBottom: 12,
     borderRadius: 18,
-    borderWidth: hairline,
+    borderWidth: flat ? 0 : hairline,
     borderColor: colors.rowSeparator,
-    backgroundColor: colors.solidCard,
+    backgroundColor: flat ? 'transparent' : colors.solidCard,
     padding: 16,
   } as const
 

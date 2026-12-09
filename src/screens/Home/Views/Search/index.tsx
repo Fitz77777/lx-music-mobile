@@ -21,6 +21,7 @@ import { animateSearchChrome, searchChromeProgress } from '@/navigation/searchCh
 import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import { useNavActiveId } from '@/store/common/hook'
+import { useIsPad } from '@/utils/hooks'
 
 
 interface SearchInfo {
@@ -34,6 +35,9 @@ const ARTIST_ALBUM_SOURCES: Array<LX.OnlineSource | 'all'> = ['all', 'kw', 'wy',
 export default () => {
   const { colors } = useIOSTheme()
   const insets = useSafeAreaInsets()
+  // 平板：内容区居中弹出（原型 .search-modal），不用手机那种底部面板
+  const isPad = useIsPad()
+  const padAnim = useRef(new Animated.Value(0)).current
   const headerBarRef = useRef<HeaderBarType>(null)
   const searchTipListRef = useRef<TipListType>(null)
   const listRef = useRef<ListType>(null)
@@ -165,6 +169,18 @@ export default () => {
 
   const closeSearch = useCallback(() => {
     Keyboard.dismiss()
+    if (isPad) {
+      Animated.timing(padAnim, {
+        toValue: 0,
+        duration: 180,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start(() => {
+        resetSearchState()
+        setNavActiveId('nav_recommend')
+      })
+      return
+    }
     animateSearchChrome(false)
     Animated.timing(dragY, {
       toValue: hiddenY,
@@ -179,10 +195,27 @@ export default () => {
       // 等下次打开时再滑入（见下面的 activeId effect）
       setNavActiveId('nav_recommend')
     })
-  }, [dragY, hiddenY, resetSearchState])
+  }, [dragY, hiddenY, isPad, padAnim, resetSearchState])
 
   // 组件被卸载时把底部 Chrome 还回去，避免停留在收起状态
   useEffect(() => () => { animateSearchChrome(false, 0) }, [])
+
+  // 平板居中模态的入场
+  useEffect(() => {
+    if (!isPad) return
+    Animated.timing(padAnim, {
+      toValue: 1,
+      duration: 220,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start()
+  }, [isPad, padAnim])
+
+  // 平板通过系统返回键等外部方式离开时，组件会直接卸载，这里兜底清理
+  useEffect(() => {
+    if (!isPad) return
+    return () => { resetSearchState() }
+  }, [isPad, resetSearchState])
 
   // 再次打开搜索时从下方滑入；首次挂载由标签页自己的淡入负责
   const navActiveId = useNavActiveId()
@@ -242,6 +275,54 @@ export default () => {
     outputRange: [1, 0],
     extrapolate: 'clamp',
   })
+
+  if (isPad) {
+    return (
+      <View style={{ flex: 1 }}>
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay, opacity: padAnim }]}>
+          <Pressable style={{ flex: 1 }} onPress={closeSearch} />
+        </Animated.View>
+        <View pointerEvents="box-none" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 28 }}>
+          <Animated.View style={{
+            width: '100%',
+            maxWidth: 780,
+            height: '100%',
+            maxHeight: 620,
+            borderRadius: 32,
+            overflow: 'hidden',
+            backgroundColor: colors.solidCard,
+            opacity: padAnim,
+            transform: [{ scale: padAnim.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }],
+          }}>
+            <BottomOverlayInsetProvider value={8}>
+              <HeaderBar
+                ref={headerBarRef}
+                onSourceChange={handleSourceChange}
+                onTipSearch={handleTipSearch}
+                onSearch={handleSearch}
+                onHideTipList={handleHideTipList}
+                onShowTipList={handleShowTipList}
+                onPullDown={closeSearch}
+                onCancel={closeSearch}
+                showGrabber={false}
+              />
+              <View
+                style={styles.content}
+                onLayout={handleLayout}
+                onStartShouldSetResponder={() => {
+                  Keyboard.dismiss()
+                  return false
+                }}
+              >
+                <TipList ref={searchTipListRef} onSearch={handleSearch} />
+                <List ref={listRef} onSearch={handleSearch} />
+              </View>
+            </BottomOverlayInsetProvider>
+          </Animated.View>
+        </View>
+      </View>
+    )
+  }
 
   return (
     <View style={{ flex: 1 }}>

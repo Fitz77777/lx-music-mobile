@@ -15,6 +15,7 @@ import Text from '@/components/common/Text'
 import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 import { getSourceColor } from '@/components/ios/sourceColor'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
+import { iosPadPlayerOverlayInset } from '@/theme/ios/tokens'
 import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import { useAccounts } from '@/store/account'
 import { useI18n } from '@/lang'
@@ -350,7 +351,7 @@ export default ({ componentId, source }: RecommendDailyProps) => {
           {
             account
               ? (
-                  <BottomOverlayInsetProvider value={92}>
+                  <BottomOverlayInsetProvider value={iosPadPlayerOverlayInset}>
                     <OnlineList
                       ref={listRef}
                       onRefresh={handleRefresh}

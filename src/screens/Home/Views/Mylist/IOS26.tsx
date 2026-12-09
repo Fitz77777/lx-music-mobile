@@ -25,6 +25,7 @@ import ListPositionModal, { type ListPositionModalType } from './MyList/ListPosi
 import DuplicateMusic, { type DuplicateMusicType } from './MyList/DuplicateMusic'
 import ListImportExport, { type ListImportExportType } from './MyList/ListImportExport'
 import { handleRemove, handleSync } from './MyList/listAction'
+import usePadMetrics from '@/utils/hooks/usePadMetrics'
 
 const HeadphonesIcon = ({ size, color }: { size: number, color: string }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -134,6 +135,7 @@ const MineCard = ({ icon, title, count, onPress }: {
  * 点击任一歌单推入本地歌单详情页（新 iOS26 列表页）。
  */
 export default () => {
+  const { pagePadding, titleSize } = usePadMetrics()
   const t = useI18n()
   const { colors, accent } = useIOSTheme()
   const lists = useMyList()
@@ -204,8 +206,8 @@ export default () => {
         contentContainerStyle={{ paddingBottom: bottomInset + 12 }}
         showsVerticalScrollIndicator={false}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 4 }}>
-          <IOSText size={34} weight="700" style={{ flex: 1, letterSpacing: -0.4 }}>{t('mine')}</IOSText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: pagePadding, paddingTop: 4 }}>
+          <IOSText size={titleSize} weight="700" style={{ flex: 1, letterSpacing: -0.4 }}>{t('mine')}</IOSText>
           <Pressable
             onPress={() => { setNavActiveId('nav_setting') }}
             hitSlop={8}

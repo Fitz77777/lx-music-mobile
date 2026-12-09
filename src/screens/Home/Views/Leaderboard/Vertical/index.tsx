@@ -20,6 +20,8 @@ import ListMenu, { type ListMenuType, type Position } from '../BoardsList/ListMe
 import { useI18n } from '@/lang'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useKeyboard } from '@/utils/hooks'
+import usePadMetrics from '@/utils/hooks/usePadMetrics'
+import useIsPad from '@/utils/hooks/useIsPad'
 
 interface BoardsSheetProps {
   onSelect: (id: string) => void
@@ -225,6 +227,17 @@ const BoardCell = ({ item, index, width, active, highlight, pressedBackground, o
  * 「全部榜单」通过底部面板选择（原型排行榜页）。
  */
 export default () => {
+  const { pagePadding, titleSize } = usePadMetrics()
+  const isPad = useIsPad()
+  // 榜单卡片网格：原型 .rank-grid（auto-fill minmax(176px,1fr)），平板上按宽度自适应
+  const [gridWidth, setGridWidth] = useState(0)
+  const gridColumns = useMemo(() => {
+    if (!isPad || gridWidth <= 0) return 2
+    return Math.max(2, Math.min(5, Math.floor((gridWidth - 40 + 13) / (176 + 13))))
+  }, [gridWidth, isPad])
+  const gridItemWidth = isPad && gridWidth > 0
+    ? (gridWidth - 40 - 13 * (gridColumns - 1)) / gridColumns
+    : 0
   const t = useI18n()
   const { accent } = useIOSTheme()
   const musicListRef = useRef<MusicListType>(null)
@@ -329,10 +342,10 @@ export default () => {
       <View style={{
         flexDirection: 'row',
         alignItems: 'center',
-        paddingHorizontal: 20,
+        paddingHorizontal: pagePadding,
         paddingTop: 4,
       }}>
-        <IOSText size={34} weight="700" style={{ flex: 1, letterSpacing: -0.4 }}>{t('nav_top')}</IOSText>
+        <IOSText size={titleSize} weight="700" style={{ flex: 1, letterSpacing: -0.4 }}>{t('nav_top')}</IOSText>
         <IOSSourcePill
           source={source}
           label={sourceLabel}
@@ -344,15 +357,16 @@ export default () => {
         />
       </View>
 
-      <View style={{
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        justifyContent: 'space-between',
-        paddingHorizontal: 20,
-        marginTop: 18,
-      }}>
+      <View
+        onLayout={e => { setGridWidth(e.nativeEvent.layout.width) }}
+        style={[
+          { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 20, marginTop: 18 },
+          isPad ? { columnGap: 13, rowGap: 14 } : { justifyContent: 'space-between' },
+        ]}
+      >
         {
-          boards.slice(0, 6).map((board, index) => {
+          // 平板上固定只展示两行（按当前列数），手机上仍是两列 6 个
+          (isPad ? boards.slice(0, gridColumns * 2) : boards.slice(0, 6)).map((board, index) => {
             const active = board.id == activeBoardId
             return (
               <Pressable
@@ -362,13 +376,13 @@ export default () => {
                 onLongPress={() => { handleBoardLongPress(board, index) }}
                 delayLongPress={420}
                 style={({ pressed }) => ({
-                  width: '47.5%',
-                  marginBottom: 14,
+                  width: isPad && gridItemWidth > 0 ? gridItemWidth : '47.5%',
+                  marginBottom: isPad ? 0 : 14,
                   opacity: pressed ? 0.85 : 1,
                   transform: [{ scale: pressed ? 0.97 : 1 }],
                 })}
               >
-                <CoverArt seed={index} radius={22} style={{ width: '100%', height: 120 }}>
+                <CoverArt seed={index} radius={isPad ? 25 : 22} style={{ width: '100%', height: isPad ? 138 : 120 }}>
                   <View style={{ flex: 1, padding: 16, justifyContent: 'flex-end' }}>
                     <IOSText size={18} weight="700" numberOfLines={1} color="#1C1C1E">{board.name}</IOSText>
                     <IOSText size={11} color="rgba(28,28,30,0.55)" numberOfLines={1} style={{ marginTop: 3 }}>
@@ -376,7 +390,7 @@ export default () => {
                     </IOSText>
                   </View>
                   {active
-                    ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 22, borderWidth: 2, borderColor: '#FFFFFF' }} />
+                    ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: isPad ? 25 : 22, borderWidth: 2, borderColor: '#FFFFFF' }} />
                     : null}
                 </CoverArt>
               </Pressable>

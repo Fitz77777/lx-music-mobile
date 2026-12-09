@@ -13,6 +13,7 @@ import { setActiveList } from '@/core/list'
 import { playList } from '@/core/player/player'
 import { useListMusics, useMyList } from '@/store/list/hook'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
+import { iosPadPlayerOverlayInset } from '@/theme/ios/tokens'
 import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 import { useI18n } from '@/lang'
@@ -174,7 +175,7 @@ export default ({ componentId, listId, title }: ListDetailProps) => {
     <PageContent safeArea={false}>
       <View style={{ flex: 1 }}>
         <CoverGlow uri={coverPic} seed={title} height={insets.top + 300} />
-        <BottomOverlayInsetProvider value={92}>
+        <BottomOverlayInsetProvider value={iosPadPlayerOverlayInset}>
           <MusicList
             showActiveList={false}
             showCover={false}

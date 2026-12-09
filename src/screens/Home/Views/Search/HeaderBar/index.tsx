@@ -27,6 +27,8 @@ export interface HeaderBarProps {
   onPullDown?: () => void
   /** 点右上角「取消」：收起浮层并清理搜索状态 */
   onCancel?: () => void
+  /** 是否绘制顶部拖动条（平板居中模态不需要），默认 true */
+  showGrabber?: boolean
 }
 
 export interface HeaderBarType {
@@ -47,6 +49,7 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({
   onShowTipList,
   onPullDown,
   onCancel,
+  showGrabber = true,
 }, ref) => {
   const { colors, accent, spacing } = useIOSTheme()
   const t = useI18n()
@@ -107,7 +110,9 @@ export default forwardRef<HeaderBarType, HeaderBarProps>(({
 
   return (
     <View style={{ backgroundColor: 'transparent' }} {...pullPan.panHandlers}>
-      <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: colors.tertiaryLabel, opacity: 0.4, alignSelf: 'center', marginTop: 8, marginBottom: 10 }} />
+      {showGrabber
+        ? <View style={{ width: 40, height: 5, borderRadius: 3, backgroundColor: colors.tertiaryLabel, opacity: 0.4, alignSelf: 'center', marginTop: 8, marginBottom: 10 }} />
+        : <View style={{ height: 14 }} />}
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.xl, marginBottom: 14 }}>
         <IOSText size={30} weight="700" style={{ flex: 1, letterSpacing: -0.3 }}>{t('nav_search')}</IOSText>
         <Pressable

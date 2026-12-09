@@ -10,6 +10,7 @@ import { useI18n } from '@/lang'
 import { createStyle } from '@/utils/tools'
 import Text from '@/components/common/Text'
 import { useIOSHomeBottomInset } from '@/theme/ios/useIOSBottomInset'
+import { getPadGridLayout, PAD_GRID_PADDING } from '@/theme/ios/padGrid'
 import useIsPad from '@/utils/hooks/useIsPad'
 
 type FlatListType = FlatListProps<ListInfoItem>
@@ -115,23 +116,11 @@ export default forwardRef<ListType, ListProps>(({ onRefresh, onLoadMore, onOpenD
   // }, [width])
   // console.log(Math.trunc(width * 0.125), itemWidth)
   // console.log(itemWidth, MIN_WIDTH, GAP, width)
-  // 平板：歌单网格按宽度自适应列数（原型 minmax(150px,1fr)，上限 6 列）。
-  // 最小列宽取 130：iPad 竖屏内容区约 480-550pt 可得 3 列，避免卡片过大
-  const PAD_MIN_WIDTH = 130
-  const PAD_MAX_COLUMNS = 6
   const isPad = useIsPad()
 
   const rowInfo = useMemo(() => {
-    if (isPad) {
-      // 平板：按可用宽度自适应列数，左右各留 IOS_PADDING，列间 IOS_GAP
-      let n = width / (PAD_MIN_WIDTH + IOS_GAP)
-      if (n > PAD_MAX_COLUMNS) n = PAD_MAX_COLUMNS
-      const num = Math.max(Math.floor(n), 2)
-      return {
-        num,
-        width: (width - IOS_PADDING * 2 - IOS_GAP * (num - 1)) / num,
-      }
-    }
+    // 平板：与推荐页共用 getPadGridLayout，同样的区域宽度下列数完全一致
+    if (isPad) return getPadGridLayout(width)
     return {
       num: IOS_COLUMNS,
       width: (width - IOS_PADDING * 2 - IOS_GAP) / IOS_COLUMNS,
@@ -167,7 +156,7 @@ export default forwardRef<ListType, ListProps>(({ onRefresh, onLoadMore, onOpenD
                 key={String(rowInfo.num)}
                 ref={flatListRef}
                 style={styles.iosList}
-                columnWrapperStyle={{ justifyContent: 'space-between', paddingHorizontal: IOS_PADDING }}
+                columnWrapperStyle={{ justifyContent: 'space-between', paddingHorizontal: PAD_GRID_PADDING }}
                 contentContainerStyle={{ paddingTop: 2, paddingBottom: bottomInset }}
                 numColumns={rowInfo.num}
                 data={list}

@@ -333,7 +333,7 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, onMuiltSelectMode, o
         // 没有列表头（抽屉里的列表）时，多选工具条会直接压住第一行，留出同高空间
         paddingTop: 4 + (multiSelect && !ListHeaderComponent ? multiSelectTopInset : 0),
         // 底部同理：多选时迷你播放器让位，只需给批量操作条留位置
-        paddingBottom: multiSelect ? MULTI_SELECT_BAR_HEIGHT + 8 : bottomInset + 8,
+        paddingBottom: multiSelect ? MULTI_SELECT_BAR_HEIGHT + 8 : bottomInset,
       }}
     />
   )

@@ -11,6 +11,7 @@ import { useNavActiveId } from '@/store/common/hook'
 import { closeSettings } from '@/navigation/settingsSwipe'
 import { createStyle } from '@/utils/tools'
 import { useBackHandler } from '@/utils/hooks/useBackHandler'
+import { useIsPad } from '@/utils/hooks'
 import { setNavActiveId } from '@/core/common'
 
 const hideKeys = [
@@ -55,6 +56,8 @@ const RecommendPage = () => {
 }
 
 const SearchPage = () => {
+  // 平板上的搜索是外壳里的居中模态（原型 .search-modal），不占内容区标签页
+  const isPad = useIsPad()
   const [visible, setVisible] = useState(commonState.navActiveId == 'nav_search')
   const component = useMemo(() => <Search />, [])
   useEffect(() => {
@@ -85,7 +88,7 @@ const SearchPage = () => {
     }
   }, [])
 
-  return visible ? component : null
+  return visible && !isPad ? component : null
 }
 const SongListPage = () => {
   const [visible, setVisible] = useState(commonState.navActiveId == 'nav_songlist')

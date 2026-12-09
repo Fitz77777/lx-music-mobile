@@ -7,6 +7,8 @@ import IOSText from '@/components/ios/Text'
 import IOSIcon from '@/components/ios/Icon'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
+import { useIsPad } from '@/utils/hooks'
+import { iosPad } from '@/theme/ios/tokens'
 import { setFloatingChromeHidden } from '@/components/player/chromeVisibility'
 
 export type SelectMode = 'single' | 'range'
@@ -75,6 +77,9 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
   const t = useI18n()
   const { accent, colors } = useIOSTheme()
   const insets = useSafeAreaInsets()
+  // 平板的播放条是横跨内容区底部的常驻浮层，批量操作条要落在它上方（原型 bottom 104）
+  const isPad = useIsPad()
+  const batchBottom = isPad ? iosPad.playerBarHeight + iosPad.playerBarInset + 10 : BATCH_GAP
   const [visible, setVisible] = useState(false)
   const [mounted, setMounted] = useState(false)
   const animShow = useRef(new Animated.Value(0)).current
@@ -256,7 +261,7 @@ export default forwardRef<MultipleModeBarType, MultipleModeBarProps>(({
           position: 'absolute',
           left: BATCH_GAP,
           right: BATCH_GAP,
-          bottom: BATCH_GAP,
+          bottom: batchBottom,
           opacity: animShow,
           transform: [
             { translateY: animShow.interpolate({ inputRange: [0, 1], outputRange: [BATCH_HEIGHT + 20, 0] }) },

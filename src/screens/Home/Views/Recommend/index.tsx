@@ -31,10 +31,17 @@ import { getList as getSongList } from '@/core/songlist'
 import songlistState, { type ListInfoItem } from '@/store/songlist/state'
 import commonState from '@/store/common/state'
 import { navigations } from '@/navigation'
+import usePadMetrics from '@/utils/hooks/usePadMetrics'
+import useIsPad from '@/utils/hooks/useIsPad'
+import { getPadGridLayout, PAD_GRID_GAP, PAD_GRID_PADDING } from '@/theme/ios/padGrid'
 
 const DEFAULT_SOURCE: LX.OnlineSource = 'wy'
 
 export default memo(() => {
+  const { pagePadding, titleSize } = usePadMetrics()
+  const isPad = useIsPad()
+  // 推荐歌单网格：平板按内容区宽度自适应列数（和歌单广场一致），手机固定两列
+  const [gridWidth, setGridWidth] = useState(0)
   const t = useI18n()
   const theme = useTheme()
   const accounts = useAccounts()
@@ -49,6 +56,8 @@ export default memo(() => {
   const [dateKey] = useState(getDailyDateKey)
   const [recommendPlaylists, setRecommendPlaylists] = useState<ListInfoItem[]>([])
   const bottomInset = useIOSHomeBottomInset()
+  // 平板列数与卡片宽度：和歌单广场共用 getPadGridLayout
+  const gridLayout = getPadGridLayout(isPad ? gridWidth : 0)
 
   // 试听列表（内置的 LIST_IDS.DEFAULT），直接用「我的」页同一份数据
   const trialList = useListMusics(LIST_IDS.DEFAULT)
@@ -88,7 +97,7 @@ export default memo(() => {
     }
     const sortId = songlistState.sortList[source]?.[0]?.id ?? ''
     void getSongList(source, '', sortId, 1).then(info => {
-      if (!cancelled) setRecommendPlaylists(info.list.slice(0, 4))
+      if (!cancelled) setRecommendPlaylists(info.list)
     }).catch(() => {
       if (!cancelled) setRecommendPlaylists([])
     })
@@ -153,10 +162,10 @@ export default memo(() => {
       <View style={{
         flexDirection: 'row',
         alignItems: 'center',
-        paddingHorizontal: 20,
+        paddingHorizontal: pagePadding,
         paddingTop: 4,
       }}>
-        <IOSText size={34} weight="700" style={{ flex: 1, letterSpacing: -0.4 }}>{t('nav_recommend')}</IOSText>
+        <IOSText size={titleSize} weight="700" style={{ flex: 1, letterSpacing: -0.4 }}>{t('nav_recommend')}</IOSText>
         {
           account
             ? (
@@ -189,7 +198,9 @@ export default memo(() => {
         />
       </View>
 
-      <Pressable onPress={openSearch} style={{ marginHorizontal: 20, marginTop: 14 }}>
+      {isPad
+        ? null
+        : <Pressable onPress={openSearch} style={{ marginHorizontal: 20, marginTop: 14 }}>
         <GlassSurface
           radius={999}
           intensity="regular"
@@ -204,6 +215,7 @@ export default memo(() => {
           </IOSText>
         </GlassSurface>
       </Pressable>
+      }
 
       <DailyCard
         sourceColor={getSourceColor(source)}
@@ -230,12 +242,21 @@ export default memo(() => {
                   <IOSText size={14} weight="500" color={getSourceColor(source)}>{t('all')} ›</IOSText>
                 </Pressable>
               </View>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingHorizontal: 20 }}>
+              <View
+                onLayout={e => { setGridWidth(e.nativeEvent.layout.width) }}
+                style={[
+                  { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: isPad ? PAD_GRID_PADDING : 20 },
+                  isPad ? { columnGap: PAD_GRID_GAP } : { justifyContent: 'space-between' },
+                ]}
+              >
                 {
                   recommendPlaylists.map((item, index) => (
                     <Pressable
                       key={`${item.source}_${item.id}`}
-                      style={{ width: '47%', marginBottom: 16 }}
+                      style={{
+                        width: isPad && gridWidth > 0 ? gridLayout.width : '47%',
+                        marginBottom: 16,
+                      }}
                       onPress={() => {
                         const componentId = commonState.componentIds.home
                         if (!componentId) return

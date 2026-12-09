@@ -3,20 +3,21 @@ import { Pressable, ScrollView, View } from 'react-native'
 
 import { useI18n } from '@/lang'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
+import { useIOSHomeBottomInset } from '@/theme/ios/useIOSBottomInset'
 import IOSText from '@/components/ios/Text'
 import Main, { type MainType } from './Main'
 import { getIOSSettingGroups, type IOSSettingSection } from './iosSections'
 import SettingsIcon from './components/SettingsIcon'
+import { SettingFlatContext } from './components/flat'
 
 /**
- * 平板设置（原型 .set-split）：左侧入口列表常驻，右侧就地展开，无二级页与返回。
- * 分组结构沿用 iOS 设置首页的 iosSections；Android 平板额外补上网络设置。
+ * 平板设置（原型 tablet.html `.settings`）：左侧分类栏 + 右侧就地展开的内容，
+ * 没有二级页与返回按钮。两侧都不铺面板底色，直接落在页面背景上。
  */
-
-
 export default () => {
   const t = useI18n()
-  const { colors, accent, spacing, radius, hairline } = useIOSTheme()
+  const { colors, accent } = useIOSTheme()
+  const bottomInset = useIOSHomeBottomInset()
   const mainRef = useRef<MainType>(null)
   const groups = useMemo(getIOSSettingGroups, [])
   const [activeId, setActiveId] = useState(() => global.lx.settingActiveId || groups[0].items[0].id)
@@ -26,14 +27,6 @@ export default () => {
     global.lx.settingActiveId = item.id
     mainRef.current?.setActiveId(item.id)
   }
-
-  const activeTitleKey = useMemo(() => {
-    for (const group of groups) {
-      const item = group.items.find(item => item.id == activeId)
-      if (item) return item.titleKey
-    }
-    return groups[0].items[0].titleKey
-  }, [activeId, groups])
 
   const renderRow = (item: IOSSettingSection) => {
     const active = item.id == activeId
@@ -46,60 +39,82 @@ export default () => {
         style={({ pressed }) => ({
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 12,
-          minHeight: 44,
-          marginRight: spacing.sm,
+          gap: 10,
+          minHeight: 40,
           paddingHorizontal: 10,
-          borderRadius: radius.control,
-          backgroundColor: active ? colors.quaternaryFill : pressed ? colors.secondaryFill : 'transparent',
+          borderRadius: 12,
+          backgroundColor: active
+            ? colors.quaternaryFill
+            : pressed ? colors.secondaryFill : 'transparent',
         })}
       >
-        <SettingsIcon name={item.icon} size={20} color={active ? accent : colors.secondaryLabel} />
-        <IOSText size={15} weight={active ? '600' : '500'} color={active ? accent : colors.label} numberOfLines={1}>
-          {t(item.titleKey)}
-        </IOSText>
+        <SettingsIcon name={item.icon} size={17} color={active ? accent : colors.secondaryLabel} />
+        <IOSText
+          size={12.5}
+          weight={active ? '700' : '600'}
+          color={active ? accent : colors.secondaryLabel}
+          numberOfLines={1}
+          style={{ flex: 1 }}
+        >{t(item.titleKey)}</IOSText>
       </Pressable>
     )
   }
 
   return (
-    <View style={{ flex: 1, flexDirection: 'row' }}>
-      <ScrollView
-        style={{ width: 216, flexShrink: 0 }}
-        contentContainerStyle={{ paddingTop: spacing.xs, paddingBottom: spacing.xl }}
-        showsVerticalScrollIndicator={false}
-      >
-        {
-          groups.map((group, index) => (
-            <View key={group.titleKey}>
-              <IOSText
-                variant="caption2"
-                size={12}
-                color={colors.secondaryLabel}
-                style={{
-                  paddingHorizontal: 8,
-                  paddingTop: index == 0 ? 2 : 16,
-                  paddingBottom: 6,
-                }}
-              >{t(group.titleKey)}</IOSText>
-              {group.items.map(renderRow)}
-            </View>
-          ))
-        }
-      </ScrollView>
-      <View style={{ width: hairline, backgroundColor: colors.rowSeparator }} />
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ paddingTop: spacing.xs, paddingBottom: spacing.xxl, paddingHorizontal: 24 }}
-        keyboardShouldPersistTaps="always"
-      >
-        <IOSText size={22} weight="700" style={{ letterSpacing: 0.2, marginBottom: spacing.lg }}>
-          {t(activeTitleKey)}
-        </IOSText>
-        <View style={{ marginHorizontal: -spacing.lg }}>
-          <Main ref={mainRef} />
+    <View style={{ flex: 1, backgroundColor: colors.solidBackground }}>
+      <View style={{ paddingHorizontal: 24, paddingTop: 6, paddingBottom: 14 }}>
+        <IOSText size={38} weight="700" style={{ letterSpacing: -0.8 }}>{t('nav_setting')}</IOSText>
+      </View>
+      <View style={{
+        flex: 1,
+        flexDirection: 'row',
+        gap: 20,
+        paddingHorizontal: 24,
+        paddingBottom: 16,
+      }}>
+        {/* 左侧分类：不铺面板底色，只保留列表本身 */}
+        <View style={{ width: 226 }}>
+          <ScrollView
+            contentContainerStyle={{ padding: 8, paddingBottom: bottomInset + 16 }}
+            showsVerticalScrollIndicator={false}
+          >
+            {
+              groups.map((group, index) => (
+                <View key={group.titleKey}>
+                  <IOSText
+                    size={10}
+                    weight="700"
+                    color={colors.tertiaryLabel}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingTop: index == 0 ? 4 : 14,
+                      paddingBottom: 6,
+                      letterSpacing: 0.6,
+                    }}
+                  >{t(group.titleKey)}</IOSText>
+                  <View style={{ gap: 2 }}>
+                    {group.items.map(renderRow)}
+                  </View>
+                </View>
+              ))
+            }
+          </ScrollView>
         </View>
-      </ScrollView>
+
+        {/* 右侧内容：同样不铺面板底色 */}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <ScrollView
+            contentContainerStyle={{ paddingTop: 25, paddingBottom: bottomInset + 12 }}
+            keyboardShouldPersistTaps="always"
+            showsVerticalScrollIndicator={false}
+          >
+            {/* 不再重复展示「基本设置」这类分类标题，直接列出菜单项；也不铺白色卡片底 */}
+            <SettingFlatContext.Provider value>
+              <Main ref={mainRef} />
+            </SettingFlatContext.Provider>
+          </ScrollView>
+        </View>
+      </View>
     </View>
   )
 }

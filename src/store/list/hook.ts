@@ -100,6 +100,41 @@ export const useListMusics = (listId: string) => {
   return list
 }
 
+/**
+ * 批量读取多个歌单的歌曲数（侧边栏/卡片展示用），列表内容变化时自动刷新。
+ */
+export const useListMusicCounts = (ids: string[]) => {
+  const [counts, setCounts] = useState<Record<string, number>>({})
+  // ids 是数组，用字符串做依赖，避免每次渲染都重新订阅
+  const key = ids.join('|')
+
+  useEffect(() => {
+    let cancelled = false
+    const load = () => {
+      void Promise.all(ids.map(async(id) => {
+        const musics = await getListMusics(id)
+        return [id, musics.length] as const
+      })).then(list => {
+        if (cancelled) return
+        const next: Record<string, number> = {}
+        for (const [id, count] of list) next[id] = count
+        setCounts(next)
+      })
+    }
+    load()
+    global.app_event.on('myListMusicUpdate', load)
+    global.state_event.on('mylistUpdated', load)
+    return () => {
+      cancelled = true
+      global.app_event.off('myListMusicUpdate', load)
+      global.state_event.off('mylistUpdated', load)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+
+  return counts
+}
+
 export const useMusicExistsList = (list: LX.List.MyListInfo, musicInfo: LX.Music.MusicInfo) => {
   const [isExists, setExists] = useState(false)
 

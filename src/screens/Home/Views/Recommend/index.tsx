@@ -34,6 +34,7 @@ import { navigations } from '@/navigation'
 import usePadMetrics from '@/utils/hooks/usePadMetrics'
 import useIsPad from '@/utils/hooks/useIsPad'
 import { getPadGridLayout, PAD_GRID_GAP, PAD_GRID_PADDING } from '@/theme/ios/padGrid'
+import { SkeletonGridCard } from '@/components/ios/Skeleton'
 
 const DEFAULT_SOURCE: LX.OnlineSource = 'wy'
 
@@ -55,6 +56,7 @@ export default memo(() => {
   const sourceAnchorRef = useRef<ViewType>(null)
   const [dateKey] = useState(getDailyDateKey)
   const [recommendPlaylists, setRecommendPlaylists] = useState<ListInfoItem[]>([])
+  const [recommendLoading, setRecommendLoading] = useState(false)
   const bottomInset = useIOSHomeBottomInset()
   // 平板列数与卡片宽度：和歌单广场共用 getPadGridLayout
   const gridLayout = getPadGridLayout(isPad ? gridWidth : 0)
@@ -93,13 +95,19 @@ export default memo(() => {
     let cancelled = false
     if (!songlistState.sources.includes(source)) {
       setRecommendPlaylists([])
+      setRecommendLoading(false)
       return
     }
     const sortId = songlistState.sortList[source]?.[0]?.id ?? ''
+    setRecommendLoading(true)
     void getSongList(source, '', sortId, 1).then(info => {
-      if (!cancelled) setRecommendPlaylists(info.list)
+      if (cancelled) return
+      setRecommendPlaylists(info.list)
+      setRecommendLoading(false)
     }).catch(() => {
-      if (!cancelled) setRecommendPlaylists([])
+      if (cancelled) return
+      setRecommendPlaylists([])
+      setRecommendLoading(false)
     })
     return () => { cancelled = true }
   }, [source])
@@ -226,7 +234,7 @@ export default memo(() => {
         playing={dailyPlaying}
       />
 
-      {recommendPlaylists.length
+      {recommendLoading || recommendPlaylists.length
         ? (
             <>
               <View style={{
@@ -250,7 +258,15 @@ export default memo(() => {
                 ]}
               >
                 {
-                  recommendPlaylists.map((item, index) => (
+                  recommendLoading && !recommendPlaylists.length
+                    ? Array.from({ length: isPad ? Math.max(4, gridLayout.num * 2) : 4 }).map((_, index) => (
+                        <SkeletonGridCard
+                          key={`recommend_skeleton_${index}`}
+                          width={isPad && gridWidth > 0 ? gridLayout.width : '47%'}
+                          radius={22}
+                        />
+                    ))
+                    : recommendPlaylists.slice(0, isPad ? Math.max(4, gridLayout.num * 2) : 4).map((item, index) => (
                     <Pressable
                       key={`${item.source}_${item.id}`}
                       style={{
@@ -269,7 +285,7 @@ export default memo(() => {
                         {item.play_count ?? item.author ?? ''}
                       </IOSText>
                     </Pressable>
-                  ))
+                    ))
                 }
               </View>
             </>

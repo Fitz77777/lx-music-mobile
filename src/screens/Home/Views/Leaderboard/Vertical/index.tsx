@@ -22,6 +22,7 @@ import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useKeyboard } from '@/utils/hooks'
 import usePadMetrics from '@/utils/hooks/usePadMetrics'
 import useIsPad from '@/utils/hooks/useIsPad'
+import { SkeletonBlock } from '@/components/ios/Skeleton'
 
 interface BoardsSheetProps {
   onSelect: (id: string) => void
@@ -250,6 +251,7 @@ export default () => {
   const [boards, setBoards] = useState<BoardItem[]>([])
   const [activeBoardId, setActiveBoardId] = useState('')
   const [popoverVisible, setPopoverVisible] = useState(false)
+  const [boardsLoading, setBoardsLoading] = useState(false)
 
   const sourceList = useSourceListI18n(leaderboardState.sources)
   const sourceLabel = sourceList.find(item => item.action == source)?.label ?? ''
@@ -262,15 +264,22 @@ export default () => {
 
   const loadBoards = (nextSource: LX.OnlineSource, preferredId: string | null) => {
     boundInfo.current.source = nextSource
+    setBoardsLoading(true)
     void getBoardsList(nextSource).then(list => {
       const id = resolveBoardId(list, preferredId)
-      if (!id) return
+      if (!id) {
+        setBoardsLoading(false)
+        return
+      }
       boundInfo.current.id = id
       setBoards(list)
       setActiveBoardId(id)
+      setBoardsLoading(false)
       boardsSheetRef.current?.setList(list, id)
       musicListRef.current?.loadList(nextSource, id)
       void saveLeaderboardSetting({ source: nextSource, boardId: id })
+    }).catch(() => {
+      setBoardsLoading(false)
     })
   }
 
@@ -365,10 +374,24 @@ export default () => {
         ]}
       >
         {
-          // 平板上固定只展示两行（按当前列数），手机上仍是两列 6 个
-          (isPad ? boards.slice(0, gridColumns * 2) : boards.slice(0, 6)).map((board, index) => {
-            const active = board.id == activeBoardId
-            return (
+          boardsLoading && !boards.length
+            ? Array.from({ length: 6 }).map((_, index) => (
+                <View
+                  key={`board_skeleton_${index}`}
+                  style={{
+                    width: isPad && gridItemWidth > 0 ? gridItemWidth : '47.5%',
+                    marginBottom: isPad ? 0 : 14,
+                  }}
+                >
+                  <SkeletonBlock
+                    style={{ width: '100%', height: isPad ? 138 : 120 }}
+                    radius={isPad ? 25 : 22}
+                  />
+                </View>
+            ))
+            : (isPad ? boards.slice(0, gridColumns * 2) : boards.slice(0, 6)).map((board, index) => {
+                const active = board.id == activeBoardId
+                return (
               <Pressable
                 key={board.id}
                 ref={el => { boardCardRefs.current[board.id] = el }}
@@ -394,8 +417,8 @@ export default () => {
                     : null}
                 </CoverArt>
               </Pressable>
-            )
-          })
+                )
+              })
         }
       </View>
 

@@ -12,6 +12,7 @@ import Text from '@/components/common/Text'
 import { useIOSHomeBottomInset } from '@/theme/ios/useIOSBottomInset'
 import { getPadGridLayout, PAD_GRID_PADDING } from '@/theme/ios/padGrid'
 import useIsPad from '@/utils/hooks/useIsPad'
+import { SkeletonGridCard } from '@/components/ios/Skeleton'
 
 type FlatListType = FlatListProps<ListInfoItem>
 
@@ -126,6 +127,28 @@ export default forwardRef<ListType, ListProps>(({ onRefresh, onLoadMore, onOpenD
       width: (width - IOS_PADDING * 2 - IOS_GAP) / IOS_COLUMNS,
     }
   }, [width, isPad])
+  const emptyComponent = useMemo(() => {
+    if (status != 'loading' || currentList.length || width <= 0) return null
+    const rows = Math.ceil(8 / rowInfo.num)
+    return (
+      <View>
+        {Array.from({ length: rows }).map((_, row) => (
+          <View
+            key={`songlist_skeleton_row_${row}`}
+            style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: PAD_GRID_PADDING }}
+          >
+            {Array.from({ length: rowInfo.num }).map((_, col) => (
+              <SkeletonGridCard
+                key={`songlist_skeleton_${row}_${col}`}
+                width={rowInfo.width}
+                radius={isPad ? 25 : 22}
+              />
+            ))}
+          </View>
+        ))}
+      </View>
+    )
+  }, [status, currentList.length, width, rowInfo, isPad])
   const list = useMemo(() => {
     const list = [...currentList]
     let whiteItemNum = (list.length % rowInfo.num)
@@ -174,6 +197,7 @@ export default forwardRef<ListType, ListProps>(({ onRefresh, onLoadMore, onOpenD
                 onEndReached={handleLoadMore}
                 refreshControl={refreshControl}
                 ListFooterComponent={footerComponent}
+                ListEmptyComponent={emptyComponent}
               />
             )
       }

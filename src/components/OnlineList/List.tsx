@@ -15,6 +15,7 @@ import { handlePlay } from './listAction'
 import { useSettingValue } from '@/store/setting/hook'
 import { useIOSHomeBottomInset } from '@/theme/ios/useIOSBottomInset'
 import { usePlayerMusicInfo } from '@/store/player/hook'
+import { SkeletonSongRow } from '@/components/ios/Skeleton'
 
 type FlatListType = FlatListProps<LX.Music.MusicInfoOnline>
 
@@ -217,6 +218,16 @@ const List = forwardRef<ListType, ListProps>(({
       sourceNameType={sourceNameType}
     />
   )
+  const emptyComponent = useMemo(() => {
+    if (status != 'loading' || currentList.length) return null
+    return (
+      <View>
+        {Array.from({ length: 8 }).map((_, index) => (
+          <SkeletonSongRow key={`song_skeleton_${index}`} showCover={showCover ?? true} carded={carded} />
+        ))}
+      </View>
+    )
+  }, [status, currentList.length, showCover, carded])
   const getkey: FlatListType['keyExtractor'] = item => item.id
   const getItemLayout: FlatListType['getItemLayout'] = (data, index) => {
     return { length: ITEM_HEIGHT, offset: ITEM_HEIGHT * index, index }
@@ -280,6 +291,7 @@ const List = forwardRef<ListType, ListProps>(({
       onEndReached={handleLoadMore}
       progressViewOffset={progressViewOffset}
       ListHeaderComponent={ListHeaderComponent}
+      ListEmptyComponent={emptyComponent}
       refreshControl={refreshControl}
       ListFooterComponent={footerComponent}
       // 键盘弹出时点击列表行：第一次点击收起键盘，第二次才触发行的 onPress，

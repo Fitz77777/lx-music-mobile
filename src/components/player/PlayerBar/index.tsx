@@ -61,7 +61,7 @@ const PressIcon = memo(({ onPress, children, style }: {
  * 点击封面或信息区进入全屏播放页；长按跳转到当前播放列表位置。
  */
 export default memo(({ isHome = false, flush = false }: { isHome?: boolean, /** 底部不再留 10pt（悬浮 Chrome 里由外层控制间距） */ flush?: boolean }) => {
-  const { colors } = useIOSTheme()
+  const { colors, withAlpha } = useIOSTheme()
   const musicInfo = usePlayerMusicInfo()
   const isPlay = useIsPlay()
   const autoHidePlayBar = useSettingValue('common.autoHidePlayBar')
@@ -123,7 +123,7 @@ export default memo(({ isHome = false, flush = false }: { isHome?: boolean, /** 
         radius={999}
         intensity="regular"
         blurMaterial={Platform.OS == 'ios' ? 'chrome' : 'thin'}
-        fill={Platform.OS == 'ios' ? colors.chromeGlass : colors.miniBackground}
+        fill={Platform.OS == 'ios' ? colors.chromeGlass : withAlpha(colors.miniBackground, 0.86)}
         shadow="float"
         style={{ height: CARD_HEIGHT, elevation: 6 }}
         contentStyle={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingLeft: 10, paddingRight: 6 }}

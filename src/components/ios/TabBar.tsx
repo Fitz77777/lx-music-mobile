@@ -133,7 +133,7 @@ const TabButton = memo(({ item, active, onSelect }: {
 })
 
 export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
-  const { colors, isDark } = useIOSTheme()
+  const { colors, isDark, withAlpha } = useIOSTheme()
   const useNativeGlass = isLiquidGlassSupported && hasNativeGlassView
   const id = useId().replace(/:/g, '')
   const [barWidth, setBarWidth] = useState(0)
@@ -169,7 +169,11 @@ export default memo(({ items, activeId, onChange, style }: TabBarProps) => {
         borderRadius: 999,
         // 原生玻璃的父视图不能裁剪，否则 UIGlassEffect 不渲染；圆角交给原生 effect view
         overflow: useNativeGlass ? 'visible' : 'hidden',
-        backgroundColor: useNativeGlass ? 'transparent' : colors.chromeGlass,
+        backgroundColor: useNativeGlass
+          ? 'transparent'
+          : Platform.OS == 'android'
+            ? withAlpha(colors.solidCard, 0.86)
+            : colors.chromeGlass,
         shadowColor: '#000000',
         shadowOpacity: 0.08,
         shadowRadius: 16,

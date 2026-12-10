@@ -55,10 +55,22 @@ export default memo(() => {
             }}>
               <RNImage
                 source={{ uri: musicInfo.pic }}
-                blurRadius={Platform.OS == 'ios' ? 85 : 0}
+                blurRadius={Platform.OS == 'ios' ? 85 : 24}
                 resizeMethod="resize"
                 resizeMode="cover"
-                style={StyleSheet.absoluteFill}
+                style={Platform.OS == 'ios'
+                  ? StyleSheet.absoluteFill
+                  // Android：只模糊 1/4 尺寸的位图再放大，成本远低于全尺寸模糊，
+                  // 观感接近 iOS 的封面取色
+                  : {
+                      position: 'absolute',
+                      left: 0,
+                      top: 0,
+                      width: '25%',
+                      height: '25%',
+                      transform: [{ scale: 4 }],
+                      transformOrigin: 'left top',
+                    }}
               />
             </Animated.View>
           )
@@ -67,7 +79,7 @@ export default memo(() => {
       <View style={{
         ...StyleSheet.absoluteFillObject,
         backgroundColor: colors.solidBackground,
-        opacity: Platform.OS == 'android' ? (isDark ? 0.72 : 0.68) : (isDark ? 0.58 : 0.55),
+        opacity: Platform.OS == 'android' ? (isDark ? 0.62 : 0.6) : (isDark ? 0.58 : 0.55),
       }} />
     </View>
   )

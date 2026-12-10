@@ -5,6 +5,7 @@ import {
   Dimensions,
   Easing,
   PanResponder,
+  Platform,
   StyleSheet,
   View,
 } from 'react-native'
@@ -172,6 +173,9 @@ export function withOverlayTransition<P extends { componentId: string }>(
       },
     }), [close, componentId, height, isVertical, progress, width])
 
+    // Android 设备屏幕圆角不一，推入页容器保留屏幕级圆角会在四角露出下层页面；
+    // 统一去掉，iOS 保持原来的卡片圆角
+    const pageRadius = Platform.OS == 'android' ? 0 : PAGE_RADIUS
     const transform = isVertical
       ? [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }]
       : [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [width, 0] }) }]
@@ -180,7 +184,7 @@ export function withOverlayTransition<P extends { componentId: string }>(
       <View style={styles.root} {...pan.panHandlers}>
         <Animated.View style={[styles.content, { transform }]}>
           {/* 圆角单独一层：progress 走 native driver，borderRadius 只能 JS 驱动 */}
-          <Animated.View style={{ flex: 1, borderRadius: PAGE_RADIUS, overflow: 'hidden' }}>
+          <Animated.View style={{ flex: 1, borderRadius: pageRadius, overflow: 'hidden' }}>
             <OverlayProgressContext.Provider value={progress}>
               <Component {...props} />
             </OverlayProgressContext.Provider>

@@ -1,5 +1,5 @@
 import { memo, useMemo, useEffect, useRef, useCallback } from 'react'
-import { Animated, View, FlatList, type FlatListProps, type GestureResponderEvent, type LayoutChangeEvent, type NativeSyntheticEvent, type NativeScrollEvent } from 'react-native'
+import { Animated, View, FlatList, PanResponder, Platform, type FlatListProps, type GestureResponderEvent, type LayoutChangeEvent, type NativeSyntheticEvent, type NativeScrollEvent } from 'react-native'
 // import { useLayout } from '@/utils/hooks'
 import { type Line, useLrcPlay, useLrcSet } from '@/plugins/lyric'
 import { createStyle } from '@/utils/tools'
@@ -306,6 +306,20 @@ export default ({ componentId, topPadding = 74 }: { componentId?: string, topPad
       closeOverlay(componentId)
     }
   }
+  // Android 的滚动视图在顶部不会产生负 contentOffset，原始 touch 事件也常被
+  // 列表吃掉；这里在 capture 阶段接管「已在顶部继续下拉」，直接收起播放页。
+  const pullDownPan = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_evt, gesture) => {
+      if (Platform.OS != 'android' || !componentId || hasManualScrolledRef.current) return false
+      if ((scrollInfoRef.current?.contentOffset.y ?? 0) > 1) return false
+      return gesture.dy > 10 && gesture.dy > Math.abs(gesture.dx) * 1.4
+    },
+    onPanResponderGrant: () => {
+      if (!componentId) return
+      hasManualScrolledRef.current = true
+      closeOverlay(componentId)
+    },
+  }), [componentId])
 
 
   useEffect(() => {
@@ -434,7 +448,7 @@ export default ({ componentId, topPadding = 74 }: { componentId?: string, topPad
 
   return (
     // 顶部让出歌曲信息行的高度，歌词不会被画到歌名上面
-    <View style={{ flex: 1, paddingTop: topPadding }} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove}>
+    <View style={{ flex: 1, paddingTop: topPadding }} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} {...pullDownPan.panHandlers}>
       <FlatList
         data={lyricLines}
         renderItem={renderItem}

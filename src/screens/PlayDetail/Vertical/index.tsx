@@ -1,5 +1,5 @@
 import { memo, useState, useRef, useMemo, useEffect } from 'react'
-import { Animated, Easing, Pressable, View, AppState } from 'react-native'
+import { Animated, Easing, PanResponder, Platform, Pressable, View, AppState } from 'react-native'
 
 import Header from './components/Header'
 // import Aside from './components/Aside'
@@ -18,6 +18,7 @@ import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { screenkeepAwake, screenUnkeepAwake } from '@/utils/nativeModules/utils'
 import commonState, { type InitState as CommonState } from '@/store/common/state'
 import { createStyle } from '@/utils/tools'
+import { closeOverlay } from '@/navigation/overlayTransition'
 // import { useTheme } from '@/store/theme/hook'
 
 const LyricPage = ({ activeIndex, componentId }: { activeIndex: number, componentId: string }) => {
@@ -59,10 +60,24 @@ export default memo(({ componentId }: { componentId: string }) => {
     })
   }
   const showLyricRef = useRef(false)
+  const pageIndexRef = useRef(0)
   const pagerViewRef = useRef<PagerView>(null)
+
+  // Android：封面页上的下拉由这里接管，避免 PagerView 吃掉纵向手势
+  const pullDownPan = useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_evt, gesture) => {
+      if (Platform.OS != 'android') return false
+      return pageIndexRef.current == 0 &&
+        gesture.dy > 10 && gesture.dy > Math.abs(gesture.dx) * 1.4
+    },
+    onPanResponderGrant: () => {
+      closeOverlay(componentId)
+    },
+  }), [componentId])
 
   const onPageSelected = ({ nativeEvent }: PagerViewOnPageSelectedEvent) => {
     setPageIndex(nativeEvent.position)
+    pageIndexRef.current = nativeEvent.position
     showLyricRef.current = nativeEvent.position == 1
     if (showLyricRef.current) {
       screenkeepAwake()
@@ -108,6 +123,7 @@ export default memo(({ componentId }: { componentId: string }) => {
           opacity: stage.interpolate({ inputRange: [0.4, 1], outputRange: [0.25, 1], extrapolate: 'clamp' }),
           transform: [{ scale: stage.interpolate({ inputRange: [0.4, 1], outputRange: [0.94, 1], extrapolate: 'clamp' }) }],
         }}>
+        <View style={{ flex: 1 }} {...pullDownPan.panHandlers}>
         <PagerView
           ref={pagerViewRef}
           onPageSelected={onPageSelected}
@@ -169,6 +185,7 @@ export default memo(({ componentId }: { componentId: string }) => {
               : null}
           </View>
         </PagerView>
+        </View>
         </Animated.View>
         {/* <View style={styles.pageIndicator} nativeID={NAV_SHEAR_NATIVE_IDS.playDetail_pageIndicator}>
           <View style={{ ...styles.pageIndicatorItem, backgroundColor: pageIndex == 0 ? theme['c-primary-light-100-alpha-700'] : theme['c-primary-alpha-900'] }}></View>

@@ -6,6 +6,31 @@ Project versioning adheres to [Semantic Versioning](http://semver.org/).
 Commit convention is based on [Conventional Commits](http://conventionalcommits.org).
 Change log format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## [1.9.4-fork.5](https://github.com/Fitz77777/lx-music-mobile/compare/v1.9.4-fork.4...v1.9.4-fork.5) - 2026-12-10
+
+### 新增
+
+- 加载阶段增加静态骨架占位：推荐歌单、排行榜榜单、歌单广场和歌曲列表先占位再填充，减少页面突然撑开
+- Android 迷你播放器与底部标签栏改为半透明（86%）
+
+### 优化
+
+- iOS：减少列表行、歌词行和主题的重复订阅，封面更新监听改为全局按 key 分发
+- iOS 深色模式移除玻璃高光、白色描边和封面反光
+- 歌词非当前句统一字号，仅当前句放大
+- 排行榜歌曲行改为序号；列表序号列按长度自适应，避免省略号或竖排
+- Android：移除原生模糊层、整页缩放、玻璃 SVG 装饰和位图模糊，改用半透明磨砂
+- Android 播放页背景改用小尺寸模糊封面；图片关闭淡入并按显示尺寸解码
+- Android 排除 blur 原生库，APK 不再包含相关实现
+
+### 修复
+
+- 修复切歌后当前歌曲高亮不更新、排行榜高亮停在第一行的问题
+- 修复排行榜多选顶部条位置偏下
+- 修复播放队列第一首未完全露出时误触下拉关闭、序号竖排
+- 修复推荐页推荐歌单数量异常（恢复 2×2）
+- 修复 Android 播放页和推入页圆角露出下层页面、播放页下拉收起困难
+
 ## [1.9.4-fork.4](https://github.com/Fitz77777/lx-music-mobile/compare/v1.9.4-fork.3...v1.9.4-fork.4) - 2026-12-09
 
 ### 新增

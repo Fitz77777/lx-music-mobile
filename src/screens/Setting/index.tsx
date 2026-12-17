@@ -10,6 +10,7 @@ import { hasNativeGlassView, isLiquidGlassSupported } from '@/utils/nativeModule
 import { closeOverlay } from '@/navigation/overlayTransition'
 import { isPageDragLocked } from '@/navigation/pageDragLock'
 import Basic from '@/screens/Home/Views/Setting/settings/Basic'
+import Appearance from '@/screens/Home/Views/Setting/settings/Appearance'
 import Network from '@/screens/Home/Views/Setting/settings/Network'
 import Player from '@/screens/Home/Views/Setting/settings/Player'
 import Account from '@/screens/Home/Views/Setting/settings/Account'
@@ -34,6 +35,7 @@ interface Props {
 const SettingContent = ({ id }: { id: SettingScreenIds }) => {
   switch (id) {
     case 'player': return <Player />
+    case 'appearance': return <Appearance />
     case 'account': return <Account />
     case 'source_manage': return <Source />
     case 'search': return <Search />

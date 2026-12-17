@@ -182,6 +182,21 @@ export const getWindowSize = async(): Promise<{ width: number, height: number }>
   }
 }
 
+export const getNativeSafeAreaInsets = async(): Promise<{ top: number, bottom: number, left: number, right: number }> => {
+  if (Platform.OS == 'ios' && typeof UtilsModule?.getSafeAreaInsets == 'function') {
+    try {
+      const insets = await UtilsModule.getSafeAreaInsets()
+      return {
+        top: Math.max(0, Number(insets?.top) || 0),
+        bottom: Math.max(0, Number(insets?.bottom) || 0),
+        left: Math.max(0, Number(insets?.left) || 0),
+        right: Math.max(0, Number(insets?.right) || 0),
+      }
+    } catch {}
+  }
+  return { top: 0, bottom: 0, left: 0, right: 0 }
+}
+
 export const onWindowSizeChange = (handler: (size: { width: number, height: number }) => void): () => void => {
   if (typeof UtilsModule?.listenWindowSizeChanged != 'function') {
     const subscription = Dimensions.addEventListener('change', ({ window }) => {

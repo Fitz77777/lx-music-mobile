@@ -177,7 +177,15 @@ export default () => {
 
   // 修复在某些设备上屏幕状态改变事件未触发导致的进度条未更新的问题
   AppState.addEventListener('change', (state) => {
-    if (state == 'active' && !isScreenOn) handleScreenStateChanged('ON')
+    if (state != 'active') return
+    if (!isScreenOn) {
+      handleScreenStateChanged('ON')
+      return
+    }
+    // iOS 切后台期间 JS 定时器可能暂停，而 useProgress 在非活跃状态会丢弃进度更新；
+    // 回到前台时立即拉取一次真实播放位置并重建定时器，避免快速点暂停时进度停在切后台前的位置
+    if (playerState.isPlay) startUpdateTimeout()
+    else getCurrentTime()
   })
 
   global.app_event.on('play', handlePlay)

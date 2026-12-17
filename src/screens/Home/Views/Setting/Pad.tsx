@@ -19,7 +19,17 @@ export default () => {
   const { colors, accent } = useIOSTheme()
   const bottomInset = useIOSHomeBottomInset()
   const mainRef = useRef<MainType>(null)
-  const groups = useMemo(getIOSSettingGroups, [])
+  const groups = useMemo(() => getIOSSettingGroups().map((group, index) => (
+    index == 0
+      ? {
+          ...group,
+          items: [
+            { id: 'appearance' as const, titleKey: 'setting_appearance' as const, icon: 'appearance' as const },
+            ...group.items,
+          ],
+        }
+      : group
+  )), [])
   const [activeId, setActiveId] = useState(() => global.lx.settingActiveId || groups[0].items[0].id)
 
   const handlePress = (item: IOSSettingSection) => {

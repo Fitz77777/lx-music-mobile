@@ -14,7 +14,22 @@ export interface MusicListType {
   loadList: (source: LX.OnlineSource, listId: string) => void
 }
 
-export default forwardRef<MusicListType, { onLoaded?: () => void, ListHeaderComponent?: ReactElement }>(({ onLoaded, ListHeaderComponent }, ref) => {
+export interface MusicListProps {
+  onLoaded?: (info: typeof boardState.listDetailInfo) => void
+  ListHeaderComponent?: ReactElement
+  /** 歌单详情平铺行（与原型 .song-list 一致） */
+  carded?: boolean
+  onScroll?: (offsetY: number) => void
+  onMultiSelectModeChange?: (selecting: boolean) => void
+}
+
+export default forwardRef<MusicListType, MusicListProps>(({
+  onLoaded,
+  ListHeaderComponent,
+  carded,
+  onScroll,
+  onMultiSelectModeChange,
+}, ref) => {
   const listRef = useRef<OnlineListType>(null)
   const isUnmountedRef = useRef(false)
   const loadRequestIdRef = useRef(0)
@@ -27,7 +42,7 @@ export default forwardRef<MusicListType, { onLoaded?: () => void, ListHeaderComp
     requestAnimationFrame(() => {
       listRef.current?.setList(result.list, append)
       listRef.current?.setStatus(boardState.listDetailInfo.maxPage <= page ? 'end' : 'idle')
-      onLoaded?.()
+      onLoaded?.(boardState.listDetailInfo)
     })
   }, [onLoaded])
 
@@ -114,6 +129,9 @@ export default forwardRef<MusicListType, { onLoaded?: () => void, ListHeaderComp
     onRefresh={handleRefresh}
     onLoadMore={handleLoadMore}
     ListHeaderComponent={ListHeaderComponent}
+    carded={carded}
+    onScroll={onScroll}
+    onMultiSelectModeChange={onMultiSelectModeChange}
     checkHomePagerIdle
     rowType='medium'
     showCover={false}

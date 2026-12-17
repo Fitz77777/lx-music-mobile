@@ -7,6 +7,7 @@ import AlbumDetail from '@/screens/AlbumDetail'
 import Comment from '@/screens/Comment'
 import Setting from '@/screens/Setting'
 import ListDetail from '@/screens/ListDetail'
+import LeaderboardDetail from '@/screens/LeaderboardDetail'
 import RecommendDaily from '@/screens/RecommendDaily'
 
 import { withOverlayTransition } from './overlayTransition'
@@ -18,6 +19,7 @@ import {
   ALBUM_DETAIL_SCREEN,
   COMMENT_SCREEN,
   LIST_DETAIL_SCREEN,
+  LEADERBOARD_DETAIL_SCREEN,
   RECOMMEND_DAILY_SCREEN,
   SETTING_SCREEN,
 } from './screenNames'
@@ -29,6 +31,7 @@ const SCREENS: Record<string, ComponentType<any>> = {
   [ALBUM_DETAIL_SCREEN]: AlbumDetail,
   [COMMENT_SCREEN]: Comment,
   [LIST_DETAIL_SCREEN]: ListDetail,
+  [LEADERBOARD_DETAIL_SCREEN]: LeaderboardDetail,
   [RECOMMEND_DAILY_SCREEN]: RecommendDaily,
   [SETTING_SCREEN]: Setting,
 }

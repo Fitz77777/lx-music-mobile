@@ -16,5 +16,8 @@ export const getIOSStatusBarHeight = (): number => {
     // ignore
   }
   // Android 兜底：RNN 常量拿不到时用 RN 的状态栏高度
-  return Platform.OS == 'android' ? StatusBar.currentHeight ?? 0 : 0
+  if (Platform.OS == 'android') return StatusBar.currentHeight ?? 0
+  // iPad 状态栏高度固定约 24pt；多任务窗口里原生安全区可能返回 0，先给初始兜底
+  if (Platform.OS == 'ios' && (Platform as unknown as { isPad?: boolean }).isPad) return 24
+  return 0
 }

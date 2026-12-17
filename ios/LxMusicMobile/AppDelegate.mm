@@ -4466,6 +4466,66 @@ RCT_EXPORT_METHOD(exitApp) {
 }
 
 // 获取当前 Wi-Fi（en0）的 IPv4 地址，供数据同步页展示「当前设备地址」。
+RCT_EXPORT_METHOD(getSafeAreaInsets:(RCTPromiseResolveBlock)resolve rejecter:(RCTPromiseRejectBlock)reject) {
+  dispatch_async(dispatch_get_main_queue(), ^{
+    CGFloat top = 0;
+    CGFloat bottom = 0;
+    CGFloat left = 0;
+    CGFloat right = 0;
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+      if (![scene isKindOfClass:[UIWindowScene class]]) continue;
+      UIWindowScene *windowScene = (UIWindowScene *)scene;
+      if (windowScene.activationState == UISceneActivationStateUnattached) continue;
+
+      UIStatusBarManager *statusBarManager = windowScene.statusBarManager;
+      CGRect statusBarFrame = CGRectZero;
+      BOOL hasVisibleStatusBar = NO;
+      if (statusBarManager != nil && !statusBarManager.isStatusBarHidden) {
+        statusBarFrame = statusBarManager.statusBarFrame;
+        hasVisibleStatusBar = !CGRectIsNull(statusBarFrame) && !CGRectIsEmpty(statusBarFrame);
+      }
+
+      for (UIWindow *window in windowScene.windows) {
+        if (window.isHidden || window.alpha <= 0.01) continue;
+        UIEdgeInsets insets = window.safeAreaInsets;
+        top = MAX(top, insets.top);
+        bottom = MAX(bottom, insets.bottom);
+        left = MAX(left, insets.left);
+        right = MAX(right, insets.right);
+
+        UIViewController *root = window.rootViewController;
+        if (root != nil && root.isViewLoaded) {
+          UIEdgeInsets rootInsets = root.view.safeAreaInsets;
+          top = MAX(top, rootInsets.top);
+          bottom = MAX(bottom, rootInsets.bottom);
+          left = MAX(left, rootInsets.left);
+          right = MAX(right, rootInsets.right);
+        }
+
+        // LiveContainer 虚拟窗口 / iPad 多任务窗口里 safeAreaInsets 可能不包含状态栏，
+        // 这里按状态栏与窗口在屏幕坐标中的实际重叠高度补一层顶部避让。
+        if (hasVisibleStatusBar && window.screen != nil) {
+          CGRect windowFrame = [window convertRect:window.bounds toCoordinateSpace:window.screen.coordinateSpace];
+          CGRect overlap = CGRectIntersection(windowFrame, statusBarFrame);
+          if (!CGRectIsNull(overlap) && overlap.size.width > 0 && overlap.size.height > 0) {
+            top = MAX(top, overlap.size.height);
+          }
+        }
+      }
+    }
+    // 兜底：iPad 上状态栏通常始终可见，若窗口/场景完全拿不到安全区，至少留出状态栏高度
+    if (top <= 0.5 && UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) {
+      top = 24;
+    }
+    resolve(@{
+      @"top": @(top),
+      @"bottom": @(bottom),
+      @"left": @(left),
+      @"right": @(right),
+    });
+  });
+}
+
 // 与 Android 端的 UtilsModule.getWIFIIPV4Address 对齐。
 RCT_EXPORT_METHOD(getWIFIIPV4Address:(RCTPromiseResolveBlock)resolve
                   rejecter:(RCTPromiseRejectBlock)reject) {
@@ -4973,11 +5033,18 @@ static void LXInstallFatalErrorOverlay(void) {
 {
   LXInstallFatalErrorOverlay();
   LXRegisterTrackPlayerLifecycleObserver();
-  RCTBridge *bridge = [[RCTBridge alloc] initWithDelegate:self launchOptions:launchOptions];
-  [ReactNativeNavigation bootstrapWithBridge:bridge];
+  self.lxLaunchOptions = launchOptions;
   self.initialProps = @{};
-
   return YES;
+}
+
+- (void)startReactNativeWithWindow:(UIWindow *)window
+{
+  if (self.bridge != nil) return;
+  self.window = window;
+  RCTBridge *bridge = [[RCTBridge alloc] initWithDelegate:self launchOptions:self.lxLaunchOptions];
+  self.bridge = bridge;
+  [ReactNativeNavigation bootstrapWithBridge:bridge];
 }
 
 - (NSArray<id<RCTBridgeModule>> *)extraModulesForBridge:(RCTBridge *)bridge {
@@ -4996,6 +5063,27 @@ static void LXInstallFatalErrorOverlay(void) {
 #else
   return [[NSBundle mainBundle] URLForResource:@"main" withExtension:@"jsbundle"];
 #endif
+}
+
+@end
+
+#pragma mark - UIScene
+
+@interface SceneDelegate : UIResponder <UIWindowSceneDelegate>
+@property (nonatomic, strong) UIWindow *window;
+@end
+
+@implementation SceneDelegate
+
+- (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session options:(UISceneConnectionOptions *)connectionOptions
+{
+  if (![scene isKindOfClass:[UIWindowScene class]]) return;
+  UIWindowScene *windowScene = (UIWindowScene *)scene;
+  UIWindow *window = [[UIWindow alloc] initWithWindowScene:windowScene];
+  window.frame = windowScene.coordinateSpace.bounds;
+  self.window = window;
+  AppDelegate *appDelegate = (AppDelegate *)UIApplication.sharedApplication.delegate;
+  [appDelegate startReactNativeWithWindow:window];
 }
 
 @end

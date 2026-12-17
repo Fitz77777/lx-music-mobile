@@ -1,5 +1,5 @@
 import { memo, useCallback, useRef, useEffect } from 'react'
-import { type LayoutChangeEvent, StyleSheet, View, StatusBar, Dimensions } from 'react-native'
+import { type LayoutChangeEvent, StyleSheet, View, StatusBar } from 'react-native'
 import commonState from '@/store/common/state'
 import settingState from '@/store/setting/state'
 import { setStatusbarHeight } from '@/core/common'
@@ -17,13 +17,13 @@ const getStatusbarHeight = (winHeight: number, layoutHeight: number) => {
 export default memo(() => {
   const currentHeightRef = useRef(commonState.statusbarHeight)
   const sizeRef = useRef([0, 0])
-  const dimensionsChangedRef = useRef(true)
+  const layoutIdRef = useRef(0)
   const handleLayout = useCallback(({ nativeEvent: { layout } }: LayoutChangeEvent | { nativeEvent: { layout: { width: number, height: number } } }) => {
-    // console.log('handleLayout')
-    if (!dimensionsChangedRef.current) return
+    // iPad 自由调整窗口 / 分屏时，onLayout 可能早于 Dimensions 的 change 事件触发，
+    // 不能依赖 Dimensions 事件来放行布局更新；每次布局变化都直接同步当前尺寸。
+    const layoutId = ++layoutIdRef.current
     void getWindowSize().then(size => {
-      dimensionsChangedRef.current = false
-      // console.log(layout, size)
+      if (layoutId != layoutIdRef.current) return
       sizeRef.current = [size.height, layout.height]
       const height = getStatusbarHeight(size.height, layout.height)
 
@@ -31,26 +31,15 @@ export default memo(() => {
         currentHeightRef.current = height
         setStatusbarHeight(height)
       }
-      // console.log(layout, size)
       const currentSize = windowSizeTools.getSize()
-      if (currentSize.width != layout.width || currentSize.height != layout.height) {
-        windowSizeTools.setWindowSize(layout.width, layout.height)
+      const width = Math.round(layout.width)
+      const heightValue = Math.round(layout.height)
+      if (currentSize.width != width || currentSize.height != heightValue) {
+        windowSizeTools.setWindowSize(width, heightValue)
       }
     })
   }, [])
   useEffect(() => {
-    // let timeout: NodeJS.Timeout | null = null
-    const subscription = Dimensions.addEventListener('change', () => {
-      dimensionsChangedRef.current = true
-      // if (timeout) clearTimeout(timeout)
-      // timeout = setTimeout(() => {
-      //   timeout = null
-      //   viewRef.current?.measureInWindow((x, y, width, height) => {
-      //     handleLayout({ nativeEvent: { layout: { width, height } } })
-      //   })
-      // }, 100)
-    })
-
     const handleSettingUpdate = (keys: Array<keyof LX.AppSetting>) => {
       if (!keys.includes('common.alwaysKeepStatusbarHeight') || !sizeRef.current[1]) return
       const height = getStatusbarHeight(sizeRef.current[0], sizeRef.current[1])
@@ -63,7 +52,6 @@ export default memo(() => {
     global.state_event.on('configUpdated', handleSettingUpdate)
 
     return () => {
-      subscription.remove()
       global.state_event.off('configUpdated', handleSettingUpdate)
     }
   }, [])

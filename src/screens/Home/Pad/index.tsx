@@ -1,8 +1,9 @@
-import { Platform, SafeAreaView, StyleSheet, View, useWindowDimensions } from 'react-native'
+import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentRef } from 'react'
 import { useI18n } from '@/lang'
 import { NAV_MENUS } from '@/config/constant'
 import { useNavActiveId, useStatusbarHeight } from '@/store/common/hook'
+import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import { setNavActiveId } from '@/core/common'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { iosPad, iosPadBottomInset } from '@/theme/ios/tokens'
@@ -38,8 +39,10 @@ export default () => {
   const { colors, hairline } = useIOSTheme()
   const { width, height } = useWindowDimensions()
   const isAndroid = Platform.OS == 'android'
-  // Android 的 SafeAreaView 不生效，状态栏高度需要手动留出（iOS 由 SafeAreaView 处理）
+  // Android 的 SafeAreaView 不生效，状态栏高度需要手动留出；
+  // iOS 用实测安全区（兼容 LiveContainer / iPad 多任务窗口）
   const statusBarHeight = useStatusbarHeight()
+  const insets = useSafeAreaInsets()
 
   // 搜索页不属于导航页面，打开时仍高亮「推荐」
   const navActiveId = activeId == 'nav_search' ? 'nav_recommend' : activeId
@@ -125,9 +128,7 @@ export default () => {
     <View style={{ flex: 1, backgroundColor: colors.solidBackground }}>
       <IOSBackdrop />
       <SizeView />
-      <View style={{ flex: 1, paddingTop: isAndroid ? statusBarHeight : 0 }}>
-        {/* 顶部安全区固定占位（与手机端外壳一致，避免内容区高度变化） */}
-        {Platform.OS == 'ios' ? <SafeAreaView style={{ backgroundColor: 'transparent' }} /> : null}
+      <View style={{ flex: 1, paddingTop: isAndroid ? statusBarHeight : insets.top }}>
         <View style={{
           flex: 1,
           flexDirection: 'row',

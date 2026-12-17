@@ -35,6 +35,9 @@ export default () => {
   const insets = useSafeAreaInsets()
   const statusBarHeight = useStatusbarHeight()
   const { width } = useWindowDimensions()
+  // iPad 无论当前是平板外壳还是窗口缩窄后回退的手机外壳，都使用实测安全区避开状态栏；
+  // 多任务/自由调整窗口大小下 RN 的 SafeAreaView 可能返回 0。
+  const isIPad = Platform.OS == 'ios' && Platform.isPad
   // 设置页是推入式全屏页 / 设置标签页，隐藏底部标签栏与迷你播放器
   const showBottomOverlay = activeId != 'nav_setting'
 
@@ -85,9 +88,9 @@ export default () => {
         <View style={{ flex: 1 }} {...pan.panHandlers}>
           {/* 顶部安全区固定占位：设置页的标题栏画在页面内部，进出设置时不再改变内容区高度 */}
           {
-            Platform.OS == 'ios'
+            Platform.OS == 'ios' && !isIPad
               ? <SafeAreaView style={{ backgroundColor: 'transparent' }} />
-              : <View style={{ height: statusBarHeight }} />
+              : <View style={{ height: Platform.OS == 'ios' ? insets.top : statusBarHeight }} />
           }
           <View style={{ flex: 1 }}>
             <BottomOverlayInsetProvider value={showBottomOverlay ? FLOATING_CHROME_HEIGHT : insets.bottom}>

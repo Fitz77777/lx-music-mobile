@@ -2,6 +2,7 @@ import { forwardRef, useImperativeHandle, useMemo, useState } from 'react'
 import { Platform } from 'react-native'
 
 import Basic from './settings/Basic'
+import Appearance from './settings/Appearance'
 import Network from './settings/Network'
 import Player from './settings/Player'
 import Search from './settings/Search'
@@ -16,6 +17,7 @@ import Source from './settings/Source'
 
 export const SETTING_SCREENS = [
   'basic',
+  'appearance',
   'account',
   'player',
   'source_manage',
@@ -59,6 +61,7 @@ const Main = forwardRef<MainType, {}>((props, ref) => {
   const component = useMemo(() => {
     switch (id) {
       case 'player': return <Player />
+      case 'appearance': return <Appearance />
       case 'account': return <Account />
       case 'source_manage': return <Source />
       case 'search': return <Search />

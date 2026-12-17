@@ -11,6 +11,7 @@ import CoverGlow from '@/components/ios/CoverGlow'
 import GlassSurface from '@/components/ios/Glass'
 import IOSText from '@/components/ios/Text'
 import IOSIcon from '@/components/ios/Icon'
+import IOSHeart from '@/components/ios/Heart'
 import Text from '@/components/common/Text'
 import { BottomOverlayInsetProvider } from '@/components/common/BottomOverlayInset'
 import { getSourceColor } from '@/components/ios/sourceColor'
@@ -331,9 +332,13 @@ export default ({ componentId, source }: RecommendDailyProps) => {
               backgroundColor: pressed && account ? withAlpha(colors.label, 0.06) : 'transparent',
             })}
           >
-            <IOSIcon name="love" size={17} color={collected && account ? accent : colors.label} />
+            <IOSHeart
+              size={17}
+              color={collected && account ? accent : colors.label}
+              filled={collected && !!account}
+            />
             <IOSText size={15} weight="600" numberOfLines={1}>
-              {collected ? t('car_collected') : t('collect')}
+              {t('collect')}
             </IOSText>
           </Pressable>
         </GlassSurface>

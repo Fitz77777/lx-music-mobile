@@ -1,5 +1,6 @@
 import { isActive } from '@/utils/tools'
 import { useEffect, useState } from 'react'
+import { AppState } from 'react-native'
 import state, { type InitState } from './state'
 
 export const usePlayerMusicInfo = () => {
@@ -88,9 +89,15 @@ export const useProgress = (autoUpdate = true) => {
     const handleUpdate = (progress: InitState['progress']) => {
       if (isActive()) update(progress)
     }
+    const handleAppStateChange = (nextState: string) => {
+      // 后台期间 isActive() 为 false 会丢弃进度事件，回到前台先同步当前状态，避免暂停瞬间仍显示旧进度
+      if (nextState == 'active') update({ ...state.progress })
+    }
     update(state.progress)
     global.state_event.on('playProgressChanged', handleUpdate)
+    const subscription = AppState.addEventListener('change', handleAppStateChange)
     return () => {
+      subscription.remove()
       global.state_event.off('playProgressChanged', handleUpdate)
     }
   }, [autoUpdate])

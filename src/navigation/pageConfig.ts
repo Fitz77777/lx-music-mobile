@@ -5,6 +5,7 @@ import {
   ALBUM_DETAIL_SCREEN,
   COMMENT_SCREEN,
   LIST_DETAIL_SCREEN,
+  LEADERBOARD_DETAIL_SCREEN,
   RECOMMEND_DAILY_SCREEN,
   SETTING_SCREEN,
 } from './screenNames'
@@ -31,6 +32,7 @@ export const PAGE_CONFIG: Record<string, PageConfig> = {
   [ALBUM_DETAIL_SCREEN]: { mode: 'horizontal', chrome: 'both' },
   [COMMENT_SCREEN]: { mode: 'horizontal', chrome: 'none' },
   [LIST_DETAIL_SCREEN]: { mode: 'horizontal', chrome: 'both' },
+  [LEADERBOARD_DETAIL_SCREEN]: { mode: 'horizontal', chrome: 'both' },
   [RECOMMEND_DAILY_SCREEN]: { mode: 'horizontal', chrome: 'both' },
   [SETTING_SCREEN]: { mode: 'horizontal', chrome: 'none' },
 }

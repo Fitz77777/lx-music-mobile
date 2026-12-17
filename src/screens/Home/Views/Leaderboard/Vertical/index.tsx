@@ -1,343 +1,505 @@
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject } from 'react'
-import { Pressable, ScrollView, View, type View as ViewType } from 'react-native'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Keyboard, Pressable, ScrollView, TextInput, View } from 'react-native'
 
-import MusicList, { type MusicListType } from '../MusicList'
-import { getLeaderboardSetting, saveLeaderboardSetting } from '@/utils/data'
-import { getBoardsList } from '@/core/leaderboard'
-import { handleCollect, handlePlay } from '../listAction'
-import boardState, { type BoardItem } from '@/store/leaderboard/state'
-import IOSBottomSheet from '@/components/ios/BottomSheet'
 import IOSIcon from '@/components/ios/Icon'
-import IOSSearchBar from '@/components/ios/SearchBar'
+import IOSHeart from '@/components/ios/Heart'
 import IOSText from '@/components/ios/Text'
 import IOSSourcePill from '@/components/ios/SourcePill'
 import IOSPopover from '@/components/ios/Popover'
+import GlassSurface from '@/components/ios/Glass'
 import CoverArt from '@/components/ios/CoverArt'
 import { getSourceColor } from '@/components/ios/sourceColor'
-import { useSourceListI18n } from '@/components/SourceSelector'
-import leaderboardState from '@/store/leaderboard/state'
-import ListMenu, { type ListMenuType, type Position } from '../BoardsList/ListMenu'
-import { useI18n } from '@/lang'
+import { SkeletonBlock } from '@/components/ios/Skeleton'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
-import { useKeyboard } from '@/utils/hooks'
+import { useIOSHomeBottomInset } from '@/theme/ios/useIOSBottomInset'
+import { useSourceListI18n } from '@/components/SourceSelector'
+import { useIsCollected } from '@/utils/hooks'
+import { useI18n } from '@/lang'
 import usePadMetrics from '@/utils/hooks/usePadMetrics'
 import useIsPad from '@/utils/hooks/useIsPad'
-import { SkeletonBlock } from '@/components/ios/Skeleton'
+import { getLeaderboardSetting, saveLeaderboardSetting } from '@/utils/data'
+import { getBoardsList } from '@/core/leaderboard'
+import leaderboardState, { type BoardItem } from '@/store/leaderboard/state'
+import commonState from '@/store/common/state'
+import { navigations } from '@/navigation'
+import { handleCollect, handlePlay } from '../listAction'
+import { getBoardDescription } from '../boardInfo'
 
-interface BoardsSheetProps {
-  onSelect: (id: string) => void
-  onPlay: (id: string) => void
-  onCollect: (id: string, name: string) => void
+interface BoardEntry {
+  board: BoardItem
+  index: number
+  desc: string
 }
-interface BoardsSheetType {
-  setList: (list: BoardItem[], activeId: string) => void
-  show: () => void
-  hide: () => void
-}
 
-const CELL_HEIGHT = 50
-const CELL_GAP = 9
-const CELL_RADIUS = 12
-const GRID_MAX_HEIGHT = 300
-/** 键盘弹出时压缩网格，避免面板顶到状态栏 */
-const GRID_MAX_HEIGHT_WITH_KEYBOARD = 150
-
-/**
- * iOS「全部榜单」面板：搜索框 + 双列网格 + 当前项打勾（原型 .sheet.tall）。
- * 榜单数量多，用搜索定位；面板中的操作菜单与抽屉版保持一致。
- */
-const BoardsSheet = forwardRef<BoardsSheetType, BoardsSheetProps>(({ onSelect, onPlay, onCollect }, ref) => {
-  const t = useI18n()
-  const { colors, spacing } = useIOSTheme()
-  const { keyboardShown } = useKeyboard()
-  const [visible, setVisible] = useState(false)
-  const [list, setList] = useState<BoardItem[]>([])
-  const [activeId, setActiveId] = useState('')
-  const [keyword, setKeyword] = useState('')
-  const [width, setWidth] = useState(0)
-  const [longPressIndex, setLongPressIndex] = useState(-1)
-  const scrollRef = useRef<ScrollView>(null)
-  const listMenuRef = useRef<ListMenuType>(null)
-  const activeIndexRef = useRef(-1)
-
-  const filtered = useMemo(() => {
-    const key = keyword.trim().toLowerCase()
-    if (!key) return list
-    return list.filter(item => item.name.toLowerCase().includes(key))
-  }, [list, keyword])
-
-  const cellWidth = width > 0 ? (width - CELL_GAP) / 2 : 0
-  const gridMaxHeight = keyboardShown ? GRID_MAX_HEIGHT_WITH_KEYBOARD : GRID_MAX_HEIGHT
-
-  useImperativeHandle(ref, () => ({
-    setList(nextList, nextActiveId) {
-      setList(nextList)
-      setActiveId(nextActiveId)
-      activeIndexRef.current = nextList.findIndex(item => item.id == nextActiveId)
-    },
-    show() {
-      setKeyword('')
-      setVisible(true)
-    },
-    hide() {
-      setVisible(false)
-    },
-  }))
-
-  // 打开面板时把当前榜单滚到可视区域中间
-  useEffect(() => {
-    if (!visible || activeIndexRef.current < 0 || !cellWidth) return
-    const timer = setTimeout(() => {
-      const row = Math.floor(activeIndexRef.current / 2)
-      scrollRef.current?.scrollTo({
-        y: Math.max(0, row * (CELL_HEIGHT + CELL_GAP) - gridMaxHeight / 2 + CELL_HEIGHT),
-        animated: false,
-      })
-    }, 360)
-    return () => {
-      clearTimeout(timer)
-    }
-  }, [visible, cellWidth, gridMaxHeight])
-
-  const handleLongPress = (item: BoardItem, index: number, rowRef: RefObject<ViewType>) => {
-    setLongPressIndex(index)
-    rowRef.current?.measureInWindow((x, y, w, h) => {
-      const position: Position = { x: Math.ceil(x), y: Math.ceil(y), w: Math.ceil(w), h: Math.ceil(h) }
-      listMenuRef.current?.show({ listId: item.id, name: item.name, index }, position)
-    })
-  }
-
-  return (
-    <>
-      <IOSBottomSheet
-        visible={visible}
-        onClose={() => { setVisible(false) }}
-        title={t('nav_top')}
-      >
-        <View style={{ marginBottom: spacing.md }}>
-          <IOSSearchBar
-            value={keyword}
-            onChangeText={setKeyword}
-            placeholder={t('leaderboard_search_placeholder')}
-          />
-        </View>
-        <View onLayout={e => { setWidth(e.nativeEvent.layout.width) }}>
-          <ScrollView
-            ref={scrollRef}
-            style={{ maxHeight: gridMaxHeight }}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-            showsVerticalScrollIndicator={false}
-          >
-            {
-              filtered.length
-                ? (
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-                      {
-                        filtered.map((item, index) => {
-                          const active = item.id == activeId
-                          return (
-                            <BoardCell
-                              key={item.id}
-                              item={item}
-                              index={index}
-                              width={cellWidth}
-                              active={active}
-                              highlight={index == longPressIndex}
-                              pressedBackground={colors.secondaryFill}
-                              onPress={() => {
-                                onSelect(item.id)
-                                setVisible(false)
-                              }}
-                              onLongPress={handleLongPress}
-                            />
-                          )
-                        })
-                      }
-                    </View>
-                  )
-                : (
-                    <View style={{ paddingVertical: 32, alignItems: 'center' }}>
-                      <IOSText variant="body" color={colors.secondaryLabel}>{t('leaderboard_search_empty')}</IOSText>
-                    </View>
-                  )
-            }
-          </ScrollView>
-        </View>
-      </IOSBottomSheet>
-      <ListMenu
-        ref={listMenuRef}
-        onHideMenu={() => { setLongPressIndex(-1) }}
-        onPlay={({ listId }) => { onPlay(listId) }}
-        onCollect={({ listId, name }) => { onCollect(listId, name) }}
+const renderRankBars = (bars: Array<{ width: number, height: number }>, paddingVertical: number, paddingHorizontal: number) => (
+  <View style={{
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    gap: 2,
+    paddingVertical,
+    paddingHorizontal,
+  }}>
+    {bars.map((bar, index) => (
+      <View
+        key={index}
+        style={{
+          width: bar.width,
+          height: bar.height,
+          borderRadius: 2,
+          backgroundColor: 'rgba(28, 28, 30, 0.55)',
+        }}
       />
-    </>
+    ))}
+  </View>
+)
+
+const MINI_BARS = [
+  { width: 2.2, height: 7 },
+  { width: 2.2, height: 13 },
+  { width: 2.2, height: 9 },
+]
+const HIT_BARS = [
+  { width: 3, height: 9 },
+  { width: 3, height: 17 },
+  { width: 3, height: 12 },
+]
+
+/** 榜单渐变图标：与原型 .rank-mini-ic / .rank-hit-ic 的三根柱状条一致 */
+const RankGlyph = memo(({ index, size, radius, paddingVertical, paddingHorizontal, bars }: {
+  index: number
+  size: number
+  radius: number
+  paddingVertical: number
+  paddingHorizontal: number
+  bars: Array<{ width: number, height: number }>
+}) => {
+  return (
+    <CoverArt seed={index} width={size} height={size} radius={radius} dimInDark={false}>
+      {renderRankBars(bars, paddingVertical, paddingHorizontal)}
+    </CoverArt>
   )
 })
-BoardsSheet.displayName = 'BoardsSheet'
 
-/** 单个榜单格子（原型 .rk-cell） */
-const BoardCell = ({ item, index, width, active, highlight, pressedBackground, onPress, onLongPress }: {
-  item: BoardItem
-  index: number
-  width: number
-  active: boolean
-  highlight: boolean
-  pressedBackground: string
-  onPress: () => void
-  onLongPress: (item: BoardItem, index: number, rowRef: RefObject<ViewType>) => void
+/** 排行榜搜索框：玻璃胶囊 + 搜索图标 + 清空按钮（原型 .rank-search） */
+const RankSearchBar = memo(({ value, onChangeText, placeholder, isPad }: {
+  value: string
+  onChangeText: (text: string) => void
+  placeholder: string
+  isPad: boolean
 }) => {
-  const { colors, accent, withAlpha } = useIOSTheme()
-  const rowRef = useRef<ViewType>(null)
+  const t = useI18n()
+  const { colors, accent, hairline } = useIOSTheme()
+  const inputRef = useRef<TextInput>(null)
 
   return (
+    <GlassSurface
+      radius={999}
+      intensity="regular"
+      shadow="chip"
+      style={{ height: 46, borderWidth: hairline, borderColor: colors.rowSeparator }}
+      contentStyle={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9, paddingLeft: 15, paddingRight: 7 }}
+    >
+      <IOSIcon name="search-2" size={17} color={colors.tertiaryLabel} />
+      <TextInput
+        ref={inputRef}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={colors.placeholderText}
+        autoCorrect={false}
+        autoCapitalize="none"
+        returnKeyType="search"
+        onSubmitEditing={() => {
+          Keyboard.dismiss()
+          inputRef.current?.blur()
+        }}
+        blurOnSubmit
+        selectionColor={accent}
+        style={{
+          flex: 1,
+          minWidth: 0,
+          height: '100%',
+          paddingVertical: 0,
+          paddingHorizontal: 0,
+          fontSize: isPad ? 13.5 : 15,
+          color: colors.label,
+        }}
+      />
+      {value
+        ? (
+            <Pressable
+              onPress={() => {
+                onChangeText('')
+                inputRef.current?.focus()
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('leaderboard_clear_search')}
+              style={({ pressed }) => ({
+                width: 28,
+                height: 28,
+                borderRadius: 14,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: pressed ? colors.press : 'transparent',
+              })}
+            >
+              <IOSText size={18} color={colors.secondaryLabel} style={{ lineHeight: 20 }}>×</IOSText>
+            </Pressable>
+          )
+        : null}
+    </GlassSurface>
+  )
+})
+
+const SectionHead = memo(({ title, pagePadding, isPad }: {
+  title: string
+  pagePadding: number
+  isPad: boolean
+}) => {
+  return (
+    <View style={{
+      paddingHorizontal: pagePadding,
+      marginTop: isPad ? 26 : 22,
+      marginBottom: isPad ? 13 : 10,
+    }}>
+      <IOSText
+        size={isPad ? 17 : 20}
+        weight="700"
+        numberOfLines={1}
+        style={{ letterSpacing: -0.2 }}
+      >{title}</IOSText>
+    </View>
+  )
+})
+
+const RankBigCard = memo(({ board, index, width, source, desc, isPad }: {
+  board: BoardItem
+  index: number
+  width: number
+  source: LX.OnlineSource
+  desc: string
+  isPad: boolean
+}) => {
+  const t = useI18n()
+  const { accent, hairline } = useIOSTheme()
+  const collected = useIsCollected([`board__${board.id}`, board.id])
+  const cardHeight = isPad ? 108 : 112
+  const cardRadius = isPad ? 25 : 26
+  const actionSize = isPad ? 30 : 32
+  const openDetail = () => {
+    Keyboard.dismiss()
+    const componentId = commonState.componentIds.home
+    if (!componentId) return
+    navigations.pushLeaderboardDetailScreen(componentId, {
+      boardId: board.id,
+      name: board.name,
+      source,
+      desc,
+      colorIndex: index,
+    })
+  }
+  const actionStyle = (pressed: boolean) => ({
+    width: actionSize,
+    height: actionSize,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    opacity: pressed ? 0.5 : 1,
+    transform: [{ scale: pressed ? 0.88 : 1 }],
+  })
+
+  return (
+    <View style={{
+      width,
+      height: cardHeight,
+      borderRadius: cardRadius,
+      shadowColor: '#141428',
+      shadowOpacity: 0.08,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 4 },
+      elevation: 2,
+    }}>
+      <Pressable
+        onPress={openDetail}
+        accessibilityRole="button"
+        accessibilityLabel={board.name}
+        style={({ pressed }) => ({
+          flex: 1,
+          borderRadius: cardRadius,
+          overflow: 'hidden',
+          transform: [{ scale: pressed ? 0.97 : 1 }],
+        })}
+      >
+        <CoverArt seed={index} radius={cardRadius} style={{ width: '100%', height: '100%' }}>
+          <View style={{
+            flex: 1,
+            justifyContent: 'space-between',
+            paddingVertical: isPad ? 13 : 12,
+            paddingLeft: isPad ? 16 : 15,
+            paddingRight: isPad ? 42 : 40,
+          }}>
+            <IOSText
+              size={isPad ? 20 : 19}
+              weight="800"
+              color="#1C1C1E"
+              numberOfLines={1}
+              allowFontScaling={false}
+              style={{ letterSpacing: -0.35, lineHeight: isPad ? 26 : 24 }}
+            >{board.name}</IOSText>
+            <IOSText
+              size={isPad ? 11.5 : 11}
+              color="#1C1C1E"
+              numberOfLines={1}
+              allowFontScaling={false}
+              style={{ opacity: 0.64, lineHeight: isPad ? 16 : 15 }}
+            >{desc}</IOSText>
+          </View>
+        </CoverArt>
+      </Pressable>
+
+      <Pressable
+        onPress={() => { void handleCollect(board.id, board.name, source) }}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={t('collect')}
+        style={({ pressed }) => [actionStyle(pressed), {
+          position: 'absolute',
+          top: isPad ? 4 : 3,
+          right: isPad ? 6 : 5,
+          zIndex: 2,
+        }]}
+      >
+        <IOSHeart size={16} color={collected ? accent : '#1C1C1E'} filled={collected} />
+      </Pressable>
+      <Pressable
+        onPress={() => { void handlePlay(board.id) }}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={t('play_all')}
+        style={({ pressed }) => [actionStyle(pressed), {
+          position: 'absolute',
+          bottom: isPad ? 4 : 3,
+          right: isPad ? 6 : 5,
+          zIndex: 2,
+        }]}
+      >
+        <IOSIcon name="play" size={16} color="#1C1C1E" />
+      </Pressable>
+      <View pointerEvents="none" style={{
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        right: 0,
+        bottom: 0,
+        borderRadius: cardRadius,
+        borderWidth: hairline,
+        borderColor: 'rgba(255, 255, 255, 0.6)',
+      }} />
+    </View>
+  )
+})
+
+const RankMiniCard = memo(({ entry, width, source, isPad }: {
+  entry: BoardEntry
+  width: number
+  source: LX.OnlineSource
+  isPad: boolean
+}) => {
+  const { colors, hairline } = useIOSTheme()
+  const openDetail = () => {
+    Keyboard.dismiss()
+    const componentId = commonState.componentIds.home
+    if (!componentId) return
+    navigations.pushLeaderboardDetailScreen(componentId, {
+      boardId: entry.board.id,
+      name: entry.board.name,
+      source,
+      desc: entry.desc,
+      colorIndex: entry.index,
+    })
+  }
+  return (
     <Pressable
-      ref={rowRef}
-      onPress={onPress}
-      onLongPress={() => { onLongPress(item, index, rowRef) }}
+      onPress={openDetail}
+      accessibilityRole="button"
+      accessibilityLabel={entry.board.name}
       style={({ pressed }) => ({
         width,
-        height: CELL_HEIGHT,
-        borderRadius: CELL_RADIUS,
+        height: isPad ? 46 : 48,
+        borderRadius: isPad ? 14 : 15,
         paddingHorizontal: 12,
-        justifyContent: 'center',
-        marginBottom: CELL_GAP,
-        backgroundColor: active
-          ? withAlpha(accent, 0.12)
-          : pressed || highlight
-            ? pressedBackground
-            : colors.tertiaryFill,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        backgroundColor: pressed ? colors.press : colors.solidCard,
+        borderWidth: hairline,
+        borderColor: colors.rowSeparator,
+        transform: [{ scale: pressed ? 0.97 : 1 }],
       })}
     >
+      <RankGlyph index={entry.index} size={26} radius={8} paddingVertical={5} paddingHorizontal={6} bars={MINI_BARS} />
       <IOSText
-        variant="subheadline"
-        weight={active ? '600' : '400'}
-        color={active ? accent : colors.label}
+        size={isPad ? 12.5 : 13.5}
+        weight="600"
+        color={colors.label}
         numberOfLines={1}
-        style={{ paddingRight: active ? 16 : 0 }}
-      >{item.name}</IOSText>
-      {active
-        ? <IOSIcon name="checkbox-marked" size={13} color={accent} style={{ position: 'absolute', top: 8, right: 9 }} />
-        : null}
+        style={{ flex: 1, minWidth: 0 }}
+      >{entry.board.name}</IOSText>
     </Pressable>
   )
-}
+})
+
+const RankSearchHit = memo(({ entry, source, isPad }: {
+  entry: BoardEntry
+  source: LX.OnlineSource
+  isPad: boolean
+}) => {
+  const { colors } = useIOSTheme()
+  const openDetail = () => {
+    Keyboard.dismiss()
+    const componentId = commonState.componentIds.home
+    if (!componentId) return
+    navigations.pushLeaderboardDetailScreen(componentId, {
+      boardId: entry.board.id,
+      name: entry.board.name,
+      source,
+      desc: entry.desc,
+      colorIndex: entry.index,
+    })
+  }
+  return (
+    <Pressable
+      onPress={openDetail}
+      accessibilityRole="button"
+      accessibilityLabel={entry.board.name}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        width: '100%',
+        paddingVertical: 10,
+        paddingHorizontal: isPad ? 10 : 9,
+        borderRadius: isPad ? 15 : 16,
+        backgroundColor: pressed ? colors.press : 'transparent',
+        transform: [{ scale: pressed ? 0.985 : 1 }],
+      })}
+    >
+      <RankGlyph index={entry.index} size={38} radius={11} paddingVertical={7} paddingHorizontal={9} bars={HIT_BARS} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <IOSText size={isPad ? 14 : 14.5} weight="600" numberOfLines={1} style={{ lineHeight: 19 }}>{entry.board.name}</IOSText>
+        <IOSText size={isPad ? 11.5 : 12} color={colors.tertiaryLabel} numberOfLines={1} style={{ marginTop: 3, lineHeight: 15 }}>
+          {entry.desc}
+        </IOSText>
+      </View>
+    </Pressable>
+  )
+})
+
+const RankEmpty = memo(({ icon, title, desc, isPad }: {
+  icon: string
+  title: string
+  desc: string
+  isPad: boolean
+}) => {
+  const { colors, hairline } = useIOSTheme()
+  return (
+    <View style={{
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: isPad ? 7 : 6,
+      paddingVertical: isPad ? 48 : 42,
+      paddingHorizontal: 18,
+      borderRadius: 24,
+      backgroundColor: colors.solidCard,
+      borderWidth: hairline,
+      borderColor: colors.rowSeparator,
+    }}>
+      <IOSIcon name={icon} size={isPad ? 28 : 26} color={colors.tertiaryLabel} style={{ opacity: 0.5, marginBottom: 2 }} />
+      <IOSText size={isPad ? 14 : 15} weight="600" color={colors.secondaryLabel} style={{ textAlign: 'center' }}>{title}</IOSText>
+      <IOSText size={12} color={colors.tertiaryLabel} style={{ textAlign: 'center', lineHeight: 17 }}>{desc}</IOSText>
+    </View>
+  )
+})
 
 /**
- * iOS 排行榜页：标题栏 + 快捷榜单 chips + 歌曲列表，
- * 「全部榜单」通过底部面板选择（原型排行榜页）。
+ * iOS 排行榜页（原型 ios26/index.html + tablet.html 最新版）：
+ * 标题 + 音源胶囊 + 搜索框 + 热门榜单大卡（播放全部 / 收藏）+ 其他榜单迷你卡；
+ * 搜索时切换为榜单搜索结果列表；点击榜单进入榜单详情页。
  */
 export default () => {
   const { pagePadding, titleSize } = usePadMetrics()
   const isPad = useIsPad()
-  // 榜单卡片网格：原型 .rank-grid（auto-fill minmax(176px,1fr)），平板上按宽度自适应
-  const [gridWidth, setGridWidth] = useState(0)
-  const gridColumns = useMemo(() => {
-    if (!isPad || gridWidth <= 0) return 2
-    return Math.max(2, Math.min(5, Math.floor((gridWidth - 40 + 13) / (176 + 13))))
-  }, [gridWidth, isPad])
-  const gridItemWidth = isPad && gridWidth > 0
-    ? (gridWidth - 40 - 13 * (gridColumns - 1)) / gridColumns
-    : 0
   const t = useI18n()
-  const { accent } = useIOSTheme()
-  const musicListRef = useRef<MusicListType>(null)
-  const boardsSheetRef = useRef<BoardsSheetType>(null)
-  const boardMenuRef = useRef<ListMenuType>(null)
-  const boardCardRefs = useRef<Record<string, ViewType | null>>({})
-  const sourceAnchorRef = useRef<ViewType>(null)
-  const boundInfo = useRef<{ source: LX.OnlineSource, id: string | null }>({ source: 'kw', id: null })
+  const bottomInset = useIOSHomeBottomInset()
+  const [contentWidth, setContentWidth] = useState(0)
   const [source, setSource] = useState<LX.OnlineSource>('kw')
   const [boards, setBoards] = useState<BoardItem[]>([])
-  const [activeBoardId, setActiveBoardId] = useState('')
+  const [boardsLoading, setBoardsLoading] = useState(true)
+  const [keyword, setKeyword] = useState('')
   const [popoverVisible, setPopoverVisible] = useState(false)
-  const [boardsLoading, setBoardsLoading] = useState(false)
+  const sourceAnchorRef = useRef<View>(null)
+  const requestIdRef = useRef(0)
+  const unmountedRef = useRef(false)
 
   const sourceList = useSourceListI18n(leaderboardState.sources)
-  const sourceLabel = sourceList.find(item => item.action == source)?.label ?? ''
-  const activeBoardName = boards.find(item => item.id == activeBoardId)?.name ?? ''
+  const sourceLabel = sourceList.find(item => item.action == source)?.label ?? source
 
-  const resolveBoardId = (list: BoardItem[], boardId: string | null) => {
-    if (!list.length) return null
-    return list.some(item => item.id == boardId) ? boardId : list[0].id
-  }
-
-  const loadBoards = (nextSource: LX.OnlineSource, preferredId: string | null) => {
-    boundInfo.current.source = nextSource
+  const loadBoards = useCallback((nextSource: LX.OnlineSource) => {
+    const requestId = ++requestIdRef.current
     setBoardsLoading(true)
+    setBoards([])
     void getBoardsList(nextSource).then(list => {
-      const id = resolveBoardId(list, preferredId)
-      if (!id) {
-        setBoardsLoading(false)
-        return
-      }
-      boundInfo.current.id = id
+      if (requestId != requestIdRef.current || unmountedRef.current) return
       setBoards(list)
-      setActiveBoardId(id)
       setBoardsLoading(false)
-      boardsSheetRef.current?.setList(list, id)
-      musicListRef.current?.loadList(nextSource, id)
-      void saveLeaderboardSetting({ source: nextSource, boardId: id })
     }).catch(() => {
+      if (requestId != requestIdRef.current || unmountedRef.current) return
+      setBoards([])
       setBoardsLoading(false)
     })
-  }
+  }, [])
 
-  const selectBoard = (id: string) => {
-    boundInfo.current.id = id
-    setActiveBoardId(id)
-    musicListRef.current?.loadList(boundInfo.current.source, id)
-    void saveLeaderboardSetting({ source: boundInfo.current.source, boardId: id })
-  }
+  useEffect(() => {
+    unmountedRef.current = false
+    let cancelled = false
+    void getLeaderboardSetting().then(({ source: savedSource }) => {
+      if (cancelled) return
+      setSource(savedSource)
+      loadBoards(savedSource)
+    })
+    return () => {
+      cancelled = true
+      unmountedRef.current = true
+    }
+  }, [loadBoards])
 
   const handleSourceChange = (nextSource: LX.OnlineSource) => {
     if (nextSource == source) return
     setSource(nextSource)
-    setBoards([])
-    setActiveBoardId('')
-    loadBoards(nextSource, null)
+    setKeyword('')
+    void saveLeaderboardSetting({ source: nextSource })
+    loadBoards(nextSource)
   }
 
-  const onShowBound = () => {
-    boardsSheetRef.current?.setList(boards, activeBoardId)
-    boardsSheetRef.current?.show()
-  }
+  const entries = useMemo<BoardEntry[]>(() => {
+    return boards.map((board, index) => ({
+      board,
+      index,
+      desc: getBoardDescription(board.name, t('leaderboard_default_desc')),
+    }))
+  }, [boards, t])
 
-  const onPlay = (id: string) => {
-    boundInfo.current.id = id
-    // 当前榜单直接用已加载的歌曲；其它榜单让 handlePlay 重新拉取，避免播错榜单
-    void handlePlay(id, id == activeBoardId ? boardState.listDetailInfo.list : undefined)
-  }
-  const onCollect = (id: string, name: string) => {
-    boundInfo.current.id = id
-    void handleCollect(id, name, boundInfo.current.source)
-  }
-
-  const handleBoardLongPress = (board: BoardItem, index: number) => {
-    boardCardRefs.current[board.id]?.measureInWindow((x, y, w, h) => {
-      const position: Position = { x: Math.ceil(x), y: Math.ceil(y), w: Math.ceil(w), h: Math.ceil(h) }
-      boardMenuRef.current?.show({ listId: board.id, name: board.name, index }, position)
-    })
-  }
-
-  useEffect(() => {
-    const handleShowBoards = () => {
-      boardsSheetRef.current?.setList(boards, activeBoardId)
-      boardsSheetRef.current?.show()
-    }
-    global.app_event.on('showLeaderboardBoards', handleShowBoards)
-    return () => {
-      global.app_event.off('showLeaderboardBoards', handleShowBoards)
-    }
-  }, [boards, activeBoardId])
-
-  useEffect(() => {
-    void getLeaderboardSetting().then(({ source, boardId }) => {
-      setSource(source)
-      loadBoards(source, boardId)
-    })
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  const query = keyword.trim().toLowerCase()
+  const hits = useMemo(() => {
+    if (!query) return []
+    return entries.filter(entry => `${entry.board.name} ${entry.desc}`.toLowerCase().includes(query))
+  }, [entries, query])
 
   const sourceItems = useMemo(() => sourceList.map(item => ({
     key: item.action,
@@ -346,103 +508,208 @@ export default () => {
     selected: item.action == source,
   })), [sourceList, source])
 
+  const gridColumns = isPad ? 4 : 2
+  const gridGap = 14
+  const cardWidth = contentWidth > 0
+    ? (contentWidth - pagePadding * 2 - gridGap * (gridColumns - 1)) / gridColumns
+    : 0
+  const miniColumns = isPad && contentWidth > 0
+    ? Math.max(1, Math.floor((contentWidth - pagePadding * 2 + 10) / (150 + 10)))
+    : 2
+  const miniWidth = contentWidth > 0
+    ? (contentWidth - pagePadding * 2 - 10 * (miniColumns - 1)) / miniColumns
+    : 0
+
+  const sourcePill = (
+    <IOSSourcePill
+      source={source}
+      label={sourceLabel}
+      anchorRef={sourceAnchorRef}
+      onPress={() => { setPopoverVisible(true) }}
+      open={popoverVisible}
+      disabled={!sourceList.length}
+    />
+  )
+
   const header = (
-    <View>
-      <View style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingHorizontal: pagePadding,
-        paddingTop: 4,
-      }}>
-        <IOSText size={titleSize} weight="700" style={{ flex: 1, letterSpacing: -0.4 }}>{t('nav_top')}</IOSText>
-        <IOSSourcePill
-          source={source}
-          label={sourceLabel}
-          anchorRef={sourceAnchorRef}
-          onPress={() => { setPopoverVisible(true) }}
-          onLongPress={onShowBound}
-          open={popoverVisible}
-          disabled={!sourceList.length}
-        />
-      </View>
-
-      <View
-        onLayout={e => { setGridWidth(e.nativeEvent.layout.width) }}
-        style={[
-          { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 20, marginTop: 18 },
-          isPad ? { columnGap: 13, rowGap: 14 } : { justifyContent: 'space-between' },
-        ]}
-      >
-        {
-          boardsLoading && !boards.length
-            ? Array.from({ length: 6 }).map((_, index) => (
-                <View
-                  key={`board_skeleton_${index}`}
-                  style={{
-                    width: isPad && gridItemWidth > 0 ? gridItemWidth : '47.5%',
-                    marginBottom: isPad ? 0 : 14,
-                  }}
-                >
-                  <SkeletonBlock
-                    style={{ width: '100%', height: isPad ? 138 : 120 }}
-                    radius={isPad ? 25 : 22}
-                  />
-                </View>
-            ))
-            : (isPad ? boards.slice(0, gridColumns * 2) : boards.slice(0, 6)).map((board, index) => {
-                const active = board.id == activeBoardId
-                return (
-              <Pressable
-                key={board.id}
-                ref={el => { boardCardRefs.current[board.id] = el }}
-                onPress={() => { selectBoard(board.id) }}
-                onLongPress={() => { handleBoardLongPress(board, index) }}
-                delayLongPress={420}
-                style={({ pressed }) => ({
-                  width: isPad && gridItemWidth > 0 ? gridItemWidth : '47.5%',
-                  marginBottom: isPad ? 0 : 14,
-                  opacity: pressed ? 0.85 : 1,
-                  transform: [{ scale: pressed ? 0.97 : 1 }],
-                })}
-              >
-                <CoverArt seed={index} radius={isPad ? 25 : 22} style={{ width: '100%', height: isPad ? 138 : 120 }}>
-                  <View style={{ flex: 1, padding: 16, justifyContent: 'flex-end' }}>
-                    <IOSText size={18} weight="700" numberOfLines={1} color="#1C1C1E">{board.name}</IOSText>
-                    <IOSText size={11} color="rgba(28,28,30,0.55)" numberOfLines={1} style={{ marginTop: 3 }}>
-                      {sourceLabel} · {t('leaderboard_update_daily')}
-                    </IOSText>
-                  </View>
-                  {active
-                    ? <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: isPad ? 25 : 22, borderWidth: 2, borderColor: '#FFFFFF' }} />
-                    : null}
-                </CoverArt>
-              </Pressable>
-                )
-              })
-        }
-      </View>
-
-      <View style={{
-        flexDirection: 'row',
-        alignItems: 'baseline',
-        justifyContent: 'space-between',
-        paddingHorizontal: 20,
-        marginTop: 8,
-        marginBottom: 4,
-      }}>
-        <IOSText size={20} weight="700" numberOfLines={1} style={{ flex: 1 }}>
-          {sourceLabel}{activeBoardName ? ` · ${activeBoardName}` : ''}
-        </IOSText>
-        <Pressable onPress={onShowBound} hitSlop={8}>
-          <IOSText size={14} weight="500" color={accent}>{t('leaderboard_all')} ›</IOSText>
-        </Pressable>
-      </View>
+    <View style={{
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: pagePadding,
+      paddingTop: 4,
+    }}>
+      <IOSText
+        size={titleSize}
+        weight="700"
+        style={{ flex: 1, letterSpacing: isPad ? -1.2 : -0.4 }}
+      >{t('nav_top')}</IOSText>
+      {sourcePill}
     </View>
   )
 
+  const renderBody = () => {
+    if (contentWidth <= 0) return null
+
+    if (boardsLoading && !boards.length) {
+      return (
+        <View>
+          <SectionHead title={t('leaderboard_hot_title')} pagePadding={pagePadding} isPad={isPad} />
+          <View style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: gridGap,
+            paddingHorizontal: pagePadding,
+          }}>
+            {Array.from({ length: 4 }).map((_, index) => (
+              <SkeletonBlock
+                key={`rank_skeleton_${index}`}
+                style={{ width: cardWidth, height: isPad ? 108 : 112 }}
+                radius={isPad ? 25 : 26}
+              />
+            ))}
+          </View>
+        </View>
+      )
+    }
+
+    if (!boards.length) {
+      return (
+        <View style={{ paddingHorizontal: pagePadding, marginTop: isPad ? 0 : 20 }}>
+          <RankEmpty
+            icon="pad-bars"
+            title={t('leaderboard_empty_title')}
+            desc={t('leaderboard_empty_desc', { name: sourceLabel })}
+            isPad={isPad}
+          />
+        </View>
+      )
+    }
+
+    if (query) {
+      return (
+        <View>
+          <SectionHead
+            title={t('leaderboard_search_result')}
+            pagePadding={pagePadding}
+            isPad={isPad}
+          />
+          {hits.length
+            ? (
+                <View style={{ paddingHorizontal: pagePadding, gap: isPad ? 5 : 6 }}>
+                  {hits.map(entry => (
+                    <RankSearchHit key={entry.board.id} entry={entry} source={source} isPad={isPad} />
+                  ))}
+                </View>
+              )
+            : (
+                <View style={{ paddingHorizontal: pagePadding }}>
+                  <RankEmpty
+                    icon="search-2"
+                    title={t('leaderboard_search_empty')}
+                    desc={t('leaderboard_search_empty_desc')}
+                    isPad={isPad}
+                  />
+                </View>
+              )}
+        </View>
+      )
+    }
+
+    const hotEntries = entries.slice(0, 4)
+    const otherEntries = entries.slice(4)
+
+    return (
+      <View>
+        <SectionHead
+          title={t('leaderboard_hot_title')}
+          pagePadding={pagePadding}
+          isPad={isPad}
+        />
+        <View style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          gap: gridGap,
+          paddingHorizontal: pagePadding,
+        }}>
+          {hotEntries.map(entry => (
+            <RankBigCard
+              key={entry.board.id}
+              board={entry.board}
+              index={entry.index}
+              width={cardWidth}
+              source={source}
+              desc={entry.desc}
+              isPad={isPad}
+            />
+          ))}
+        </View>
+        {otherEntries.length
+          ? (
+              <>
+                <SectionHead
+                  title={t('leaderboard_other_title')}
+                  pagePadding={pagePadding}
+                  isPad={isPad}
+                />
+                <View style={{
+                  flexDirection: 'row',
+                  flexWrap: 'wrap',
+                  gap: 10,
+                  paddingHorizontal: pagePadding,
+                }}>
+                  {otherEntries.map(entry => (
+                    <RankMiniCard
+                      key={entry.board.id}
+                      entry={entry}
+                      width={miniWidth}
+                      source={source}
+                      isPad={isPad}
+                    />
+                  ))}
+                </View>
+              </>
+            )
+          : null}
+      </View>
+    )
+  }
+
   return (
-    <View style={{ flex: 1 }}>
-      <MusicList ref={musicListRef} ListHeaderComponent={header} />
+    <View style={{ flex: 1 }} onLayout={e => {
+      const width = e.nativeEvent.layout.width
+      if (width > 0 && Math.abs(width - contentWidth) > 0.5) setContentWidth(width)
+    }}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: bottomInset + 32 }}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        onScrollBeginDrag={() => { Keyboard.dismiss() }}
+      >
+        <Pressable onPress={() => { Keyboard.dismiss() }} accessible={false}>
+          {header}
+        </Pressable>
+        {boardsLoading || boards.length
+          ? (
+              <View style={{
+                paddingHorizontal: pagePadding,
+                marginTop: isPad ? 18 : 16,
+              }}>
+                <RankSearchBar
+                  value={keyword}
+                  onChangeText={setKeyword}
+                  placeholder={t('leaderboard_search_placeholder')}
+                  isPad={isPad}
+                />
+              </View>
+            )
+          : null}
+        <Pressable onPress={() => { Keyboard.dismiss() }} accessible={false} style={{ flexGrow: 1 }}>
+          {renderBody()}
+        </Pressable>
+      </ScrollView>
+
       <IOSPopover
         visible={popoverVisible}
         anchorRef={sourceAnchorRef}
@@ -452,18 +719,6 @@ export default () => {
           setPopoverVisible(false)
           handleSourceChange(key as LX.OnlineSource)
         }}
-      />
-      <BoardsSheet
-        ref={boardsSheetRef}
-        onSelect={selectBoard}
-        onPlay={onPlay}
-        onCollect={onCollect}
-      />
-      <ListMenu
-        ref={boardMenuRef}
-        onHideMenu={() => {}}
-        onPlay={({ listId }) => { onPlay(listId) }}
-        onCollect={({ listId, name }) => { onCollect(listId, name) }}
       />
     </View>
   )

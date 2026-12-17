@@ -10,6 +10,7 @@ import {
   ALBUM_DETAIL_SCREEN,
   COMMENT_SCREEN,
   LIST_DETAIL_SCREEN,
+  LEADERBOARD_DETAIL_SCREEN,
   RECOMMEND_DAILY_SCREEN,
   SETTING_SCREEN,
 } from './screenNames'
@@ -132,6 +133,18 @@ export function pushAlbumDetailScreen(_componentId: string, albumInfo: AlbumInfo
 
 export function pushListDetailScreen(_componentId: string, listId: string, title: string) {
   pushPage(LIST_DETAIL_SCREEN, { listId, title })
+}
+
+export interface LeaderboardDetailPassProps {
+  boardId: string
+  name: string
+  source: LX.OnlineSource
+  desc?: string
+  colorIndex?: number
+}
+
+export function pushLeaderboardDetailScreen(_componentId: string, info: LeaderboardDetailPassProps) {
+  pushPage(LEADERBOARD_DETAIL_SCREEN, info)
 }
 
 export function pushRecommendDailyScreen(_componentId: string, source: LX.OnlineSource) {

@@ -84,6 +84,7 @@ export default ({
       style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: FLOATING_CHROME_HEIGHT }}
     >
       <Animated.View
+        pointerEvents="box-none"
         style={{
           flex: 1,
           opacity: chromeAnim,

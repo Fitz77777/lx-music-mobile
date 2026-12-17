@@ -1,5 +1,6 @@
-import { SafeAreaView, View } from 'react-native'
+import { Platform, View } from 'react-native'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
+import { useSafeAreaInsets } from '@/utils/hooks/useSafeAreaInsets'
 import IOSToast from './ios/Toast'
 import IOSBackdrop from './ios/Backdrop'
 import SizeView from './SizeView'
@@ -16,7 +17,10 @@ interface Props {
  */
 export default ({ children, safeArea = true }: Props) => {
   const { colors } = useIOSTheme()
+  const insets = useSafeAreaInsets()
   const background = colors.solidBackground
+  // iPad 多任务窗口里 RN SafeAreaView 可能拿不到状态栏安全区，统一用实测值留出顶部
+  const topInset = Platform.OS == 'ios' ? insets.top : 0
 
   return (
     <View style={{ flex: 1, backgroundColor: background }}>
@@ -25,11 +29,12 @@ export default ({ children, safeArea = true }: Props) => {
       {
         safeArea
           ? (
-              <SafeAreaView style={{ flex: 1, backgroundColor: background }}>
+              <View style={{ flex: 1, backgroundColor: background }}>
+                <View style={{ height: topInset }} />
                 <View style={{ flex: 1, backgroundColor: background }}>
                   {children}
                 </View>
-              </SafeAreaView>
+              </View>
             )
           : <View style={{ flex: 1, backgroundColor: background }}>{children}</View>
       }

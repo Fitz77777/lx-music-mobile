@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native'
 
 import GlassSurface from '@/components/ios/Glass'
 import IOSIcon from '@/components/ios/Icon'
+import IOSHeart from '@/components/ios/Heart'
 import IOSText from '@/components/ios/Text'
 import { useIOSTheme } from '@/theme/ios/useIOSTheme'
 import { useI18n } from '@/lang'
@@ -84,9 +85,9 @@ export default memo(() => {
             backgroundColor: pressed ? withAlpha(colors.label, 0.06) : 'transparent',
           })}
         >
-          <IOSIcon name="love" size={17} color={collected ? accent : colors.label} />
+          <IOSHeart size={17} color={collected ? accent : colors.label} filled={collected} />
           <IOSText size={15} weight="600" numberOfLines={1}>
-            {collected ? t('car_collected') : t('collect')}
+            {t('collect')}
           </IOSText>
         </Pressable>
       </GlassSurface>

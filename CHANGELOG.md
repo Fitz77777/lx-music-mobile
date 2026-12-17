@@ -6,6 +6,30 @@ Project versioning adheres to [Semantic Versioning](http://semver.org/).
 Commit convention is based on [Conventional Commits](http://conventionalcommits.org).
 Change log format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## [1.9.4-fork.6](https://github.com/Fitz77777/lx-music-mobile/compare/v1.9.4-fork.5...v1.9.4-fork.6) - 2026-12-17
+
+### 新增
+
+- 排行榜页按 iOS 26 原型重构：热门榜单大卡片、其他榜单迷你卡、榜单搜索与独立榜单详情页
+- 榜单详情对齐歌单详情布局，使用榜单第一首歌曲的封面作为封面、头部背景与吸顶缩略图
+- iPad 设置新增「外观」分类：外观模式与强调色取色盘
+- iOS 最低支持版本提升至 iOS 15
+
+### 优化
+
+- 收藏入口统一为未收藏描边、已收藏主题色实心爱心，按钮文字保持「收藏」
+- 爱心图标还原图标字体 love 的字形与尺寸，播放页保持原有圆润心形大小
+- 排行榜大卡片调整信息与按钮布局，卡片尺寸、圆角与「我的」试听/收藏卡片对齐
+- 精简排行榜卡片与分区信息，优化页面留白；iPad 搜索键盘可点击空白/拖动/回车收起
+- 统一 iPad 多任务、台前调度与自由调整窗口下的安全区与布局切换
+
+### 修复
+
+- 修复 Xcode 27 / iOS 27 下缺少 scene manifest 导致的启动闪退
+- 修复 iPad 多任务与自由调整窗口时顶部内容侵入系统状态栏、横竖布局切换不实时的问题
+- 修复底部 Chrome 透明容器拦截列表最后一行点击的问题
+- 修复 iOS 从后台回到前台后快速暂停时播放进度条不同步的问题
+
 ## [1.9.4-fork.5](https://github.com/Fitz77777/lx-music-mobile/compare/v1.9.4-fork.4...v1.9.4-fork.5) - 2026-12-10
 
 ### 新增
